@@ -1388,7 +1388,7 @@ if(!_prolificID && _isPilotStudy){
 // backend.txt rewrites a header row that doesn't match RESP_HEADER). While
 // it's the PASTE_ placeholder, backendConfigured_() is false and nothing is
 // sent.
-const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbytPSA4u5QTnungtLXcnaB0pnKf3wDa_qDYtDeal-N8K59CL5gvJ5xfu91OoQDtoPt7Pw/exec'; // WT_S: set to the new Apps Script deployment (a NEW spreadsheet: WT_S's pool of pairs must not mix with another study's)
+const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbzcA0YfV0EKIhkS4bbChDw8IRzQK088smtdsjs8eRrkbd4wyDGmz6YGCm7oRPA4xAQ9vw/exec'; // WT_S: set to the new Apps Script deployment (a NEW spreadsheet: WT_S's pool of pairs must not mix with another study's)
 const COMPLETION_CODE  = 'C194BROI';
 const NO_CONSENT_CODE  = 'C1E6TYZR';
 // No payment for the walkthrough: the whole bonus is the reward pool
@@ -1483,7 +1483,8 @@ async function postToBackend_(payload, maxAttempts){
       }, 12000);
       if(!resp.ok) throw new Error('HTTP ' + resp.status);
       const json = await resp.json();
-      return json.ok !== false;
+      if(json.ok === false) throw new Error(json.error || 'backend error'); // 2026-11-09: e.g. the lock busy: retried
+      return true;
     } catch(e){
       if(attempt < maxAttempts) await new Promise(r=>setTimeout(r, Math.min(900*attempt, 5000)));
     }

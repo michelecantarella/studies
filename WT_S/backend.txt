@@ -545,6 +545,25 @@ function seedAdd_(pid, study_id, seeds, now) {
     sheet.appendRow(row);
   });
 }
+// 2026-11-09: the sequences saved (progress / complete) also mark their design version done, in the same write, so a
+// lost seedDone (the backend busy) cannot leave a played version 'claimed' and reopen it after SEED_CLAIM_HOURS.
+// Pooled sequences only (seed_role pair / new) whose offer came (alt_revealed = 1), as index.html's endTask; not the
+// attempts abandoned by a reload.
+function markSeedsDone_(pid, sections, now) {
+  var todo = (sections || []).filter(function(s) {
+    return s && s.seed_id && SEED_VERSIONS.indexOf(s.seed_version) >= 0 && (s.seed_role === 'pair' || s.seed_role === 'new') &&
+      Number(s.alt_revealed) === 1 && !/^abandoned/.test(String(s.outcome_summary || ''));
+  });
+  if (!todo.length) return;
+  var sheet = getSeedSheet_(), rows = seedRows_(sheet), byId = {};
+  rows.forEach(function(r) { byId[String(r.seed_id)] = r; });
+  todo.forEach(function(s) {
+    var r = byId[String(s.seed_id)], v = s.seed_version; if (!r) return;
+    if (r[v + '_status'] === 'done' && String(r[v + '_pid']) === String(pid)) return;
+    var f = {}; f[v + '_status'] = 'done'; f[v + '_pid'] = pid; f[v + '_at'] = now;
+    seedSet_(sheet, r._row, f);
+  });
+}
 function seedMark_(pid, seed_id, version, status, now) {
   if (SEED_VERSIONS.indexOf(version) < 0) return;
   var sheet = getSeedSheet_(), rows = seedRows_(sheet);
@@ -641,6 +660,7 @@ function doPost(e) {
       if (staleProgress_(metaSheet, pid, sl)) return jsonOut_({ ok: true, ignored: true });
       // WT_S (2026-11-05): the sequences first, so that a failure writing Meta (e.g. the snapshot) cannot lose them
       upsertRespRows_(respSheet, pid, study_id, session_id, sl.demo_mode, sections);
+      markSeedsDone_(pid, sections, now);
       upsertMeta_(metaSheet, pid, study_id, session_id, sl, body.snapshot, now, false);
       return jsonOut_({ ok: true });
     } catch (err) {
@@ -668,6 +688,7 @@ function doPost(e) {
       }
 
       upsertRespRows_(respSheet2, pid, study_id, session_id, sl.demo_mode, sections);
+      markSeedsDone_(pid, sections, now);
       upsertMeta_(metaSheet2, pid, study_id, session_id, sl, null, now, true);
       return jsonOut_({ ok: true });
     } catch (err) {
