@@ -1388,7 +1388,7 @@ if(!_prolificID && _isPilotStudy){
 // backend.txt rewrites a header row that doesn't match RESP_HEADER). While
 // it's the PASTE_ placeholder, backendConfigured_() is false and nothing is
 // sent.
-const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbxoAsq7-p4mU4cbiuoki2ZK5-0qyceXk5DLpCUa4JpjxDXOW9ikWO2mCWOvhPHZ4r7azw/exec'; // WT_S: set to the new Apps Script deployment (a NEW spreadsheet: WT_S's pool of pairs must not mix with another study's)
+const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbytPSA4u5QTnungtLXcnaB0pnKf3wDa_qDYtDeal-N8K59CL5gvJ5xfu91OoQDtoPt7Pw/exec'; // WT_S: set to the new Apps Script deployment (a NEW spreadsheet: WT_S's pool of pairs must not mix with another study's)
 const COMPLETION_CODE  = 'C194BROI';
 const NO_CONSENT_CODE  = 'C1E6TYZR';
 // No payment for the walkthrough: the whole bonus is the reward pool
@@ -1684,7 +1684,7 @@ async function prepareSeedPlan_(){
   // trunc) draws its extra keys and its deck choice (drawTreatS_).
   const versions = _clearMode ? bands.map(() => 'any') : shuf(VERSIONS_S.concat([pick(VERSIONS_S)]));
   const treats = versions.map(v => v !== 'trunc' && v !== 'any' ? drawTreatS_(v) : null);
-  const pooled = backendConfigured_() && _demoMode < 2 && !_isAnyPilot;
+  const pooled = backendConfigured_() && _demoMode < 2; // 2026-11-09: the pilots pooled too (among themselves: backend seedClaim_)
   // WT_S: the deck choice (a treated sequence's factor): 2 or 3 decks (equally likely), else one. The decks are designs
   // from the pool open in this sequence's version (claimed together, all different), completed with new designs when the
   // pool has too few. Clearing mode: one deck.
@@ -1737,27 +1737,28 @@ function seedPost_(payload){
 //   trunc_gift (C): the inverse of A: x keys gifted, and with chance EXTRA_P_S some keys to make too (as A's extra).
 // The keys (keysFromTreatS_): their sum made even (the odd one moved to an even number; an extra white card for every two
 // keys) and within the deck's slots.
+// 2026-11-07: MIRRORED. Per design, one number e = x × U(0, 1/4), rounded to an even number (a few keys), the same for
+// the three treated versions, so that they hold the same keys at the offer (x + e) and differ only in how many were made:
+//   full (A): x made + e gifted;  trunc_gift (C): e made + x gifted (A mirrored);
+//   mixed (B): in between: made m drawn uniformly strictly between e and x (m = x if x − e < 2), gifted x + e − m.
+// x and e even, so the keys in hand are even (an extra white card for every two keys); x + e within the deck's slots.
 const VERSIONS_S = ['full', 'mixed', 'trunc', 'trunc_gift'];
-const EXTRA_P_S = 0.2;
 const betaHalfS_ = () => Math.pow(Math.sin(Math.PI / 2 * Math.random()), 2); // Beta(0.5, 0.5)
-function drawTreatS_(version){
-  return { version, choice: Math.random() < 0.5, extra: version !== 'mixed' && Math.random() < EXTRA_P_S ? +betaHalfS_().toFixed(3) : null };
-}
+function drawTreatS_(version){ return { version, choice: Math.random() < 0.5 }; }
 function keysFromTreatS_(seed, version, t){
-  const x = seed.x, max = 2 * (seed.trunc.live.length - 1), ex = t && t.extra != null ? Math.max(1, Math.round(x * t.extra)) : 0;
-  let m = version === 'mixed' ? (seed.mixMade || 1) : version === 'full' ? x : ex;
-  let g = version === 'mixed' ? (seed.gift || 1) : version === 'trunc_gift' ? x : ex;
-  if((m + g) % 2){ if(m % 2) m += m > 1 ? -1 : 1; else g += g > 1 ? -1 : 1; } // the odd one to an even number (1 → 2)
-  while(m + g > max){ if(m >= g && m >= 2) m -= 2; else if(g >= 2) g -= 2; else break; }
-  return { made: m, gift: g };
+  const x = seed.x, e = seed.mirror || 0;
+  if(version === 'full') return { made: x, gift: e };
+  if(version === 'trunc_gift') return { made: e, gift: x };
+  if(version === 'mixed') return { made: seed.mixMade, gift: seed.gift };
+  return { made: 0, gift: 0 };
 }
 function keysVersionS_(k){ return k.made && k.gift ? 'mixed' : k.made ? 'full' : k.gift ? 'trunc_gift' : 'trunc'; }
 function drawMixS_(s){
   const max = 2 * (s.trunc.live.length - 1), x = s.x;
-  let g = Math.max(1, Math.round(x * (0.25 + 0.5 * Math.random()))), m = Math.max(1, Math.round(x * (0.25 + 0.75 * Math.random())));
-  if((g + m) % 2) m += m > 1 ? -1 : 1;                              // the keys in hand even
-  while(g + m > max){ if(g > 1) g--; else m--; if((g + m) % 2){ if(m > 1) m--; else g--; } }
-  return { gift: g, mixMade: m };
+  let e = Math.min(x, 2 * Math.round(x * Math.random() / 4 / 2));   // a few: up to a quarter of x
+  while(x + e > max && e >= 2) e -= 2;
+  const m = x - e >= 2 ? e + 1 + Math.floor(Math.random() * (x - e - 1)) : x;  // strictly between e and x
+  return { mirror: e, mixMade: m, gift: x + e - m };
 }
 function designSeedQ_(){ const s = WTS.drawSequence(WTS.makeRng(Math.floor(Math.random() * 4294967296))); return Object.assign(s, { gen: 'S4' }, drawMixS_(s)); }
 // The keys gifted at the start (Starting keys) and the cards covered by the keys at the offer, by version: full 0 / x,
@@ -1823,7 +1824,7 @@ function applyDeckChoice_(task, k){
   task.deckOptions.forEach((d, j) => { const o = d.opt;
     if(j !== k && o && (o.role === 'pair' || o.added)) seedPost_({ action:'seedRelease', pid:_prolificID, seed_id: o.seed_id, version: task.seedVersion }); });
   if(k === task.deckDefaultPos) return;
-  const o = ch.opt, d = o.seed, pooled = backendConfigured_() && _demoMode < 2 && !_isAnyPilot && !_clearMode;
+  const o = ch.opt, d = o.seed, pooled = backendConfigured_() && _demoMode < 2 && !_clearMode;
   const role = o.role === 'pair' ? 'pair' : pooled ? 'new' : 'unpaired';
   Object.assign(task, taskFromSeedQ_(d, task.seedVersion, task.treat), { deckOptions: task.deckOptions, nDecks: task.nDecks, deckDefaultPos: task.deckDefaultPos, deckChosenPos: k,
     seedId: o.seed_id, seedRole: role, seedDesignGen: d.gen || 1 });
@@ -2096,16 +2097,41 @@ function saveProgress(isHeartbeat){
   _lastSnapJson = json;
   try{ localStorage.setItem('wtstudy_resume_' + (_prolificID||'anon'), json); } catch(e){}
   if(!_prolificID || _demoMode >= 2 || !backendConfigured_()) return;
-  const {study_level, sections, offers} = buildFullData_();
-  postToBackend_({
+  // 2026-11-09: only the sequences not yet confirmed (the rest are on the sheet already), and the light snapshot. Once
+  // the backend has written them (not skipped because busy), they are marked confirmed; skipped or failed, the next
+  // heartbeat sends them again.
+  const pend = S.log.filter(r => !r._synced);
+  const {study_level, sections, offers} = buildFullData_(true);
+  postBackendJson_({
     action: 'progress',
     pid: _prolificID, study_id: _studyID, session_id: _sessionID,
-    study_level, sections, offers, snapshot: snap
+    study_level, sections, offers, snapshot: lightSnapshot_(snap)
+  }).then(js => {
+    if(js && js.ok && !js.skipped && !js.ignored) pend.forEach(r => { r._synced = true; });
+    else _lastSnapJson = null;
   });
+}
+// The snapshot kept on the backend (the full one stays in this browser): the sequences already logged without their
+// cards (sent with this same save, or confirmed earlier: on the sheet), marked confirmed; the cards of the sequences
+// already played dropped too. Enough to resume on another device.
+function lightSnapshot_(snap){
+  return Object.assign({}, snap, {
+    sectionsLog: (snap.sectionsLog || []).map(r => { const o = Object.assign({}, r, { _synced: true }); delete o.grids; delete o.offer_rows; return o; }),
+    // no decks: a resume from the backend (another device or session) draws the sequences again from seedPlan
+    tasks: null,
+    seedPlan: (snap.seedPlan || null) && snap.seedPlan.map((p, i) => i < snap.taskIdx ? Object.assign({}, p, { options: null }) : p),
+  });
+}
+// One POST, the backend's JSON reply (null if it failed).
+async function postBackendJson_(payload){
+  try{
+    const resp = await fetchWithTimeout_(BACKEND_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload) }, 12000);
+    return resp.ok ? await resp.json() : null;
+  }catch(e){ return null; }
 }
 setInterval(()=>saveProgress(true), 25000);
 
-function buildFullData_(){
+function buildFullData_(pendingOnly){
   const totalEarnings  = S.log.reduce((a,r)=>a+(r.earnings||0), 0) + (SESSION.trainingBonus||0);
   const totalGridPay   = S.log.reduce((a,r)=>a+(r.grid_pay||0), 0);
   const totalGridsDone = S.log.reduce((a,r)=>a+(r.n_tasks_done||0), 0);
@@ -2144,7 +2170,7 @@ function buildFullData_(){
     seq_frame_treatment:   SESSION.nSeqFrame || 5,
     reward_pool:           SESSION.rewardPool,  // total of the 5 sections' rewards (each section's own reward is Responses.pay)
     // WT_S: the versions assigned to the five sequences, in order, and their designs (one per sequence, | separated)
-    version_plan:          (SESSION.seedPlan || []).map(p => p.version + (p.treat ? (p.treat.extra != null ? ':extra' + p.treat.extra : '') + (p.treat.choice ? ':choice' : '') : '')).join('|'),
+    version_plan:          (SESSION.seedPlan || []).map(p => p.version + (p.treat && p.treat.choice ? ':choice' : '')).join('|'),
     seed_plan:             (SESSION.seedPlan || []).map(p => p.seed_id).join('|'),
     total_earnings:        Math.round(totalEarnings*100)/100,
     total_grid_pay:        Math.round(totalGridPay*100)/100,
@@ -2179,11 +2205,15 @@ function buildFullData_(){
   // for the fields — the backend maps them onto RESP_HEADER by name).
   // tasks_json = every grid played in the section, main and alternative
   // alike (each grid record carries its own `phase`).
-  const sections = S.log.map(r => {
+  // 2026-11-09: pendingOnly (the saves to the backend): only the sequences the backend has not confirmed yet (r._synced);
+  // a confirmed one is never sent again (on a resume from the backend its cards are no longer in memory: see
+  // lightSnapshot_). The encrypted backup takes them all.
+  const sections = S.log.filter(r => !pendingOnly || !r._synced).map(r => {
     const o = Object.assign({}, r);
     o.tasks_json = r.grids || [];
     delete o.grids;
     delete o.offer_rows;
+    delete o._synced;
     return o;
   });
   // WT_P: one Offers row per offer of each logged sequence (see offerRows_), keyed by seq_n, seq_attempt and offer_k.
@@ -2434,12 +2464,11 @@ function staticSeqFields_(task){
     live_pattern:   task.live.map(v=>v?'L':'S').join(''), // the deck played (L = orange, S = white)
     n_live:         task.live.filter(Boolean).length,
     winning_card:   task.winner,     // card number of the winning card in the deck played
-    pause:          task.x,          // key cards to make before the offer: full x, mixed its keys to make, trunc and trunc_gift 0 (the offer at the start)
     keys_at_offer:  s.x,             // the design's x (every version): the keys made in full
     keys_gifted:    task.keysGifted || 0, // WT_S quartets: keys in hand at the start (full 0, part the design's gift, gift x, trunc 0)
     keys_in_hand_at_offer: task.keysAtOffer != null ? task.keysAtOffer : null, // the cards covered at the offer: full x, mixed gift + made, trunc 0, trunc_gift x
     design_gift:    s.gift != null ? s.gift : null, // the mixed version's keys gifted (x × U(25%, 75%))
-    design_mix_made: s.mixMade != null ? s.mixMade : null, // the mixed version's keys made (x × U(25%, 100%))
+    design_mix_made: s.mixMade != null ? s.mixMade : null, // the mixed version's keys made (strictly between design_mirror and x)
     alt_duration:   task.altDuration,
     alt_geo:        r3(s.geo),       // the geometric fixed point (the alternative's lower bound)
     alt_quad:       r3(s.quad),      // the quadratic fixed point (its upper bound)
@@ -2464,8 +2493,7 @@ function staticSeqFields_(task){
     seq_is_bonus:   isBonusIdx_(task.index) ? 1 : 0,
     seed_id:        task.seedId,      // the design shared by the pair
     seed_version:   task.seedVersion, // 'trunc' (baseline: no keys, one deck), 'full' (x made, extra gifted 20%), 'mixed' (gifted and made), 'trunc_gift' (x gifted, extra made 20%)
-    keys_version:   task.keysVersion || task.seedVersion, // the keys actually there: 'full' (made only), 'mixed' (gifted and made), 'trunc_gift' (gifted only), 'trunc' (none)
-    treat_extra:    task.treat && task.treat.extra != null ? task.treat.extra : null, // full / trunc_gift: the extra keys' share of x, Beta(0.5, 0.5) (blank: none, 80%)
+    design_mirror:  s.mirror != null ? s.mirror : null, // e: full x made + e gifted, trunc_gift e made + x gifted (x × U(0, 1/4), even)
     treat_choice:   task.treat ? (task.treat.choice ? 1 : 0) : 0, // treated versions: a choice of 2 or 3 decks (50%)
     seed_role:      task.seedRole,    // 'pair' (completes a design from the pool), 'new' (created it, or the deck chosen instead of the assigned one), 'unpaired'
     // the decks shown before the sequence: 1 in half the sequences, else 2 or 3, in every version (designs from the pool or new)
@@ -4600,7 +4628,8 @@ async function completeStudy_(){
   el('results-saved').style.display='none';
   el('results-error').style.display='none';
 
-  const {study_level, sections, offers} = buildFullData_();
+  const pend = S.log.filter(r => !r._synced);
+  const {study_level, sections, offers} = buildFullData_(true); // 2026-11-09: only the sequences not confirmed yet
   // Generous retry budget (8 attempts, backoff capped at 5s — ~35s of
   // retrying total, worst case) since this is the one request that
   // genuinely must not be given up on too early: a flaky mobile connection
@@ -4611,6 +4640,7 @@ async function completeStudy_(){
     pid: _prolificID, study_id: _studyID, session_id: _sessionID,
     study_level, sections, offers
   }, 8);
+  if(ok) pend.forEach(r => { r._synced = true; });
 
   el('results-saving').style.display='none';
   if(ok){

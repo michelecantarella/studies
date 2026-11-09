@@ -28,7 +28,7 @@ Card numbers count from 1 in the deck played. Four versions of each design (`see
 | keys_at_offer | number | The design's x (every version): the keys made in full (2, 4, 6, 8 or 10) |
 | keys_gifted | number | Keys in hand at the start, shown as **Starting keys** on the briefing screen: mixed g, trunc_gift x, full and trunc 0 |
 | keys_in_hand_at_offer | number | Keys in hand (cards covered) when the offer comes: full x, mixed g + m, trunc 0, trunc_gift x |
-| design_gift, design_mix_made | number | The design's mixed version: g keys gifted (x × U(25%, 75%)) and m made (x × U(25%, 100%)), drawn independently, at least 1 each, g + m even (an extra white card for every two keys) and within the slots; the same for all four versions |
+| design_mirror, design_gift, design_mix_made | number | 2026-11-07, mirrored: e = x × U(0, 1/4), even (a few keys; 0 when x ≤ 4). `full`: x made + e gifted; `trunc_gift`: e made + x gifted; `mixed`: m made (`design_mix_made`, drawn uniformly strictly between e and x; x if x − e < 2) + g gifted (`design_gift` = x + e − m). The three treated versions hold the same x + e keys at the offer |
 | alt_duration, alt_geo, alt_fair, alt_quad, alt_u, alt_good, alt_m | — | The alternative and how it was set. At the offer, three values where staying (switching allowed later) and switching break even, by the power mean of the cost of staying: geometric (`alt_geo`, the lower bound), arithmetic (`alt_fair`, the fair value) and quadratic (`alt_quad`, the upper bound). Half the designs (`alt_good` = 1, switching better) draw the alternative uniformly in the half of [geometric, fair] nearer the fair value, the other half in the half of [fair, quadratic] nearer it: fair ∓ `alt_u` × 0.5 × (fair − bound), `alt_u` in 0–1; `alt_m` = the value before rounding (rounded strictly on its side of the fair value) |
 | switch_best_at_offer | 0/1 | Switching is the best move at the offer (= alt_good) |
 | stay_cost_at_offer | number | The model at the offer: cards expected staying, switching allowed later (the best way). The same in all four versions of a design. Blank if the offer never came |
@@ -37,9 +37,8 @@ Card numbers count from 1 in the deck played. Four versions of each design (`see
 | fair_at_offer | number | The fair alternative at the offer, from the state there: the length A at which staying (switching allowed later, the best way) costs A cards. Equals `alt_fair`. Blank if the offer never came |
 | shape_params, densities | — | E, K, debtK, flat_mean, flat_dev, expected (the effort expected at the offer, then after each empty orange card, `/`-separated); each card's chance of being orange (0 for the extra white cards in the first x) |
 | design_redraws, design_gen | — | Decks drawn before this one; `S2` (quartets, with `design_gift`; `S1` before) |
-| seed_id, seed_version, seed_role | — | The design shared by the quartet (2026-11-05): `trunc` (baseline: the truncated deck, no keys, one deck), `full` (x keys made; with chance 20% extra keys gifted), `mixed` (keys gifted and made: `design_gift`, `design_mix_made`), `trunc_gift` (x keys gifted; with chance 20% extra keys to make); `pair` (completes a design from the pool) / `new` (created it: its other versions go to the pool) / `unpaired` |
-| treat_extra, treat_choice | — | The treated versions' draws: the extra keys' share of x in `full` and `trunc_gift`, Beta(0.5, 0.5), at least 1 key (blank: no extra keys, 80%); a choice of 2 or 3 decks (0/1, 50/50; 0 in `trunc`). The keys actually made and gifted: `pause` and `keys_gifted` (their sum made even and within the deck) |
-| keys_version | text | The keys actually there: `full` (made only), `mixed` (made and gifted), `trunc_gift` (gifted only), `trunc` (none) |
+| seed_id, seed_version, seed_role | — | The design shared by the quartet (2026-11-05): `trunc` (baseline: the truncated deck, no keys, one deck), `full` (x made + e gifted), `mixed` (in between), `trunc_gift` (e made + x gifted: `full` mirrored); `pair` (completes a design from the pool) / `new` (created it: its other versions go to the pool) / `unpaired` |
+| treat_choice | 0/1 | A choice of 2 or 3 decks (50/50 in the treated versions; 0 in `trunc`). The keys made and gifted: `keys_made_pre` and `keys_gifted` |
 | n_decks, deck_default_pos, deck_chosen_pos, chose_default, deck_live_options, deck_clicks, deck_changes, deck_choice_secs | — | The deck choice (`treat_choice` = 1: 2 or 3 decks, equally likely; else 1; n_decks > 1 = a choice was shown). The default is the first design claimed for the sequence; all decks shown are valid designs in this version |
 | deck_seed_options, deck_new_options | text | The designs shown as decks, in display order (`seed_id`), and whether each was new (1) or from the pool (0) |
 
@@ -67,7 +66,7 @@ From the offer on (2026-11-05) the participant chooses between unlocking the car
 
 | Column | Type | Description |
 |---|---|---|
-| keys_made_pre | number | Keys made before the offer (full x, mixed m, trunc and trunc_gift 0) |
+| keys_made_pre | number | Keys made before the offer (full x, mixed its keys made, trunc_gift the mirror's few, trunc 0). Replaces `pause` (removed 2026-11-09: the same number) |
 | keys_made_after, keys_made_chosen | number | Key cards after the offer; of which chosen (the rest automatic: unlocking, none left) |
 | keys_inefficient, keys_inefficient_secs | number | Keys made by choice after the offer with a key already in hand (an unlock was available), and their seconds |
 | keys_inefficient_orange, keys_inefficient_orange_secs | number | Of these, those where the next card to unlock was orange, and their seconds |

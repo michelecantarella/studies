@@ -139,11 +139,11 @@ var RESP_HEADER = [
   'prolific_pid', 'study_id', 'session_id', 'demo_mode',
   'seq_n', 'seq_attempt', 'is_latest_attempt', // see "Reload/attempt tracking" in DATA_DICTIONARY.md
   // ── The design (fixed before the sequence starts) ──
-  'pay', 'seq_len', 'live_pattern', 'n_live', 'winning_card', 'pause', 'keys_at_offer', 'keys_gifted', 'keys_in_hand_at_offer', 'design_gift', 'design_mix_made',
+  'pay', 'seq_len', 'live_pattern', 'n_live', 'winning_card', 'keys_at_offer', 'keys_gifted', 'keys_in_hand_at_offer', 'design_gift', 'design_mix_made',
   'alt_duration', 'alt_geo', 'alt_quad', 'alt_u', 'alt_good', 'alt_m', 'alt_fair', 'switch_best_at_offer',
   'stay_cost_at_offer', 'effort_expected_at_offer', 'switch_gain_at_offer', 'fair_at_offer',
   'shape_params', 'densities', 'design_redraws', 'design_gen', 'seq_frame_treatment', 'seq_is_bonus',
-  'seed_id', 'seed_version', 'seed_role', 'keys_version', 'treat_extra', 'treat_choice',
+  'seed_id', 'seed_version', 'seed_role', 'design_mirror', 'treat_choice',
   'n_decks', 'deck_default_pos', 'deck_chosen_pos', 'chose_default', 'deck_live_options', 'deck_seed_options', 'deck_new_options', 'deck_clicks', 'deck_changes', 'deck_choice_secs',
   // ── Timestamps / reloads ──
   'start_at', 'end_at', 'briefing_ended_at', 'seq_reload_count',
@@ -474,7 +474,8 @@ function seedOpen_(r, v, nowMs) {
   if (st === 'claimed') { var t = Date.parse(r[v + '_at']); return !(t > 0) || nowMs - t > SEED_CLAIM_HOURS * 3600 * 1000; }
   return false;
 }
-// Sequences from the unpaid test modes (STUDY_ID pilot / studentpilot) are never pooled.
+// The unpaid test modes (STUDY_ID pilot / studentpilot) are pooled too (2026-11-09), but only among themselves: a pilot
+// claims only designs made by pilots, a real participant only designs made by real participants.
 function isPilotStudy_(study_id) { return /^(pilot|studentpilot)$/i.test(String(study_id || '')); }
 // One claim per requested slot {version}: an open version (the one asked
 // for, or any with 'any') of a design made by someone else and not already
@@ -483,7 +484,8 @@ function isPilotStudy_(study_id) { return /^(pilot|studentpilot)$/i.test(String(
 // unique: the claimant is never in two quartets with the same person (in this
 // claim, or in quartets already formed in the sheet). Returns one entry per slot
 // (null = none open).
-function seedClaim_(pid, slots, now) {
+function seedClaim_(pid, slots, now, study_id) {
+  var pilot = isPilotStudy_(study_id);
   var sheet = getSeedSheet_(), rows = seedRows_(sheet), nowMs = Date.parse(now), out = [], used = {};
   // the other participants of a design (its creator and whoever holds its other versions)
   var partnersOf = function(r, v) { var p = []; if (r.created_by) p.push(String(r.created_by));
@@ -495,7 +497,7 @@ function seedClaim_(pid, slots, now) {
   (slots || []).forEach(function(slot) {
     var best = null, bestScore = -1, want = slot && slot.version;
     rows.forEach(function(r) {
-      if (used[r._row] || isPilotStudy_(r.study_id)) return;
+      if (used[r._row] || isPilotStudy_(r.study_id) !== pilot) return;   // pilots with pilots, real with real
       if (String(r.created_by) === String(pid)) return;
       if (SEED_VERSIONS.some(function(o) { return String(r[o + '_pid']) === String(pid); })) return; // one version per design per person
       SEED_VERSIONS.forEach(function(v) {
@@ -530,7 +532,6 @@ function seedPoolStatus_(now) {
   return out;
 }
 function seedAdd_(pid, study_id, seeds, now) {
-  if (isPilotStudy_(study_id)) return; // test modes never pooled
   var sheet = getSeedSheet_();
   (seeds || []).forEach(function(s) {
     var row = new Array(SEED_HEADER.length).fill('');
@@ -616,9 +617,8 @@ function doPost(e) {
     lockS.waitLock(10000);
     try {
       if (body.action === 'seedClaim') {
-        if (isPilotStudy_(study_id)) return jsonOut_({ ok: true, seeds: [] });
         var slots = body.slots || [];
-        return jsonOut_({ ok: true, seeds: seedClaim_(pid, slots, now) });
+        return jsonOut_({ ok: true, seeds: seedClaim_(pid, slots, now, study_id) });
       }
       if (body.action === 'seedAdd') { seedAdd_(pid, study_id, body.seeds, now); return jsonOut_({ ok: true }); }
       seedMark_(pid, body.seed_id, body.version, body.action === 'seedDone' ? 'done' : 'release', now);
