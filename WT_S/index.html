@@ -380,7 +380,10 @@ canvas.demo{display:block;width:100%;border:1px solid var(--bdr);background:var(
 .grace-box{flex:1 1 0;min-width:0;visibility:hidden;}
 .grace-box.is-shown{visibility:visible;animation:graceBoxIn .35s ease;}
 /* WT_S: the starting keys, one emoji each, wrapping within the panel */
-.gift-key{filter:sepia(1) saturate(1.4) hue-rotate(-5deg) brightness(.85);}
+/* 2026-11-10: the gifted (old) key: Google's Noto design (Apache 2.0), embedded */
+:root{--newkey:url(data:image/png;base64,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);--oldkey:url(data:image/png;base64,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);}
+.made-key{display:inline-block;width:1.1em;height:1.1em;vertical-align:-.15em;background:var(--newkey) center/contain no-repeat;}
+.gift-key{display:inline-block;width:1.1em;height:1.1em;vertical-align:-.15em;background:var(--oldkey) center/contain no-repeat;color:transparent;overflow:hidden;}
 .grace-keys-row{display:flex;flex-wrap:wrap;justify-content:center;gap:.1rem 0;font-size:.95rem;line-height:1.3;margin-top:.45rem;}
 .grace-keys-none{font-size:1.1rem;color:var(--ink2);}
 @keyframes graceBoxIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
@@ -406,6 +409,8 @@ canvas.demo{display:block;width:100%;border:1px solid var(--bdr);background:var(
 .compcheck-dots{display:flex;gap:6px;justify-content:center;margin-top:.8rem;}
 .compcheck-dot{width:8px;height:8px;border-radius:50%;background:#c3d6ef;transition:background .2s;}
 .compcheck-dot.active{background:var(--blue);}
+.radio-option.comp-ok{border-color:#2a7a4b;background:#e3f3e8;cursor:default;}
+.radio-option.comp-ok::after{content:' ✓';color:#2a7a4b;font-weight:700;}
 .compcheck-err{color:#c84b2f;font-size:.78rem;margin-top:.6rem;min-height:1rem;text-align:center;}
 .radio-list{display:flex;flex-direction:column;gap:.5rem;}
 .radio-option{font-size:.85rem;line-height:1.4;text-align:left;cursor:pointer;
@@ -536,9 +541,9 @@ th{font-family:var(--mono);font-size:.62rem;letter-spacing:.08em;text-transform:
 #st-grid-outer.fx-unlock::after{content:'🔓';animation:fxOut .7s ease forwards;}
 /* the keys in hand: tiles the size of the card tiles, so the three rows line up */
 .ss-c.key{background:transparent;border-color:transparent;} /* the key alone: no fill, no edge (the border kept transparent, so the tile keeps its size) */
-.ss-c.key::after{content:'🔑';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1rem;line-height:1;}
+.ss-c.key::after{content:'';position:absolute;inset:-6px;font-size:1rem;background:var(--newkey) center/1.1em 1.1em no-repeat;} /* 2026-11-10: Google's key, as an image (the same on every system), at the old key's angle */
 /* 2026-11-06: the keys gifted at the start 🗝️, in a muted brass (the keys made 🔑 as they are) */
-.ss-c.key.gift::after{content:'🗝️';filter:sepia(1) saturate(1.4) hue-rotate(-5deg) brightness(.85);}
+.ss-c.key.gift::after{content:'';inset:-6px;background:var(--oldkey) center/1.1em 1.1em no-repeat;} /* the same size as the 🔑 glyph (font-size 1rem, .7rem on a phone); drawn past the tile's edges as the glyph is, so narrow tiles do not clip it */
 @media (max-width:640px){ .ss-c.key::after{font-size:.7rem;} }
 .ss-c.key.pop{animation:wtPop .6s ease;}
 .ss-c.key.out{animation:keyOut .55s ease forwards;}
@@ -593,6 +598,7 @@ th{font-family:var(--mono);font-size:.62rem;letter-spacing:.08em;text-transform:
 .bar-foot.act{text-transform:uppercase;letter-spacing:.07em;font-size:.68rem;}
 .bar-foot.act-card{background:#f3a53a;color:#5a3400;box-shadow:0 3px 0 #a86a0d;}
 .bar-foot.act-key{background:var(--key);color:#2e1f05;box-shadow:0 3px 0 #4d360d;}
+.bar-foot.act-key-mute{background:#ece6d6;color:#6b5a32;box-shadow:0 3px 0 #c9bfa6;}
 .bar-foot.act-alt{background:var(--blue);color:#fff;box-shadow:0 3px 0 #17406f;}
 .bar-foot.wait{background:#fbe9e5;color:var(--red);}
 /* the offer: the three buttons pulse when it comes */
@@ -922,9 +928,9 @@ th{font-family:var(--mono);font-size:.62rem;letter-spacing:.08em;text-transform:
             <!-- The offer: its message and countdown. The choice is made with the bars: the cards or the keys to stay
                  (unlocking, or making keys), the alternative to switch — see showOfferScreen(). -->
             <div class="taskcard-offer" id="st-instr-offer">
-              <div id="st-offer-banner-text">Cards are available: unlock, make keys or switch</div>
+              <div id="st-offer-banner-text">Cards are available: unlock or switch</div>
               <div id="st-offer-ask" style="display:none;">
-                <p class="offer-ask-line">The task will resume in <strong id="st-offer-cd">—</strong> seconds</p>
+                <p class="offer-ask-line">Key-making will resume in <strong id="st-offer-cd">—</strong> seconds</p>
               </div>
             </div>
           </div>
@@ -993,7 +999,7 @@ th{font-family:var(--mono);font-size:.62rem;letter-spacing:.08em;text-transform:
   <div class="compcheck-viewport"><div class="compcheck-track" id="train-comp-track"></div></div>
   <div class="compcheck-dots" id="train-comp-dots"><div class="compcheck-dot"></div><div class="compcheck-dot"></div><div class="compcheck-dot"></div></div>
   <p class="compcheck-err" id="train-comp-err"></p>
-  <div class="btn-row"><button class="btn btn-outline" onclick="trainStep--; renderTrainStep();">Back</button></div>
+  <div class="btn-row"><button class="btn btn-outline" onclick="trainCompBack_()">Back</button><button class="btn" id="train-comp-next" onclick="trainCompNext_()" disabled>Next</button></div>
 </div></div>
 </div>
 
@@ -1080,6 +1086,19 @@ th{font-family:var(--mono);font-size:.62rem;letter-spacing:.08em;text-transform:
 
 <!-- ═══ SCREEN: No consent (STUDY_ID=pilot only — Prolific respondents are
      redirected to Prolific instead, see doNotConsent()) ═══ -->
+<!-- 2026-11-10: ended early (time out, comprehension check): the message and the Prolific code -->
+<div id="screen-exit" class="screen">
+<div class="wrap"><div class="card">
+  <div class="lbl">Status</div>
+  <h1 id="exit-h">The study has ended</h1>
+  <p id="exit-msg"></p>
+  <p id="exit-code-line">Your Prolific code: <b id="exit-code" style="font-family:var(--mono);"></b></p>
+  <button class="btn" id="exit-btn" onclick="exitGo_()">Return to Prolific</button>
+</div></div>
+</div>
+<!-- the last minute of a time limit -->
+<div id="deadline-warn" style="display:none;position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:9999;background:#c84b2f;color:#fff;font-family:var(--mono);font-size:.85rem;padding:.55rem 1rem;border-radius:10px;box-shadow:0 4px 0 rgba(0,0,0,.2);"></div>
+
 <div id="screen-no-consent" class="screen">
 <div class="wrap"><div class="card">
   <div class="lbl">Status</div>
@@ -1155,6 +1174,7 @@ const QCFG = {
   minOrange: 5,
   redoWhites: true,                    // true: white cards need a key too (every card, in order)
   whiteRunBelowAlt: true,              // the longest run of white cards is shorter than the alternative, else x (then the deck) is drawn again
+  altTypes: ['low', 'fair', 'high'], // 2026-11-10 rule B: a third each; low over the whole band to the geometric bound, high to the quadratic one
   altGoodShare: 0.5, altPowLo: 0, altPowHi: 2, altBand: 0.5, // the alternative between the geometric (k = 0) and the quadratic (k = 2) fixed points, the fair one (k = 1) in between: in the half of each band nearer the fair value
   altMin: 5, altFairLo: 4.7, altMax: 20,
 };
@@ -1237,14 +1257,19 @@ function fairMass(ds, from){ const st = massSteps(ds, from || 0); return st.some
 // The alternative before rounding: u × altBand of the way from the fair value to the geometric bound (good: switching better)
 // or to the quadratic one (switching worse), u in [0, 1]: the half of each band nearer the fair value. Returns the three
 // fixed points and the value drawn.
-function altDraw(st, good, u){ const geo = altFixed(st, QCFG.altPowLo), fair = altFixed(st, 1), quad = altFixed(st, QCFG.altPowHi);
-  const w = u * QCFG.altBand; return { geo, fair, quad, M: good ? fair - w * (fair - geo) : fair + w * (quad - fair) }; }
+// 2026-11-10 (rule B): `type` 'low' / 'fair' / 'high', a third of the designs each: low drawn uniformly over the whole
+// band from the fair value down to the geometric bound (u of the way), fair the fair value, high uniformly over the whole
+// band up to the quadratic bound. With a boolean `type` (earlier designs): the old rule (u × altBand of the way).
+function altDraw(st, type, u){ const geo = altFixed(st, QCFG.altPowLo), fair = altFixed(st, 1), quad = altFixed(st, QCFG.altPowHi);
+  if(typeof type === 'string') return { geo, fair, quad, M: type === 'low' ? fair - u * (fair - geo) : type === 'high' ? fair + u * (quad - fair) : fair };
+  const w = u * QCFG.altBand; return { geo, fair, quad, M: type ? fair - w * (fair - geo) : fair + w * (quad - fair) }; }
 function drawSequence(rng, opts){
   opts = opts || {};
   const redraws = { not_flat: 0, few_orange: 0, length: 0, out_of_bounds: 0 };
   // which half (switching better: below the fair value / worse: above it): drawn once, kept through the redraws, so that
   // dropping the alternatives above altMax (mostly in the upper half) does not tilt the sequences towards switching
-  const good = rng() < QCFG.altGoodShare;
+  // 2026-11-10: the type of alternative (rule B): low (switching better) / fair / high, a third each
+  const altType = QCFG.altTypes[Math.floor(rng() * QCFG.altTypes.length)], good = altType === 'low';
   // the pause too: drawn once, the deck drawn again until it fits (else the length bounds would favour the longer pauses)
   const xi = opts.x || QCFG.xVals[Math.floor(rng() * QCFG.xVals.length)];
   for(let tries = 0; tries < 5000; tries++){
@@ -1262,12 +1287,13 @@ function drawSequence(rng, opts){
     let run = 0, maxRun = 0; for(const v of live){ run = v ? 0 : run + 1; maxRun = Math.max(maxRun, run); }
     // rounded towards its half, strictly on its side of the fair value: switching is the best move in exactly the half drawn
     // below it (plain rounding put values just above the fair value below it: 63% instead of 50%)
-    const st = stepsFrom(live, x, []), ad = altDraw(st, good, u), M = ad.M, fair1 = ad.fair;
-    const alt = Math.max(QCFG.altMin, good ? Math.min(Math.floor(M), Math.ceil(fair1) - 1) : Math.max(Math.ceil(M), Math.floor(fair1) + 1));
+    const st = stepsFrom(live, x, []), ad = altDraw(st, altType, u), M = ad.M, fair1 = ad.fair;
+    // rounded; low strictly below the fair value, high strictly above it, fair to the nearest card
+    const alt = Math.max(QCFG.altMin, altType === 'low' ? Math.min(Math.round(M), Math.ceil(fair1) - 1) : altType === 'high' ? Math.max(Math.round(M), Math.floor(fair1) + 1) : Math.round(M));
     if(M < QCFG.altFairLo || alt > QCFG.altMax || (QCFG.whiteRunBelowAlt && maxRun >= alt)){ redraws.out_of_bounds++; continue; }
     let j = Math.floor(rng() * K), winner = null; for(let t = 0; t < L; t++) if(live[t] && j-- === 0){ winner = t + 1; break; }
     const shape ={ E: deck.E, K: deck.K, debtK: deck.debtK, flatMean: r2(mean), flatDev: r2(flatDev) };
-    const out = { L, shape, ds, live, nOrange: K, maxWhiteRun: maxRun, winner, x, u: +u.toFixed(3), good, M: +M.toFixed(2), fair1: +fair1.toFixed(2), geo: +ad.geo.toFixed(2), quad: +ad.quad.toFixed(2), alt,
+    const out = { L, shape, ds, live, nOrange: K, maxWhiteRun: maxRun, winner, x, u: +u.toFixed(3), good, altType, M: +M.toFixed(2), fair1: +fair1.toFixed(2), geo: +ad.geo.toFixed(2), quad: +ad.quad.toFixed(2), alt,
       slotDs: deck.ds, expected: path.map(r2), switchAtX: optStop(st, alt).sw[0], redraws, tries };
     out.trunc = truncDeck(out);
     return out;
@@ -1285,8 +1311,8 @@ function truncDeck(s){
   const st = stepsFrom(s.live, s.x, []), tst = stepsFrom(live, 0, []);
   let run = 0, maxRun = 0; for(const v of live){ run = v ? 0 : run + 1; maxRun = Math.max(maxRun, run); }
   const cards = []; live.forEach((v, t) => { if(v) cards.push(t + 1); });
-  return { live, L, winner, rounding: 'exact', M: +altDraw(tst, s.good, s.u).M.toFixed(2), fair1: +altFixed(tst, 1).toFixed(2), maxWhiteRun: maxRun, nOrange: cards.length,
-    truncCards: cards, targetM: +altDraw(st, s.good, s.u).M.toFixed(2), targetFair1: +altFixed(st, 1).toFixed(2), exact: true };
+  return { live, L, winner, rounding: 'exact', M: +altDraw(tst, s.altType != null ? s.altType : s.good, s.u).M.toFixed(2), fair1: +altFixed(tst, 1).toFixed(2), maxWhiteRun: maxRun, nOrange: cards.length,
+    truncCards: cards, targetM: +altDraw(st, s.altType != null ? s.altType : s.good, s.u).M.toFixed(2), targetFair1: +altFixed(st, 1).toFixed(2), exact: true };
 }
 
 // The best move now: n = the cards covered (unlocked, plus the keys in hand, plus the card being unlocked), `opened` the
@@ -1388,9 +1414,17 @@ if(!_prolificID && _isPilotStudy){
 // backend.txt rewrites a header row that doesn't match RESP_HEADER). While
 // it's the PASTE_ placeholder, backendConfigured_() is false and nothing is
 // sent.
-const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbzcA0YfV0EKIhkS4bbChDw8IRzQK088smtdsjs8eRrkbd4wyDGmz6YGCm7oRPA4xAQ9vw/exec'; // WT_S: set to the new Apps Script deployment (a NEW spreadsheet: WT_S's pool of pairs must not mix with another study's)
+const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbw-x2OeNJ6qHTZAuUgk4JppcbWXAGmHgf2ICtfMbGFdXHzmgGFljM9LCFo1EBfBku5U/exec'; // WT_S: set to the new Apps Script deployment (a NEW spreadsheet: WT_S's pool of pairs must not mix with another study's)
 const COMPLETION_CODE  = 'C194BROI';
 const NO_CONSENT_CODE  = 'C1E6TYZR';
+// 2026-11-10: the other Prolific exits
+const TIMEOUT_CODE     = 'C1L1V0QO'; // timed out: the survey, or a pause between rounds, longer than allowed (reinvited by hand)
+const NO_DATA_CODE     = 'CIH4JBD0'; // every round given up or ended by the penalties
+const ATTENTION_CODE   = 'CZFOJVPH'; // a comprehension question failed ATTN_MAX_WRONG times
+const SURVEY_LIMIT_MIN  = 6;         // the survey (pilot median 1.2 min, normal max 2.6)
+const BETWEEN_LIMIT_MIN = 5;         // each pause between rounds: result screen + briefing (median 0.5 min, max 1.8)
+const CAP_LIMIT_MIN     = 1;         // the game stopped with keys for every card left (2026-11-10)
+const ATTN_MAX_WRONG    = 3;         // a 4th attempt at the same question is not allowed
 // No payment for the walkthrough: the whole bonus is the reward pool
 // (≤ £1.50, see drawRewardSplit_()). Kept as a constant — and as Meta's
 // training_bonus column, always 0 — so it can be switched back on.
@@ -1673,9 +1707,9 @@ function drawRewardSplit_(){
 // except the test modes); if there is none, a new sequence is drawn, played in the
 // version asked for, and pooled so that someone else plays the other one. A new
 // sequence with no shown offer (regime 3) cannot be truncated: it is played in full,
-// unpooled. Test modes (STUDY_ID pilot / studentpilot) never pool. Clearing mode
-// (?clear=1, for a last batch): every sequence takes an open version of either kind
-// if there is one, and nothing new is pooled.
+// unpooled. Test modes (STUDY_ID pilot / studentpilot) pool among themselves (2026-11-09). Clearing mode
+// (?clear=1, for a last batch): every sequence takes an open version of any kind (the designs with more versions done
+// first), one deck, and nothing new is pooled; with none open, a full version, unpaired.
 function newSeedId_(){ return 'S' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 async function prepareSeedPlan_(){
   if(SESSION.seedPlan && SESSION.seedPlan.length === CFG.numTasks) return;
@@ -1874,11 +1908,21 @@ function fairS_(task, qs){
 }
 // After the offer: the next card of work, in the mode chosen: making keys → a key card; unlocking → the next card with a
 // key in hand, else a key card first (automatic).
+// 2026-11-10: the keys are capped at the cards left to unlock: with a key for each of them, no more keys can be made
+// (the keys bar is off). Making keys at the cap stops the game (q.waiting: no card running) until the participant
+// chooses: unlock (the cards bar) or switch (the alternative); giving up stays available.
+function keysCappedS_(t){ const q = t.qs; return q.keys >= t.length - q.opened.length - (q.cur === 'card' ? 1 : 0); }
 function nextStepS_(task){
   const q = task.qs; if(q.nextMode){ q.mode = q.nextMode; q.nextMode = null; }
-  q.autoKey = false;
+  q.autoKey = false; q.waiting = false; capDeadline_(false);
+  if(q.mode === 'keys' && keysCappedS_(task)){
+    q.cur = null; q.card = null; q.waiting = true; q.modeLock = false; capDeadline_(true);
+    (task.modeLog = task.modeLog || []).push({ at: S.subtaskDone, mode: 'stop', capped: true, time: new Date().toISOString() });
+    return;
+  }
   if(q.mode === 'keys'){ q.cur = 'key'; q.card = null; return; }
-  if(q.keys > 0){ q.keys--; q.lastGift = (q.gk || 0) > 0; if(q.lastGift) q.gk--; q.cur = 'card'; q.card = nextCardS_(task); setFx_('keyOut'); setFx_('unlock'); return; }
+  // the keys are used from right to left: the keys made (on the right) first, the gifted ones (on the left) last (2026-11-10)
+  if(q.keys > 0){ q.lastGift = q.keys - (q.gk || 0) <= 0; q.keys--; if(q.lastGift) q.gk--; q.cur = 'card'; q.card = nextCardS_(task); setFx_('keyOut'); setFx_('unlock'); return; }
   q.cur = 'key'; q.card = null; q.autoKey = true;                 // no key left: a key card first
 }
 // A click on the cards bar ('cards') or the keys bar ('keys'): at the offer, staying in that mode; after it, the mode
@@ -1889,10 +1933,18 @@ function nextStepS_(task){
 function chooseMode_(m){
   if(trainingActive || (m !== 'cards' && m !== 'keys')) return;
   const task = S.tasks[S.taskIdx];
-  if(!task || S.phase !== 'main' || S.forfeitOverlayOpen || S.switchOverlayOpen) return;
+  if(!task || S.forfeitOverlayOpen || S.switchOverlayOpen) return;
+  if(S.phase === 'alt'){ if(!S.switchLock) returnToMain_(task, m); return; }   // 2026-11-10: back from the alternative (not before a card is completed after a switch)
+  if(S.phase !== 'main') return;
   if(S.switchAvailable){ resolveOffer_('continue', m); return; }
-  const q = task.qs; if(q.stage !== 'play' || q.mode === m || q.modeLock) return;
-  q.mode = m; q.nextMode = null; q.modeLock = true;
+  const q = task.qs; if(q.stage !== 'play' || q.mode === m || q.modeLock || S.switchLock) return;
+  if(m === 'keys' && keysCappedS_(task)) return;                    // a key for every card left already
+  if(q.waiting){                                                    // stopped at the cap: unlocking from now
+    q.mode = 'cards'; q.waiting = false; capDeadline_(false);
+    (task.modeLog = task.modeLog || []).push({ at: S.subtaskDone, mode: 'cards', dropped: false, time: new Date().toISOString() });
+    nextStepS_(task); startSubtask(); updateStats(); redrawProg(); return;
+  }
+  q.mode = m; q.nextMode = null; q.modeLock = true; S.switchLock = true;
   let dropped = false;
   if(q.cur === 'key' && m === 'keys') q.autoKey = false;            // the key card running goes on, now by choice
   else if(q.cur === 'key' && q.keys === 0) q.autoKey = true;        // unlocking with no key: this key card is the one needed
@@ -1921,53 +1973,54 @@ function paintBars_(t, o){
   const keyMode = live && q.cur === 'key' && !q.autoKey, lock = live && !!q.modeLock;          // making keys, by choice; the mode just changed
   const front = q.cur === 'card' ? q.card : nextCardS_(t), frontLive = !!t.live[front - 1];
   // 2026-11-06: the automatic key card (unlocking, no key left) is played in the main deck, over its next card
-  const open = alt ? 'alt' : offerOn ? null : q.cur === 'key' && !autoKey ? 'keys' : 'main';
+  const open = alt ? 'alt' : offerOn || (live && q.waiting) ? null : q.cur === 'key' && !autoKey ? 'keys' : 'main';
   // the buttons: the cards and the keys at the offer, then whichever is not the mode chosen (not until a card is completed
   // after a change); the alternative from the offer on
-  const cPick = offerOn || (live && q.mode === 'keys' && !lock), kPick = offerOn || (live && q.mode === 'cards' && !lock), aPick = !alt && offered;
+  const capped = offered && !alt && keysCappedS_(t), waiting = live && !!q.waiting; // a key for every card left: no more keys; stopped there
+  // 2026-11-10: any deck at any time: from the alternative the main deck and the keys deck take the participant back
+  // 2026-11-10: after any switch (keys/cards, to the alternative, back) the next card is completed before switching again (S.switchLock)
+  const sl = !offerOn && !!S.switchLock;
+  const cPick = offerOn || (live && q.mode === 'keys' && !lock && !sl) || (alt && !sl), kPick = ((offerOn || (live && q.mode === 'cards' && !lock && !sl)) && !capped) || (alt && !sl && !keysCappedS_(t)), aPick = !alt && offered && !sl;
   const nT = Math.max(25, t.length, t.altDuration || 0);
   const keep = n => ['train-dim','train-lit','switch-flash','confirming'].filter(c => n.classList.contains(c)).map(c => ' ' + c).join('');
   const setBar = (id, cls) => { const n = el(id); if(n) n.className = cls + keep(n); };
-  const foot = (id, [cls, txt]) => { const n = el(id); if(!n) return; n.className = 'bar-foot ' + cls + (o.flash && cls.includes('act') ? ' flash' : '') + keep(n); n.innerHTML = '<span class="deck-pill">' + DECK_NAME_[id] + '</span>' + (txt ? '<span class="foot-txt">' + txt + '</span>' : ''); };
+  const foot = (id, [cls, txt]) => { const n = el(id); if(!n) return; n.className = 'bar-foot ' + cls + (o.flash && cls.includes('act') && !cls.includes('mute') ? ' flash' : '') + keep(n); n.innerHTML = '<span class="deck-pill">' + DECK_NAME_[id] + '</span>' + (txt ? '<span class="foot-txt">' + txt + '</span>' : ''); };
   const strip = (id, html) => { const n = el(id); if(!n) return; n.style.setProperty('--n', nT); n.innerHTML = html; };
 
   // the cards
-  setBar('bar-main', 'bar main' + (open === 'main' ? ' open' : '') + (open === 'main' && live && frontLive ? ' is-live' : '') + (alt ? ' off' : '') + (cPick ? ' pick' : ''));
+  setBar('bar-main', 'bar main' + (open === 'main' ? ' open' : '') + (open === 'main' && live && frontLive ? ' is-live' : '') + (cPick ? ' pick' : ''));
   strip('strip-main', t.live.map((v, i) => { const k = i + 1, c = ['ss-c', v ? 'o' : ''];
     if(q.opened.includes(k)) c.push('op'); else if(!(q.cur === 'card' && q.card === k)) c.push('lk');
     if(offered && !alt && k === front) c.push('cur');
     return '<div class="' + c.filter(Boolean).join(' ') + '"></div>'; }).join(''));
-  foot('foot-main', alt ? ['', 'You switched to the alternative']
+  // 2026-11-10: on every deck one text when it can be chosen (CAN_) and one when it cannot (CANT_); the deck being played
+  // describes its card (winning or not, a key being made)
+  const CAN_MAIN_ = 'Click to unlock', CAN_KEYS_ = 'Click to make keys', CAN_ALT_ = 'Click to switch', CANT_ = '🔒 Locked', CANT_CARD_ = '🔒 Locked - complete the current card', CANT_ENOUGH_ = '🔒 Locked - you have enough keys'; // the one exception: a card to finish after a switch
+  const cant = ['', (sl || lock) ? CANT_CARD_ : CANT_];
+  foot('foot-main', alt ? (cPick ? ['act act-card', CAN_MAIN_] : cant)
     : q.cur === 'card' ? [frontLive ? 'live' : '', frontLive ? 'This card can be the winning card' : 'This card cannot be the winning card']
-    : !offered ? ['', '🔒 Locked until the offer']
     : autoKey ? ['key-on', 'No keys left: making a key first']
-    : cPick ? ['act act-card', 'Click to unlock']
-    : lock && q.mode === 'keys' ? ['', 'You can unlock again after this card'] : ['', '']);
+    : cPick || waiting ? ['act act-card', CAN_MAIN_] : cant);
   const unl = el('s-unl'); if(unl) unl.textContent = t.length - q.opened.length - (q.cur === 'card' ? 1 : 0); // 2026-11-06: the cards still locked
 
   // the keys
-  setBar('bar-keys', 'bar keys' + (open === 'keys' ? ' open' : '') + (alt ? ' off' : '') + (kPick ? ' pick' : ''));
+  setBar('bar-keys', 'bar keys' + (open === 'keys' ? ' open' : '') + (kPick ? ' pick' : ''));
   // 2026-11-06: the keys gifted at the start (q.gk still in hand, used first) shown as 🗝️, the keys made as 🔑
   const gk = Math.min(q.keys, q.gk || 0);
   let kh = ''; for(let i = 0; i < q.keys; i++) kh += '<div class="ss-c key' + (i < gk ? ' gift' : '') + (fx.keyIn && i === q.keys - 1 ? ' pop' : '') + '"></div>';
   if(fx.keyOut && q.cur === 'card') kh += '<div class="ss-c key out' + (q.lastGift ? ' gift' : '') + '"></div>';
   strip('strip-keys', kh || '<div class="ss-c nokey"></div>');
-  foot('foot-keys', alt ? ['', 'You switched to the alternative']
-    : offerOn ? ['act act-key', 'Click to make keys']
+  foot('foot-keys', !offered ? ['key-on', 'Every card you complete gives you a key']
+    : offerOn ? (kPick ? ['act act-key-mute', CAN_KEYS_] : ['', capped ? CANT_ENOUGH_ : CANT_])   /* at a pause the keys button works but is muted and does not flash */
     : keyMode ? ['key-on', 'Making keys']
-    : autoKey && kPick ? ['act act-key', 'Click to make keys']
-    : autoKey ? ['key-on', 'Making a key for the next card']
-    : kPick ? ['act act-key', 'Click to make keys']
-    : lock && q.mode === 'cards' ? ['key-on', 'You can make keys again after this card']
-    : offered ? ['key-on', 'Each key unlocks one card']
-    : ['key-on', 'Every card you complete gives you a key']);
+    : kPick ? ['act act-key-mute', CAN_KEYS_] : capped && !(sl || lock) ? ['', CANT_ENOUGH_] : cant); /* 2026-11-10: the keys button always muted */
   const ks = el('s-keys'); if(ks) ks.textContent = q.keys;
 
   // the alternative
   const altDone = o.altDone || 0;
   setBar('panel-alt', 'bar alt' + (open === 'alt' ? ' open' : '') + (alt ? ' is-alt' : offered ? ' avail' : ' locked') + (aPick ? ' pick' : ''));
   strip('strip-alt', offered ? Array.from({ length: t.altDuration }, (_, k) => '<div class="ss-c a' + (k < altDone ? ' done' : '') + (alt && k === altDone ? ' cur' : '') + '"></div>').join('') : '');
-  foot('foot-alt', alt ? ['alt-on', 'Complete all its cards'] : aPick ? ['act act-alt', 'Click to switch'] : ['', '🔒 Locked until the offer']);
+  foot('foot-alt', alt ? ['alt-on', 'Complete all its cards'] : aPick ? ['act act-alt', CAN_ALT_] : offered ? cant : ['', CANT_]);
   const ai = el('ind-alt'), av = el('s-alt-val'), as = el('s-alt-sub');
   if(ai) ai.className = 'ind ' + (offered ? 'alt-open' : 'alt-locked');
   if(av) av.textContent = alt ? Math.max(0, t.altDuration - altDone) : offered ? t.altDuration : '?';
@@ -2008,7 +2061,7 @@ function layoutFansS_(){
 window.addEventListener('resize', layoutFansS_);
 function paintTaskCard_(){
   const task = S.tasks[S.taskIdx];
-  paintBars_(task, { phase: S.phase, altDone: S.phase === 'alt' ? S.subtaskDone : 0, offerOn: S.switchAvailable, flash: S.offerFlash });
+  paintBars_(task, { phase: S.phase, altDone: S.phase === 'alt' ? S.subtaskDone : (task && task.altDone) || 0, offerOn: S.switchAvailable, flash: S.offerFlash });
 }
 
 // Slide the deck as it advances: a small slide-in of the grid card each card, and a larger slide-in of the whole deck
@@ -2037,6 +2090,7 @@ function firstScreen_(){
   return _isStudentPilot ? 'student-id' : 'consent';
 }
 function showScreen(name){
+  if(typeof deadlinesOnScreen_ === 'function') deadlinesOnScreen_(name); // 2026-11-10: the time limits
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   const sc = document.getElementById('screen-'+name);
   if(sc) sc.classList.add('active');
@@ -2080,6 +2134,7 @@ function buildSnapshot_(){
     pidMissingFromLink: SESSION.pidMissingFromLink,
     seqAttempts:  Object.assign({}, SESSION.seqAttempts),
     compCheckWrong: SESSION.compCheckWrong.slice(),
+    exitReason: SESSION.exitReason || null, exitAt: SESSION.exitAt || null,
     deviceType: SESSION.deviceType, browser: SESSION.browser, userAgent: SESSION.userAgent,
     trainingStartedAt: SESSION.trainingStartedAt, trainingEndedAt: SESSION.trainingEndedAt,
     experimentStartedAt: SESSION.experimentStartedAt, experimentEndedAt: SESSION.experimentEndedAt,
@@ -2164,7 +2219,9 @@ function buildFullData_(pendingOnly){
     training_comp_check_q1_wrong: SESSION.compCheckWrong[0],
     training_comp_check_q2_wrong: SESSION.compCheckWrong[1],
     training_comp_check_q3_wrong: SESSION.compCheckWrong[2],
-    training_started_at:   SESSION.trainingStartedAt || '',
+    // 2026-11-10: how the study ended early, if it did: timeout_survey / timeout_between / attention / no_data
+    exit_reason:           SESSION.exitReason || '',
+    exit_at:               SESSION.exitAt || '',    training_started_at:   SESSION.trainingStartedAt || '',
     training_ended_at:     SESSION.trainingEndedAt || '',
     experiment_started_at: SESSION.experimentStartedAt || '',
     experiment_ended_at:   SESSION.experimentEndedAt || '',
@@ -2334,6 +2391,9 @@ function applyResume_(snap, sameTab){
   SESSION.userAgent = snap.userAgent || null;
   SESSION.seqAttempts = snap.seqAttempts || {};
   SESSION.compCheckWrong = (snap.compCheckWrong && snap.compCheckWrong.length===3) ? snap.compCheckWrong.slice() : [0,0,0];
+  // 2026-11-10: ended by the comprehension check: for good; ended by a time limit: resumed (reinvited by hand)
+  SESSION.exitReason = snap.exitReason || null; SESSION.exitAt = snap.exitAt || null;
+  if(SESSION.exitReason === 'attention'){ showExitScreen_(); return; }
   SESSION.nSeqFrame  = snap.nSeqFrame != null ? snap.nSeqFrame : 5; // pre-existing sessions default to the untreated framing
   SESSION.regime     = snap.regime != null ? snap.regime : (SESSION.regime != null ? SESSION.regime : drawRegime_()); // fixed per respondent; recover it, or draw once if an old snapshot predates it — 0 is a valid meta-regime value, not a missing one
   if(snap.rewardSplit){ SESSION.rewardPool = snap.rewardPool; SESSION.rewardSplit = snap.rewardSplit.slice(); }
@@ -2442,6 +2502,22 @@ function applyResume_(snap, sameTab){
   saveProgress(false);
 }
 
+// 2026-11-10: the first decision after the pause that is not making keys: 'unlock' (the cards bar), 'switch' (the
+// switch dialog opened), 'giveup', or 'none' (the round ended first: the delay is then to its end); the seconds from the
+// end of the pause to it, and the key cards made by choice (not the automatic ones) in between.
+function decisionAfterPauseS_(task){
+  const out = { first_decision: null, secs_to_decision: null, keys_to_decision: null };
+  if(!task.pauseEndedAt) return out;
+  const t0 = Date.parse(task.pauseEndedAt), cand = [];
+  if(task.offerMode === 'cards' || task.switchSource === 'offer') return { first_decision: task.switchSource === 'offer' ? 'switch' : 'unlock', secs_to_decision: 0, keys_to_decision: 0 };
+  (task.modeLog || []).forEach(m => { if(m.mode === 'cards' && Date.parse(m.time) >= t0) cand.push(['unlock', Date.parse(m.time)]); });
+  if(task.switchPressedAtTime) cand.push(['switch', Date.parse(task.switchPressedAtTime)]);
+  if(task.forfeitTakenAtTime) cand.push(['giveup', Date.parse(task.forfeitTakenAtTime)]);
+  cand.sort((a, b) => a[1] - b[1]);
+  const d = cand[0] || ['none', Date.now()];
+  const keys = (task.grids || []).filter(g => g.phase === 'main' && g.step === 'key' && g.key_auto === 0 && Date.parse(g.started_at) >= t0 && Date.parse(g.submitted_at) <= d[1]).length;
+  return { first_decision: d[0], secs_to_decision: Math.round((d[1] - t0) / 100) / 10, keys_to_decision: keys };
+}
 // WT_S: seconds per deck, from the cards' own times (tasks_json started_at → submitted_at).
 function deckSecsS_(grids){
   const secs = g => g.started_at && g.submitted_at ? (Date.parse(g.submitted_at) - Date.parse(g.started_at)) / 1000 : 0;
@@ -2474,7 +2550,8 @@ function staticSeqFields_(task){
     alt_geo:        r3(s.geo),       // the geometric fixed point (the alternative's lower bound)
     alt_quad:       r3(s.quad),      // the quadratic fixed point (its upper bound)
     alt_u:          r3(s.u),         // where the alternative was drawn: u of the way from the fair value to the bound of its half
-    alt_good:       s.good ? 1 : 0,  // 1: drawn in [geometric, fair), switching the best move at the offer
+    alt_good:       s.good ? 1 : 0,  // 1: the low alternative (switching better at the offer)
+    alt_type:       s.altType || (s.good ? 'low' : 'high'), // 2026-11-10 rule B: 'low' (fair down to geometric) / 'fair' / 'high' (fair up to quadratic), a third each
     alt_m:          r3(s.M),         // the alternative before rounding
     alt_fair:       r3(s.fair1),     // the fair alternative at the pause (power 1)
     switch_best_at_offer: s.switchAtX ? 1 : 0,
@@ -2652,6 +2729,61 @@ function submitManualPid_(){
   markTabSession_();
   proceedToSurvey_();
 }
+
+// ── EARLY EXITS (2026-11-10) ─────────────────────────────────────
+// Time limits: the survey (SURVEY_LIMIT_MIN) and each pause between rounds (BETWEEN_LIMIT_MIN: the result screen and the
+// briefing). The clock starts when the screen is first shown (a reload starts it again); the last minute is shown at the
+// bottom. Not in demo mode. Run out: the study ends with TIMEOUT_CODE; the participant can be sent the link again and
+// resumes where they were. Failing a comprehension question ATTN_MAX_WRONG times ends it with ATTENTION_CODE (for good:
+// a reload shows the same screen).
+const EXIT_TEXT_ = {
+  timeout:   ['Time is up', 'You spent longer on this page than the study allows, so the study has ended here. If you would like to finish it, the research team may send you the link again.'],
+  attention: ['The study has ended', 'The comprehension questions were not answered correctly within the attempts allowed, so the study ends here. Thank you for your time.'],
+};
+function exitStudy_(reason){
+  if(SESSION.exitReason === 'attention') return;
+  kill(); clearDeadlines_();
+  SESSION.exitReason = reason; SESSION.exitAt = new Date().toISOString();
+  saveProgress(false);
+  showExitScreen_();
+}
+function showExitScreen_(){
+  const kind = /^timeout/.test(SESSION.exitReason) ? 'timeout' : 'attention', t = EXIT_TEXT_[kind];
+  el('exit-h').textContent = t[0]; el('exit-msg').textContent = t[1];
+  el('exit-code').textContent = kind === 'timeout' ? TIMEOUT_CODE : ATTENTION_CODE;
+  el('exit-btn').style.display = _isAnyPilot ? 'none' : '';
+  showScreen('exit');
+}
+function exitGo_(){
+  const code = /^timeout/.test(SESSION.exitReason) ? TIMEOUT_CODE : ATTENTION_CODE;
+  if(_demoMode >= 2){ console.log('[Demo] Would redirect to Prolific cc=' + code); return; }
+  window.location.href = 'https://app.prolific.com/submissions/complete?cc=' + code;
+}
+const _deadline = { survey: null, between: null, capped: null };
+// the game stopped at the keys cap (q.waiting): the same limit as a pause between rounds (2026-11-10)
+function capDeadline_(on){
+  if(!on || _demoMode >= 1 || _isAnyPilot){ _deadline.capped = null; return; }
+  if(!_deadline.capped) _deadline.capped = Date.now() + CAP_LIMIT_MIN * 60000;
+}
+function clearDeadlines_(){ _deadline.survey = _deadline.between = _deadline.capped = null; const w = el('deadline-warn'); if(w) w.style.display = 'none'; }
+// Called by showScreen: starts and stops the clocks with the screens.
+function deadlinesOnScreen_(name){
+  if(_demoMode >= 1 || _isAnyPilot || SESSION.exitReason === 'attention') return; // no time limits in the pilots
+  const now = Date.now();
+  if(name === 'survey' || name === 'survey2'){ if(!_deadline.survey) _deadline.survey = now + SURVEY_LIMIT_MIN * 60000; }
+  else _deadline.survey = null;
+  if(name === 'task-complete' || name === 'grace'){ if(!_deadline.between) _deadline.between = now + BETWEEN_LIMIT_MIN * 60000; }
+  else _deadline.between = null;
+  if(name !== 'subtask') _deadline.capped = null;
+  if(!_deadline.survey && !_deadline.between && !_deadline.capped){ const w = el('deadline-warn'); if(w) w.style.display = 'none'; }
+}
+setInterval(() => {
+  const d = _deadline.survey || _deadline.between || _deadline.capped, w = el('deadline-warn'); if(!d || !w){ if(w) w.style.display = 'none'; return; }
+  const left = Math.ceil((d - Date.now()) / 1000);
+  if(left <= 0){ exitStudy_(_deadline.survey ? 'timeout_survey' : _deadline.between ? 'timeout_between' : 'timeout_capped'); return; }
+  if(left <= 60){ w.textContent = 'Please continue: ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + ' left on this page'; w.style.display = ''; }
+  else w.style.display = 'none';
+}, 1000);
 
 function doNotConsent(){
   if(_isPilotStudy){ showScreen('no-consent'); return; } // not on Prolific — nowhere to send them
@@ -2851,7 +2983,7 @@ let trainTarget='', trainGrid=[], trainHandles=[];
 let trainTaskPlayed=false;   // the one real practice round has been played
 let _trainOnTaskCompleteContinue=null;
 
-const TRAIN_LAST_STEP = 16;
+const TRAIN_LAST_STEP = 17;
 let trainPenalty = 0;       // display-only mistake tally for the practice round
 let trainSelected = new Set();
 let _trainSkipCurrent = null; // set by a screen with a debug-skippable in-flight action
@@ -2964,7 +3096,9 @@ function trainDemo_(o){
   const stage = o.stage || 'play';
   return { live: TRAIN.live, length: TRAIN.length, altDuration: TRAIN.altDuration, altRevealed: !!(o.offered || o.alt),
     qs: { keys: o.keys || 0, opened: o.opened || [], stage, mode: o.mode || 'keys', nextMode: null, cur: o.cur === undefined ? 'card' : o.cur, card: o.card || null,
-      autoKey: o.cur === 'key' && o.mode === 'cards' && !o.keys } };
+      autoKey: o.cur === 'key' && o.mode === 'cards' && !o.keys,
+      // the demo's one key at the start is a gifted (old) key; keys are used from right to left, so it is used last
+      gk: Math.min(1, o.keys || 0) } };
 }
 // Flash just the front card's blue outline (nothing else) — used when introducing "this is a card". Repeats a few
 // times, since a single .6s flash is easy to miss. Explicitly removes the class once done (#st-grid is the real node).
@@ -3076,28 +3210,40 @@ const TRAIN_COMP_QUESTIONS_ = [
       { text: 'By finding the winning card or by completing the alternative', correct: true },
       { text: 'Only by finding the winning card', correct: false },
     ] },
-  { text: 'What happens if I switch to the alternative?', options: [
-      { text: 'My progress resets and I cannot switch back to the main deck', correct: true },
-      { text: 'My progress carries forward and I cannot switch back to the main deck', correct: false },
-      { text: 'My progress resets but I can switch back to the main deck anytime', correct: false },
+  { text: 'What happens if I switch to the alternative deck?', options: [
+      { text: 'I play all cards in the deck to win the round', correct: true },
+      { text: 'I need to find a winning card in the deck', correct: false },
+      { text: 'I play a random amount of cards', correct: false },
     ] },
   { text: 'What do I need keys for?', options: [
-      { text: 'Only to unlock cards in the main deck, as alternative deck cards are already unlocked', correct: true },
+      { text: 'Only to unlock cards in the main deck, as alternative deck cards don\'t need to be unlocked', correct: true },
       { text: 'To unlock cards in the main deck and in the alternative deck', correct: false },
-      { text: 'Only to unlock cards in the alternative deck, as main deck cards are already unlocked', correct: false },
+      { text: 'Only to unlock cards in the alternative deck, as main deck cards don\'t need to be unlocked', correct: false },
     ] },
 ];
 let _trainCompQIdx = 0;
 let _trainCompQuestions = [];
+let _trainCompDone = [];   // 2026-11-10: the questions already answered correctly (kept when going back to the walkthrough)
 
-// Called fresh every time trainScreen16_ is entered — re-shuffles option
-// order and resets to Q1, same anti-anchoring rationale as every other
-// per-screen reset in this walkthrough.
+// 2026-11-10: entering the check does not reset it: the questions are drawn (shuffled) once; it opens on the first
+// question (answered ones shown done), Next moves on through the answered ones, Back goes to the previous question and,
+// from the first, back to the walkthrough.
 function trainCompCheckReset_(){
   _trainCompQIdx = 0;
-  _trainCompQuestions = TRAIN_COMP_QUESTIONS_.map(q => ({ text: q.text, options: shuf(q.options) }));
+  if(!_trainCompQuestions.length){
+    _trainCompQuestions = TRAIN_COMP_QUESTIONS_.map(q => ({ text: q.text, options: shuf(q.options) }));
+    _trainCompDone = _trainCompQuestions.map(() => false);
+  }
   trainCompBuildDom_();
   trainCompRenderPosition_();
+}
+function trainCompBack_(){
+  if(_trainCompQIdx > 0){ _trainCompQIdx--; trainCompRenderPosition_(); return; }
+  trainStep--; renderTrainStep();
+}
+function trainCompNext_(){
+  if(!_trainCompDone[_trainCompQIdx] || _trainCompQIdx >= _trainCompQuestions.length - 1) return;
+  _trainCompQIdx++; trainCompRenderPosition_();
 }
 
 function trainCompBuildDom_(){
@@ -3114,9 +3260,9 @@ function trainCompBuildDom_(){
     optList.className = 'radio-list';
     q.options.forEach((o, oi) => {
       const div = document.createElement('div');
-      div.className = 'radio-option';
+      div.className = 'radio-option' + (_trainCompDone[qi] && o.correct ? ' comp-ok' : '');
       div.textContent = o.text;
-      div.onclick = () => trainCompAnswer_(qi, oi, o.correct);
+      div.onclick = () => { if(!_trainCompDone[qi]) trainCompAnswer_(qi, oi, o.correct); }; // an answered question stays as answered
       optList.appendChild(div);
     });
     panel.appendChild(optList);
@@ -3130,12 +3276,15 @@ function trainCompRenderPosition_(){
   const dots = el('train-comp-dots');
   if(dots) Array.from(dots.children).forEach((d,i)=>d.classList.toggle('active', i===_trainCompQIdx));
   const err = el('train-comp-err'); if(err) err.textContent = '';
+  const nx = el('train-comp-next'); if(nx) nx.disabled = !(_trainCompDone[_trainCompQIdx] && _trainCompQIdx < _trainCompQuestions.length - 1);
 }
 
 function trainCompAnswer_(qi, oi, correct){
   if(qi !== _trainCompQIdx) return; // stale click on a panel that isn't the active one
   if(correct){
+    _trainCompDone[qi] = true;
     if(_trainCompQIdx < _trainCompQuestions.length - 1){
+      trainCompBuildDom_();
       _trainCompQIdx++;
       trainCompRenderPosition_();
     } else {
@@ -3143,10 +3292,13 @@ function trainCompAnswer_(qi, oi, correct){
     }
   } else {
     SESSION.compCheckWrong[_trainCompQIdx] = (SESSION.compCheckWrong[_trainCompQIdx]||0) + 1;
+    if(SESSION.compCheckWrong[_trainCompQIdx] >= ATTN_MAX_WRONG && _demoMode < 1){ trainKill(); trainingActive = false; exitStudy_('attention'); return; } // 2026-11-10
     _trainCompQuestions[qi].options = shuffleAvoidingIndex_(_trainCompQuestions[qi].options, oi);
     trainCompBuildDom_();
     trainCompRenderPosition_();
-    const err = el('train-comp-err'); if(err) err.textContent = 'Not quite. Please try again.';
+    // the first mistake on a question says the attempts are limited (2026-11-10)
+    const leftN = ATTN_MAX_WRONG - SESSION.compCheckWrong[_trainCompQIdx];
+    const err = el('train-comp-err'); if(err) err.textContent = 'Not quite. Please try again: ' + leftN + (leftN === 1 ? ' attempt' : ' attempts') + ' left.';
   }
 }
 
@@ -3221,7 +3373,7 @@ function trainScreen2_(){
     const ks = document.querySelectorAll('#strip-keys .ss-c.key'), kn = ks[ks.length - 1]; // the key earned (the last one) flashes too
     if(kn){ void kn.offsetWidth; kn.classList.add('switch-flash'); }
     if(trainTarget) el('st-target').textContent = trainTarget;
-    renderTip_('Well done: you earned a <b>key</b> 🔑, on top of the one you already had. Every card you complete in the <b>Keys Deck</b> gives you one key. The counters above the deck show how many keys you have.', tipContinue_());
+    renderTip_('Well done: you earned a <b>key</b> <span class="made-key"></span>, on top of your <b>starting key</b> <span class="gift-key"></span>. Every card you complete in the <b>Keys Deck</b> gives you one key. The counters above the deck show how many keys you have.', tipContinue_());
   };
   if(trainTaskPlayed){ earned(); trainShowGridStatic_(); return; }
   trainPaint_(trainPre_(1));
@@ -3235,83 +3387,94 @@ function trainScreen2_(){
   trainRevealGrid_(()=>{ trainTaskPlayed = true; _trainSkipCurrent = null; const b = el('train-c2'); if(b) b.disabled = false; });
 }
 
-// 3. The first way to win: the winning card, in the main deck (every card locked).
+// 3. The two ways to win: the main deck and the alternative deck (both flash).
 function trainScreen3_(){
   trainPaint_(trainPre_(2));
+  trainShowAlt_();
+  trainCloseKeys_(); trainNameDecks_();
+  trainLightUpTo_(['bar-main','panel-alt']);
+  trainFlashTracker_(); trainFlashEl_('strip-alt');
+  renderTip_('There are <b>two ways</b> to win a round.<br>1- You can find the <b>winning card</b> in the orange <b>Main Deck</b>.<br>2- You can complete the blue <b>Alternative Deck</b>.<br>Either way, the <b>reward is the same</b>.', tipContinue_());
+}
+
+// 4. The main deck: the winning card among its orange cards, every card locked (only the main deck flashes).
+function trainScreen4_(){
+  trainPaint_(trainPre_(2));
+  trainShowAlt_();
   trainCloseKeys_(); trainNameDecks_();
   trainLightUpTo_(['bar-main']);
   trainFlashTracker_();
-  renderTip_('There are <b>two ways</b> to win a round. You can find the <b>winning card</b> in the <b>Main Deck</b>, which is always hidden among <b>one of its orange cards</b>. All cards in the main deck are <b>locked</b> 🔒, and need a <b>key</b> 🔑 to be unlocked. In this case, to unlock the '+TRAIN.length+' cards, you would need '+TRAIN.length+' keys.', tipContinue_());
+  renderTip_('You complete the <b>Main Deck</b> when you find its <b>winning card</b>, hidden among <b>one of its orange cards</b>. All cards in the main deck are <b>locked</b> 🔒, and need a <b>key</b> (<span class="made-key"></span> or <span class="gift-key"></span>) to be unlocked. In this case, each of the '+TRAIN.length+' cards needs a key before it can be played.', tipContinue_());
 }
 
-// 4. The second way: the alternative deck (its cards shown, still locked until the offer).
-function trainScreen4_(){
+// 5. The alternative deck (its cards shown, still locked until the offer).
+function trainScreen5_(){
   trainPaint_(trainPre_(2));
   trainShowAlt_();
   trainCloseKeys_(); trainNameDecks_();
   trainLightUpTo_(['panel-alt']);
   trainFlashEl_('strip-alt');
-  renderTip_('You also win the round by completing the <b>Alternative Deck</b>. Cards in the alternative deck are <b>not locked</b> and there are <b>no winning cards</b> to be found. In this case, you just need to go through all its '+TRAIN.altDuration+' cards.', tipContinue_());
+  renderTip_('To complete the <b>Alternative Deck</b>, you only need to play <b>all cards</b> in it: there is <b>no winning card</b> to find. Cards in the alternative deck also <b>do not need keys</b>. In this case, you just need to go through all its '+TRAIN.altDuration+' cards.', tipContinue_());
 }
 
 // Flash one element of the task screen (training only; trainKill/renderTrainStep clear the class).
 function trainFlashEl_(id){ const n=el(id); if(!n) return; n.classList.remove('switch-flash'); void n.offsetWidth; n.classList.add('switch-flash'); }
 
-// 5. The offer, with the 2 keys made: the three decks closed, the message with its countdown; the two buttons flash.
-function trainScreen5_(){
+// 6. The offer, with the 2 keys: the three decks closed, the message with its countdown; the buttons flash.
+function trainScreen6_(){
   trainPaint_({ stage:'offer', cur:null, keys:TRAIN.x, mode:'keys', offered:true });
   trainLightUpTo_(['bar-main','bar-keys','panel-alt','below']);
-  ['st-offer-banner-text','foot-main','foot-keys','foot-alt'].forEach(trainFlashEl_);
-  renderTip_('The main and alternative decks may not be <b>available</b> from the start. At some point, we will <b>pause the game</b> and let you choose between <b>unlocking your cards</b>, <b>making more keys</b>, or <b>switching</b> to the alternative. If you do not choose in time, the game keeps making keys.', tipContinue_());
+  ['st-offer-banner-text','foot-main','foot-alt'].forEach(trainFlashEl_);
+  renderTip_('The main and alternative decks may not be <b>available</b> from the start. At some point, we will <b>pause the game</b> and let you choose between <b>unlocking your cards</b> or <b>switching</b> to the alternative.', tipContinue_());
 }
 
-// 6. Unlocking: one key for card 1, a white card.
-function trainScreen6_(){
+// 7. Unlocking: one key for card 1, a white card.
+function trainScreen7_(){
   trainPaint_({ cur:'card', card:1, keys:TRAIN.x - 1, mode:'cards', offered:true });
   trainLightUpTo_(['bar-main','bar-keys']);
   trainResetGridPlaceholders_(); el('st-target').textContent = pick(EMOJIS);
   trainFlashEl_('ind-keys'); trainFlashBanner_('foot-main');
-  renderTip_('Let\'s unlock some cards. Now, we use <b>1 key</b> to unlock the first, white, card in the main deck. <b>White cards</b> cannot be the winning card.', tipContinue_());
+  renderTip_('Let\'s unlock some cards. Now, we use <b>1 key</b> to unlock the first, white, card in the main deck. A <b>white card</b> cannot be the winning card.', tipAutoComplete_());
 }
 
-// 7. The last key, for card 2, an orange card.
-function trainScreen7_(){
+// 8. The last key, for card 2, an orange card.
+function trainScreen8_(){
   trainPaint_({ cur:'card', card:2, opened:[1], keys:TRAIN.x - 2, mode:'cards', offered:true });
   trainLightUpTo_(['bar-main','bar-keys']);
   trainResetGridPlaceholders_(); el('st-target').textContent = pick(EMOJIS);
   trainFlashEl_('ind-keys'); trainFlashBanner_('foot-main');
-  renderTip_('Now, we use your <b>last key</b> to unlock the second, orange, card. <b>Orange cards</b> can be the winning card. The position of the winning card is chosen <b>at random</b> among the orange cards.', tipContinue_());
+  renderTip_('Now, we use your <b>last key</b> to unlock the second, orange, card. The position of the winning card is chosen <b>at random</b> among the orange cards. This <b>orange card</b> might be the winning card.', tipAutoComplete_());
 }
 
-// 8. Card 2 was not the winning card, and no keys are left: the game makes a key first, by itself.
-function trainScreen8_(){
+// 9. Card 2 was not the winning card, and no keys are left: the game makes a key first, by itself.
+function trainScreen9_(){
   trainPaint_({ cur:'key', keys:0, mode:'cards', opened:[1,2], offered:true });
-  trainLightUpTo_(['bar-main','bar-keys']);
+  trainLightUpTo_(['bar-main']); // 2026-11-10: the key card is made over the main deck: only the main deck lit
   trainResetGridPlaceholders_(); el('st-target').textContent = pick(OBJECTS);
-  trainFlashEl_('foot-main'); trainFlashEl_('foot-keys');
+  trainFlashEl_('foot-main');
   renderTip_('We haven\'t found the winning card, too bad! If you are unlocking cards and run out of keys, the game <b>automatically</b> gives you a key to make.', tipContinue_());
 }
 
-// 9. Switching: only the alternative's button flashes.
-function trainScreen9_(){
+// 10. Switching: only the alternative's button flashes. (Screen 11: the alternative being played.)
+function trainScreen10_(){
   trainPaint_({ cur:'card', card:3, opened:[1,2], keys:0, mode:'cards', offered:true });
   trainLightUpTo_(['panel-alt']);
   trainResetGridPlaceholders_(); el('st-target').textContent = pick(EMOJIS);
   trainFlashEl_('foot-alt');
-  renderTip_('To switch to the alternative, click the <b>blue deck</b>. Be careful: if you switch to the alternative deck, <b>the choice cannot be undone</b>.', tipContinue_());
+  renderTip_('To switch to the alternative, click the <b>blue deck</b>. You can choose <b>any deck at any time</b>: your progress in each deck is kept.', tipContinue_());
 }
 
-// 10. The alternative.
-function trainScreen10_(){
+// 11. The alternative, being played (restored 2026-11-10).
+function trainScreen11_(){
   trainPaint_({ alt:true, cur:'card', card:3, opened:[1,2], keys:0, offered:true });
   trainLightUpTo_(['panel-alt']);
   trainResetGridPlaceholders_(); el('st-target').textContent = pick(EMOJIS);
   renderTip_('The alternative allows you to complete a <b>fixed number of cards</b> to earn the reward. These cards need <b>no keys</b> to unlock and there are <b>no winning cards</b> to find.', tipContinue_());
 }
 
-// 11. Sequence panel (the respondent's 4-vs-5 framing).
-function trainScreen11_(){
-  trainPaint_(trainPre_(0));
+// 12. Sequence panel (the respondent's 4-vs-5 framing). From here on the alternative keeps its 6 cards shown.
+function trainScreen12_(){
+  trainPaint_(trainPre_(0)); trainShowAlt_();
   trainLightUpTo_(['panel-seq']);
   trainResetGridPlaceholders_(); el('st-target').textContent = pick(OBJECTS);
   const n = SESSION.nSeqFrame || 5;
@@ -3319,38 +3482,40 @@ function trainScreen11_(){
 }
 
 // 12. Reward.
-function trainScreen12_(){
-  trainPaint_(trainPre_(0));
+function trainScreen13_(){
+  trainPaint_(trainPre_(0)); trainShowAlt_();
   trainLightUpTo_(['panel-reward']);
   renderTip_('Each round pays a <b>fixed reward</b>, shown here.', tipContinue_());
 }
 
 // 13. Penalty.
-function trainScreen13_(){
-  trainPaint_(trainPre_(0));
+function trainScreen14_(){
+  trainPaint_(trainPre_(0)); trainShowAlt_();
   trainLightUpTo_(['panel-penalty']);
   renderTip_('<b>Penalties</b> for misclicks ('+money_(0.01)+' per mistake) are shown below the reward and are <b>subtracted from your final total</b>.', tipContinue_());
 }
 
 // 14. Forfeit.
-function trainScreen14_(){
-  trainPaint_(trainPre_(0));
+function trainScreen15_(){
+  trainPaint_(trainPre_(0)); trainShowAlt_();
   trainLightUpTo_(['panel-forfeit']);
   renderTip_('You can always press this button to <b>give up</b> a round and move to the next one. By giving up, you forfeit the round reward, but keep the penalties.', tipContinue_());
 }
 
 // 15. Ready.
-function trainScreen15_(){
-  trainPaint_(trainPre_(0));
-  trainLightAll_();
+// The decks compressed (all three closed), only the main deck and the alternative lit, the rest greyed.
+function trainScreen16_(){
+  trainPaint_(trainPre_(0)); trainShowAlt_();
+  document.querySelectorAll('#bars .bar').forEach(b => b.classList.remove('open'));
+  trainLightUpTo_(['bar-main','panel-alt']);
   renderTip_(
-    'You are ready to go. Earn each round\'s reward by finding its winning card or by completing the alternative.',
+    'You are ready to go. Earn each round\'s reward by finding the <b>winning card</b> in the main deck or by <b>completing the alternative deck</b>.',
     tipNav_([{label:'Continue', cls:'btn btn-blue', onClick:()=>{ trainStep++; renderTrainStep(); }}])
   );
 }
 
 // 16. End-of-training comprehension check (its own screen; trainCompAnswer_ finishes training).
-function trainScreen16_(){
+function trainScreen17_(){
   showScreen('traincomp');
   trainCompCheckReset_();
 }
@@ -3456,6 +3621,27 @@ function trainSkipPracticeRound_(){
   _trainSkipCurrent = null;
   renderTrainStep(); // Screen 2 again, now played: the key earned
 }
+// 2026-11-10: the cards the walkthrough plays for the participant (Screens 7-9) complete themselves on screen: the cells
+// fill in and the targets are ticked, quickly.
+// Continue on Screens 7-8: the card completes itself first, then the walkthrough moves on.
+function tipAutoComplete_(){
+  return tipNav_([{ label: 'Continue', cls: 'btn', onClick: e => { const b = e && e.target; if(b) b.disabled = true; trainClearTimers_(); trainAutoComplete_(EMOJIS, () => { trainStep++; renderTrainStep(); }); } }]);
+}
+function trainAutoComplete_(set, done){
+  const SET = set || EMOJIS, COLS = CFG.gridC, TOTAL = CFG.gridR * CFG.gridC;
+  trainResetGridPlaceholders_();
+  const tgt = pick(SET), nT = rnd(2, 4), grid = shuf([...Array(nT).fill(tgt), ...shuf(SET.filter(e => e !== tgt)).slice(0, TOTAL - nT)]);
+  el('st-target').textContent = tgt;
+  const gridEl = el('st-grid');
+  for(let i = 0; i < TOTAL; i++){
+    trainAddTimer(setTimeout(() => {
+      const row = gridEl && gridEl.children[Math.floor(i / COLS)], cell = row && row.children[i % COLS]; if(!cell) return;
+      cell.classList.remove('ph'); cell.classList.add('live'); cell.textContent = grid[i];
+      if(grid[i] === tgt) trainAddTimer(setTimeout(() => cell.classList.add('selected'), 150));
+    }, 200 + i * 110));
+  }
+  if(done) trainAddTimer(setTimeout(done, 200 + TOTAL * 110 + 500));
+}
 
 // Section-result screen's Continue button. During the walkthrough no real
 // section is running, so it just returns to the walkthrough.
@@ -3547,7 +3733,7 @@ function graceRevealRest_(){
     el('grace-pay-txt').textContent=money_(task.pay);
     // WT_S: the keys gifted at the start, one 🔑 each (none: "None"); filled now, shown next
     const kg = task.keysGifted || 0, kt = el('grace-keys-txt');
-    kt.innerHTML = kg ? '<span class="grace-keys-row" aria-label="' + kg + ' keys">' + '<span class="gift-key">🗝️</span>'.repeat(kg) + '</span>' : '<span class="grace-keys-none">None</span>';
+    kt.innerHTML = kg ? '<span class="grace-keys-row" aria-label="' + kg + ' keys">' + '<span class="gift-key"></span>'.repeat(kg) + '</span>' : '<span class="grace-keys-none">None</span>';
     // WT_N: the winning-card boxes as in the sequence, each with its chance inside
     // WT_O: all empty, also in the truncated version: its alternative card is found when the sequence starts (renderStrip_)
     // WT_P: the chance only in the first box (the next winning card to find)
@@ -3664,6 +3850,7 @@ function startTask(resumeSubtaskDone){
     (task.offerPlan || []).filter(x => x.shown && x.pos < startAt && !(task.offerLog || []).some(l => l.k === x.k))
       .forEach(x => task.offerLog.push({ k: x.k, pos: x.pos, alt: x.alt, eStay: x.eStay, missing: x.missing, found: x.found, outcome: 'lapsed_on_resume' }));
     if(task.qs.stage === 'offer'){ task.qs.stage = 'play'; task.qs.mode = 'keys'; if(task.offerMode == null) task.offerMode = 'keys'; nextStepS_(task); } // WT_S: reloaded during the pause: it lapses, as a timeout (making keys)
+    else if(task.qs.stage === 'play' && task.qs.cur == null && !task.qs.waiting) nextStepS_(task); // 2026-11-10: reloaded in the pause after a key: making keys again
   }
   showScreen('subtask');
   updateStats();
@@ -3698,6 +3885,8 @@ function flashSwitchAvailable(){
 // ── SUBTASK (grid) ────────────────────────────────────────────────
 function startSubtask(){
   kill();
+  // 2026-11-10: stopped at the keys cap: no card until the participant chooses (chooseMode_ / the alternative)
+  { const tw = S.tasks && S.tasks[S.taskIdx]; if(S.phase === 'main' && tw && tw.qs && tw.qs.waiting){ const cd = el('st-countdown'); if(cd) cd.style.display = 'none'; updateStats(); redrawProg(); return; } }
   const _ov=el('noact-overlay'); if(_ov) _ov.style.display='none'; // never linger into a new subtask
   S.checked=new Set();
   S.mouseMoved=false;
@@ -3791,6 +3980,7 @@ function updateStats(){
 // ── SUBMIT MATRIX ─────────────────────────────────────────────────
 function submitMatrix(){
   kill();
+  { const tw = S.tasks && S.tasks[S.taskIdx]; if(S.phase === 'main' && tw && tw.qs && (tw.qs.waiting || S.keyPause || S.switchAvailable)) return; } // stopped at the keys cap, or in a pause: no card
 
   // "No activity" is about the participant, not the answer — gated on
   // whether they clicked or moved the cursor at all during this subtask,
@@ -3886,23 +4076,27 @@ function acknowledgeNoActivity_(){
 }
 
 function proceedAfterSubmit(){
+  S.switchLock = false; // 2026-11-10: a card completed: switching is possible again
   S.subtaskDone++;
   const task=S.tasks[S.taskIdx];
   // a card genuinely completed → slide the deck
   if(S.phase==='alt' || task.qs.cur==='card') animateDeck_();
 
   if(S.phase==='alt'){
+    task.altDone = S.subtaskDone; // 2026-11-10: kept when going back to the main deck
     if(S.subtaskDone>=task.altDuration){ endTaskOrDefer_('switched'); return; }
   } else {
     // WT_S: a key made → one more key in hand; a card unlocked → the winning card ends the sequence, else it is empty.
     // Before the offer: keys, until the offer after x of them; after it: the next card in the state chosen (nextStepS_).
     const q = task.qs;
+    const chosenKey = q.stage === 'play' && q.cur === 'key' && !q.autoKey && q.mode === 'keys'; // a key made by choice after the offer
     if(q.cur === 'card'){
       if(q.card === task.winner){ endTaskOrDefer_('completed'); return; }
       q.opened.push(q.card);
     } else { q.keys++; setFx_('keyIn'); if(q.stage === 'play') task.keysAfter = (task.keysAfter || 0) + 1; }
     q.modeLock = false;                                             // a card completed: the mode can be changed again
     if(q.stage === 'pre'){ const o = offerAt_(task, S.subtaskDone); if(o){ showOfferScreen(task, o); return; } }
+    else if(chosenKey && !keysCappedS_(task)){ updateStats(); redrawProg(); showKeyPause_(task); return; } // 2026-11-10: the cards are available again
     else nextStepS_(task);
   }
 
@@ -3955,7 +4149,7 @@ function showOfferScreen(task, offer){
   offerBox.style.display='flex';
   offerBox.classList.add('is-expanded');
   const bannerText=el('st-offer-banner-text');
-  bannerText.textContent = 'Cards are available: unlock, make keys or switch';
+  bannerText.textContent = 'Cards are available: unlock or switch';
   bannerText.classList.remove('switch-flash');
   void bannerText.offsetWidth; // restart the animation even if it's still mid-run
   bannerText.classList.add('switch-flash');
@@ -3974,7 +4168,7 @@ function showOfferScreen(task, offer){
 
   flashAlt_(); // the Alternative button turns blue, with its length, and flashes
 
-  const secs = 10 + Math.floor(Math.random()*21); // Uniform[10,30] seconds
+  const secs = 10 + Math.floor(Math.random()*21); // Uniform[10,30] seconds (the pauses after each key: KEY_PAUSE_SECS)
   if(isFirst) task.pauseSecs = secs;
   const lg = task.offerLog[task.offerLog.length - 1]; if(offer && lg) lg.pauseSecs = secs;
   let remaining = secs;
@@ -4054,10 +4248,54 @@ function hideOfferBanner_(){
 // out). pause_elapsed_secs is the real elapsed time from the banner
 // appearing to this moment.
 // WT_S: staying (the cards bar clicked, or the countdown ran out) = unlocking the cards.
+// 2026-11-10: after the offer, every key made by choice is followed by a short pause like the offer's (the decks
+// compressed, "Cards are available: unlock or switch", "Key-making will resume in 10 seconds"): a reminder that the cards
+// can be unlocked. The cards bar unlocks, the keys bar (or the countdown) goes on making keys, the alternative switches.
+// Not counted as an offer (offerLog, pause_* keep the first one); logged in task.keyPauses: at (cards worked), outcome
+// ('keys' clicked, 'timeout', 'unlock', 'switch'), secs.
+const KEY_PAUSE_SECS = 10;
+function showKeyPause_(task){
+  kill();
+  S.keyPause = { at: S.subtaskDone, start: Date.now() };
+  S.offerFlash = true; clearTimeout(S._offerFlashT); S._offerFlashT = setTimeout(() => { S.offerFlash = false; }, 2600); // unlock and the alternative flash, as at the offer
+  task.qs.cur = null;
+  S.switchAvailable = true; S.offerLapsedInDialog = false;
+  el('st-instr-normal').style.display = 'none';
+  const offerBox = el('st-instr-offer'); offerBox.style.display = 'flex'; offerBox.classList.add('is-expanded');
+  const bt = el('st-offer-banner-text'); bt.textContent = 'Cards are available: unlock or switch';
+  bt.classList.remove('switch-flash'); void bt.offsetWidth; bt.classList.add('switch-flash');
+  const ask = el('st-offer-ask'); if(ask) ask.style.display = 'block';
+  const cd = el('st-countdown'); if(cd) cd.style.display = 'none';
+  const cdSlot = el('st-cd-slot'); if(cdSlot) cdSlot.style.display = 'none';
+  redrawProg();
+  let remaining = KEY_PAUSE_SECS; const cdn = el('st-offer-cd'); if(cdn) cdn.textContent = remaining;
+  const tick = setInterval(() => {
+    remaining--; const n = el('st-offer-cd'); if(n) n.textContent = Math.max(0, remaining);
+    if(remaining <= 0){
+      clearInterval(tick); if(S.offerTimer !== tick) return;
+      if(S.switchOverlayOpen){ S.offerLapsedInDialog = true; return; }
+      endKeyPause_('continue', 'keys', 'timeout');
+    }
+  }, 1000);
+  S.offerTimer = tick;
+}
+function endKeyPause_(choice, mode, how){
+  const task = S.tasks[S.taskIdx], kp = S.keyPause; S.keyPause = null;
+  if(S.offerTimer){ clearInterval(S.offerTimer); S.offerTimer = null; }
+  const outcome = choice === 'switch' ? 'switch' : how === 'timeout' ? 'timeout' : mode === 'cards' ? 'unlock' : 'keys';
+  (task.keyPauses = task.keyPauses || []).push({ at: kp ? kp.at : S.subtaskDone, outcome, secs: kp ? Math.round((Date.now() - kp.start) / 100) / 10 : null });
+  if(choice === 'switch'){ doSwitch_('button'); return; }
+  kill(); hideOfferBanner_(); showScreen('subtask');
+  const q = task.qs;
+  if(mode === 'cards'){ q.mode = 'cards'; (task.modeLog = task.modeLog || []).push({ at: S.subtaskDone, mode: 'cards', dropped: false, time: new Date().toISOString() }); }
+  nextStepS_(task); updateStats(); startSubtask();
+}
 function resolveOffer_(choice, mode){
+  if(S.keyPause){ endKeyPause_(choice, mode, S.offerLapsedInDialog ? 'timeout' : null); return; } // the pause after a key, not the offer
   const task=S.tasks[S.taskIdx];
   // WT_S: the cards bar → unlocking, the keys bar → making keys; the countdown running out (no mode) → making keys
-  if(choice!=='switch'){ task.qs.mode = mode === 'cards' ? 'cards' : 'keys'; task.qs.nextMode = null; if((task.offerLog || []).length <= 1) task.offerMode = task.qs.mode; }
+  if(!task.pauseEndedAt) task.pauseEndedAt = new Date().toISOString(); // 2026-11-10: for secs_to_decision
+  if(choice!=='switch'){ task.qs.mode = mode === 'cards' ? 'cards' : 'keys'; /* capped: the game waits for a choice (nextStepS_) */ task.qs.nextMode = null; if((task.offerLog || []).length <= 1) task.offerMode = task.qs.mode; }
   if(task && task._pHidSince != null){ task.pauseHiddenMs = (task.pauseHiddenMs || 0) + (Date.now() - task._pHidSince); task._pHidSince = null; } // WT_N: the pause ended while hidden (e.g. timeout)
   if(S.offerTimer){ clearInterval(S.offerTimer); S.offerTimer=null; }
   const secs = task.offerFiredAt ? Math.round((Date.now() - new Date(task.offerFiredAt)) / 100) / 10 : null;
@@ -4156,15 +4394,32 @@ function openAltSwitch_(){
   if(S.autoSwitchNoteOpen){ continueAfterAutoSwitch_(); return; }
   if(task && S.phase==='main' && !task.altRevealed){ task.lockedAltClicks = (task.lockedAltClicks || 0) + 1; return; } // WT_N: locked_alt_clicks (before the offer)
   if(!task || S.phase!=='main' || !task.altRevealed) return;
-  S.switchOverlayOpen = true;
-  task.dialogOpens = (task.dialogOpens||0) + 1; // switch_dialog_opens (pause + later)
-  // Re-recorded on every open, so it always reflects the press that
-  // actually led to confirming — see switch_pressed_at_* in endTask().
-  task.switchPressedAtTask = S.subtaskDone;
-  task.switchPressedAtTime = new Date().toISOString();
-  const overlay=el('alt-switch-overlay');
-  overlay.style.display='flex';
-  el('panel-alt').classList.add('confirming'); // WT_S: the confirmation sits over the alternative's bar
+  // 2026-11-10: no confirmation: any deck at any time, the progress in each kept. The first press is the one recorded
+  // in switch_pressed_at_* (the first switch); every switch is in switch_log.
+  task.dialogOpens = (task.dialogOpens||0) + 1;
+  if(!task.switchTaken){ task.switchPressedAtTask = S.subtaskDone; task.switchPressedAtTime = new Date().toISOString(); }
+  if(S.switchAvailable){ resolveOffer_('switch'); return; } // during the pause (or a pause after a key)
+  if(S.switchLock) return;                                  // a card to complete first after the last switch
+  doSwitch_('button');
+}
+// 2026-11-10: from the alternative back to the main deck ('cards': unlocking; 'keys': making keys). Both decks keep their
+// progress: the alternative's cards done (task.altDone), the main deck's state (task.qs). A card left half-done in the
+// main deck is played again from the start (a card being unlocked keeps its key).
+function returnToMain_(task, m){
+  kill();
+  const now = new Date().toISOString();
+  task.altDone = S.subtaskDone; S.switchLock = true;  // the next main card is completed before switching again
+  S.phase = 'main'; S.subtaskDone = S.altStartPos;
+  (task.switchLog = task.switchLog || []).push({ to: 'main', main: S.subtaskDone, alt: task.altDone, time: now });
+  const q = task.qs;
+  if(q.stage === 'offer') q.stage = 'play';
+  q.mode = m === 'keys' && !keysCappedS_(task) ? 'keys' : 'cards'; q.nextMode = null; q.modeLock = false;
+  if(!(q.cur === 'card' && q.mode === 'cards')){
+    if(q.cur === 'card'){ q.keys++; if(q.lastGift) q.gk = (q.gk || 0) + 1; q.card = null; }
+    nextStepS_(task);
+  }
+  showScreen('subtask'); updateStats(); animateDeck_();
+  startSubtask();
 }
 function closeAltSwitch_(){ // "Keep going"
   const overlay=el('alt-switch-overlay');
@@ -4198,7 +4453,7 @@ function totalTasksSoFar_(){
 }
 
 function enterAlt_(task, now){
-  S.phase='alt'; S.altStartPos=S.subtaskDone; S.subtaskDone=0;
+  S.phase='alt'; S.altStartPos=S.subtaskDone; S.subtaskDone=task.altDone || 0; // 2026-11-10: the alternative resumes where it was left
   task.altPhaseStartedAt = now;
   showScreen('subtask');
   updateStats();
@@ -4210,17 +4465,22 @@ function enterAlt_(task, now){
 // (openAltSwitch_()) and deliberately not overwritten
 // here, so switch_decision_secs measures the real gap to this moment.
 function doSwitch_(source){
-  kill();
+  kill(); capDeadline_(false); S.switchLock = true; // 2026-11-10: the first alternative card is completed before switching again
   hideOfferBanner_();
   const task=S.tasks[S.taskIdx];
   const now=new Date().toISOString();
-  task.switchTaken=true;
-  task.switchSource=source;
-  task.switchOffer=task.curOffer; // WT_M: the offer whose alternative was taken
-  task.switchTakenAtTask=S.subtaskDone; // main-phase cards completed
+  // 2026-11-10: switching can be repeated (and undone): switched_* keep the FIRST switch; switchQs the main deck's state
+  // the last time it was left; every switch in switch_log
+  if(!task.switchTaken){
+    task.switchTaken=true;
+    task.switchSource=source;
+    task.switchOffer=task.curOffer; // WT_M: the offer whose alternative was taken
+    task.switchTakenAtTask=S.subtaskDone; // main-phase cards completed
+    task.switchTakenAtTime=now;
+    task.altStartedAt=now;
+  }
   task.switchQs={ keys: task.qs.keys, opened: task.qs.opened.slice(), stage: task.qs.stage, mode: task.qs.mode, cur: task.qs.cur, card: task.qs.card }; // WT_S: the main sequence's state when left
-  task.switchTakenAtTime=now;
-  task.altStartedAt=now;
+  (task.switchLog = task.switchLog || []).push({ to: 'alt', main: S.subtaskDone, alt: task.altDone || 0, time: now, keys: task.qs.keys, source });
   enterAlt_(task, now);
   startSubtask();
 }
@@ -4382,6 +4642,7 @@ function spawnConfetti_(){
 // (finished the alternative — after a voluntary switch OR an auto-switch),
 // 'forfeited', 'autokicked'.
 function endTask(outcome){
+  capDeadline_(false); S.switchLock = false;
   { const t = S.tasks && S.tasks[S.taskIdx]; if(t && t._hidSince != null){ t.seqHiddenMs = (t.seqHiddenMs || 0) + (Date.now() - t._hidSince); t._hidSince = null; } if(t) t._done = true; } // WT_N: stop seq_hidden_secs
   kill();
   hideAutoSwitchNote_();
@@ -4393,17 +4654,19 @@ function endTask(outcome){
   task.earnings   = (task.completed || task.switched) ? task.pay : 0;
 
   const nMain = S.phase==='alt' ? S.altStartPos : S.subtaskDone;
-  const nAlt  = S.phase==='alt' ? S.subtaskDone : 0;
+  const nAlt  = S.phase==='alt' ? S.subtaskDone : (task.altDone || 0); // 2026-11-10: alternative cards done on any visit
   const nTasksDone = nMain + nAlt;
   const gridPay = Math.round(nTasksDone * GRID_PAY_PER_TASK * 100) / 100;
 
-  // ── Exit point (WT_S): the main sequence's state when it was left (switch, give up, autokick) ──
+  // ── Exit point (WT_S): the main sequence's state when it was left for good (the round ending in the alternative, a
+  // give up, an autokick). 2026-11-10: switching can be undone, so this is the last switch when the round ends in the
+  // alternative; a round that ends in the main deck is not 'switch' even if the alternative was visited.
   let exitType;
-  if(task.switchTaken) exitType = 'switch';
+  if(S.phase==='alt') exitType = 'switch';
   else if(outcome==='completed') exitType = 'winning_card';
   else if(outcome==='forfeited') exitType = 'forfeit';
   else exitType = 'autokick';
-  const xs =task.switchTaken && task.switchQs ? task.switchQs : task.qs;
+  const xs = S.phase==='alt' && task.switchQs ? task.switchQs : task.qs;
   const r3x = x => x == null || isNaN(x) ? null : Math.round(x*1000)/1000;
   const bmExit = exitType === 'winning_card' || !task.altRevealed ? null : bestMoveS_(task, xs);
   // Steps after the offer (each card unlocked or locked then): those before which switching was the best move
@@ -4435,9 +4698,20 @@ function endTask(outcome){
     pause_started_at_time: fired ? task.offerFiredAt : null,
     pause_duration_secs:   fired ? task.pauseSecs : null,       // its randomised countdown, Uniform[10,30]s
     pause_elapsed_secs:    task.deliberationSecs,               // pause shown → ended (a bar clicked, or timeout)
+    // 2026-11-10: after the pause, the first decision other than making keys (unlocking, switching, giving up), its delay
+    // from the end of the pause, and the keys made by choice until then (0 if the pause ended unlocking or switching)
+    ...decisionAfterPauseS_(task),
     pause_outcome:         fired ? (task.switchSource==='offer' ? 'switched' : task.autoRefused ? 'timeout' : task.offerMode === 'keys' ? 'keys' : 'unlock') : null, // WT_S: the cards bar clicked ('unlock'), the keys bar ('keys'); timeout: making keys
     mode_changes:          (task.modeLog || []).length,  // WT_S: clicks changing the mode after the offer (cards ↔ keys)
     mode_log:              (task.modeLog || []).map(m => m.at + ':' + m.mode + (m.dropped ? '!' : '')).join('|'), // main cards completed : the mode chosen (at once; ! = the card running dropped)
+    // 2026-11-10: the pauses after each key made by choice: how many, and each as cards worked : outcome : seconds
+    key_pauses:            (task.keyPauses || []).length,
+    key_pause_log:         (task.keyPauses || []).map(p => p.at + ':' + p.outcome + ':' + p.secs).join('|'),
+    // 2026-11-10: switching both ways: how many times to the alternative and back, and each switch as deck : main cards
+    // done / alternative cards done : keys in hand (to the alternative) : time
+    switches_to_alt:       (task.switchLog || []).filter(x => x.to === 'alt').length,
+    returns_to_main:       (task.switchLog || []).filter(x => x.to === 'main').length,
+    switch_log:            (task.switchLog || []).map(x => x.to + ':' + x.main + '/' + x.alt + (x.keys != null ? ':' + x.keys : '') + ':' + x.time).join('|'),
     cards_dropped:         task.cardsDropped || 0,        // cards dropped unfinished by a change of mode
     penalty_at_pause:      fired ? task.penaltyAtPause : null,
     // ── Switching (the Alternative button, during the pause or later) ──
@@ -4617,6 +4891,10 @@ function showResults(){
   // sending (see applyResume_()'s 'results' branch) instead of trying to
   // resume task execution on an already-finished section.
   SESSION.phase = 'results';
+  // 2026-11-10: every round given up or ended by the penalties: no study data (NO_DATA_CODE instead of the completion code)
+  const played = S.log.filter(r => !/^abandoned/.test(r.outcome_summary || ''));
+  if(played.length && played.every(r => r.forfeited || r.auto_kicked)){ SESSION.exitReason = 'no_data'; SESSION.exitAt = SESSION.exitAt || new Date().toISOString(); }
+  else if(/^timeout/.test(SESSION.exitReason || '')){ SESSION.exitReason = SESSION.exitReason + '_resumed'; } // timed out, reinvited, finished
   saveProgress(false);
 
   showScreen('results');
@@ -4729,11 +5007,12 @@ function retryComplete_(){
 }
 
 function prolificRedirect_(){
+  const code = SESSION.exitReason === 'no_data' ? NO_DATA_CODE : COMPLETION_CODE; // 2026-11-10
   if(_demoMode >= 2){
-    console.log('[Demo] Would redirect to Prolific cc=' + COMPLETION_CODE);
+    console.log('[Demo] Would redirect to Prolific cc=' + code);
     return;
   }
-  window.open('https://app.prolific.com/submissions/complete?cc=' + COMPLETION_CODE, '_blank');
+  window.open('https://app.prolific.com/submissions/complete?cc=' + code, '_blank');
 }
 
 async function downloadDataBackup(){

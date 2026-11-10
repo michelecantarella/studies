@@ -123,6 +123,7 @@ const QCFG = {
   minOrange: 5,
   redoWhites: true,                    // true: white cards need a key too (every card, in order)
   whiteRunBelowAlt: true,              // the longest run of white cards is shorter than the alternative, else x (then the deck) is drawn again
+  altTypes: ['low', 'fair', 'high'], // 2026-11-10 rule B: a third each; low over the whole band to the geometric bound, high to the quadratic one
   altGoodShare: 0.5, altPowLo: 0, altPowHi: 2, altBand: 0.5, // the alternative between the geometric (k = 0) and the quadratic (k = 2) fixed points, the fair one (k = 1) in between: in the half of each band nearer the fair value
   altMin: 5, altFairLo: 4.7, altMax: 20,
 };
@@ -205,14 +206,19 @@ function fairMass(ds, from){ const st = massSteps(ds, from || 0); return st.some
 // The alternative before rounding: u × altBand of the way from the fair value to the geometric bound (good: switching better)
 // or to the quadratic one (switching worse), u in [0, 1]: the half of each band nearer the fair value. Returns the three
 // fixed points and the value drawn.
-function altDraw(st, good, u){ const geo = altFixed(st, QCFG.altPowLo), fair = altFixed(st, 1), quad = altFixed(st, QCFG.altPowHi);
-  const w = u * QCFG.altBand; return { geo, fair, quad, M: good ? fair - w * (fair - geo) : fair + w * (quad - fair) }; }
+// 2026-11-10 (rule B): `type` 'low' / 'fair' / 'high', a third of the designs each: low drawn uniformly over the whole
+// band from the fair value down to the geometric bound (u of the way), fair the fair value, high uniformly over the whole
+// band up to the quadratic bound. With a boolean `type` (earlier designs): the old rule (u × altBand of the way).
+function altDraw(st, type, u){ const geo = altFixed(st, QCFG.altPowLo), fair = altFixed(st, 1), quad = altFixed(st, QCFG.altPowHi);
+  if(typeof type === 'string') return { geo, fair, quad, M: type === 'low' ? fair - u * (fair - geo) : type === 'high' ? fair + u * (quad - fair) : fair };
+  const w = u * QCFG.altBand; return { geo, fair, quad, M: type ? fair - w * (fair - geo) : fair + w * (quad - fair) }; }
 function drawSequence(rng, opts){
   opts = opts || {};
   const redraws = { not_flat: 0, few_orange: 0, length: 0, out_of_bounds: 0 };
   // which half (switching better: below the fair value / worse: above it): drawn once, kept through the redraws, so that
   // dropping the alternatives above altMax (mostly in the upper half) does not tilt the sequences towards switching
-  const good = rng() < QCFG.altGoodShare;
+  // 2026-11-10: the type of alternative (rule B): low (switching better) / fair / high, a third each
+  const altType = QCFG.altTypes[Math.floor(rng() * QCFG.altTypes.length)], good = altType === 'low';
   // the pause too: drawn once, the deck drawn again until it fits (else the length bounds would favour the longer pauses)
   const xi = opts.x || QCFG.xVals[Math.floor(rng() * QCFG.xVals.length)];
   for(let tries = 0; tries < 5000; tries++){
@@ -230,12 +236,13 @@ function drawSequence(rng, opts){
     let run = 0, maxRun = 0; for(const v of live){ run = v ? 0 : run + 1; maxRun = Math.max(maxRun, run); }
     // rounded towards its half, strictly on its side of the fair value: switching is the best move in exactly the half drawn
     // below it (plain rounding put values just above the fair value below it: 63% instead of 50%)
-    const st = stepsFrom(live, x, []), ad = altDraw(st, good, u), M = ad.M, fair1 = ad.fair;
-    const alt = Math.max(QCFG.altMin, good ? Math.min(Math.floor(M), Math.ceil(fair1) - 1) : Math.max(Math.ceil(M), Math.floor(fair1) + 1));
+    const st = stepsFrom(live, x, []), ad = altDraw(st, altType, u), M = ad.M, fair1 = ad.fair;
+    // rounded; low strictly below the fair value, high strictly above it, fair to the nearest card
+    const alt = Math.max(QCFG.altMin, altType === 'low' ? Math.min(Math.round(M), Math.ceil(fair1) - 1) : altType === 'high' ? Math.max(Math.round(M), Math.floor(fair1) + 1) : Math.round(M));
     if(M < QCFG.altFairLo || alt > QCFG.altMax || (QCFG.whiteRunBelowAlt && maxRun >= alt)){ redraws.out_of_bounds++; continue; }
     let j = Math.floor(rng() * K), winner = null; for(let t = 0; t < L; t++) if(live[t] && j-- === 0){ winner = t + 1; break; }
     const shape ={ E: deck.E, K: deck.K, debtK: deck.debtK, flatMean: r2(mean), flatDev: r2(flatDev) };
-    const out = { L, shape, ds, live, nOrange: K, maxWhiteRun: maxRun, winner, x, u: +u.toFixed(3), good, M: +M.toFixed(2), fair1: +fair1.toFixed(2), geo: +ad.geo.toFixed(2), quad: +ad.quad.toFixed(2), alt,
+    const out = { L, shape, ds, live, nOrange: K, maxWhiteRun: maxRun, winner, x, u: +u.toFixed(3), good, altType, M: +M.toFixed(2), fair1: +fair1.toFixed(2), geo: +ad.geo.toFixed(2), quad: +ad.quad.toFixed(2), alt,
       slotDs: deck.ds, expected: path.map(r2), switchAtX: optStop(st, alt).sw[0], redraws, tries };
     out.trunc = truncDeck(out);
     return out;
@@ -253,8 +260,8 @@ function truncDeck(s){
   const st = stepsFrom(s.live, s.x, []), tst = stepsFrom(live, 0, []);
   let run = 0, maxRun = 0; for(const v of live){ run = v ? 0 : run + 1; maxRun = Math.max(maxRun, run); }
   const cards = []; live.forEach((v, t) => { if(v) cards.push(t + 1); });
-  return { live, L, winner, rounding: 'exact', M: +altDraw(tst, s.good, s.u).M.toFixed(2), fair1: +altFixed(tst, 1).toFixed(2), maxWhiteRun: maxRun, nOrange: cards.length,
-    truncCards: cards, targetM: +altDraw(st, s.good, s.u).M.toFixed(2), targetFair1: +altFixed(st, 1).toFixed(2), exact: true };
+  return { live, L, winner, rounding: 'exact', M: +altDraw(tst, s.altType != null ? s.altType : s.good, s.u).M.toFixed(2), fair1: +altFixed(tst, 1).toFixed(2), maxWhiteRun: maxRun, nOrange: cards.length,
+    truncCards: cards, targetM: +altDraw(st, s.altType != null ? s.altType : s.good, s.u).M.toFixed(2), targetFair1: +altFixed(st, 1).toFixed(2), exact: true };
 }
 
 // The best move now: n = the cards covered (unlocked, plus the keys in hand, plus the card being unlocked), `opened` the

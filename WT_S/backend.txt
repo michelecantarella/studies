@@ -127,7 +127,10 @@ var META_HEADER = [
   // share is Responses.pay.
   'reward_pool',
   // WT_S: the versions assigned to the five sequences, in order (full / mixed / trunc / trunc_gift, | separated), and their designs
-  'version_plan', 'seed_plan'
+  'version_plan', 'seed_plan',
+  // 2026-11-10: how the study ended early, if it did (timeout_survey / timeout_between, + _resumed if finished after a
+  // reinvite; attention; no_data) and when
+  'exit_reason', 'exit_at'
 ];
 
 // SEQUENCE-LEVEL data — one row per respondent x sequence x attempt, carrying
@@ -140,7 +143,7 @@ var RESP_HEADER = [
   'seq_n', 'seq_attempt', 'is_latest_attempt', // see "Reload/attempt tracking" in DATA_DICTIONARY.md
   // ── The design (fixed before the sequence starts) ──
   'pay', 'seq_len', 'live_pattern', 'n_live', 'winning_card', 'keys_at_offer', 'keys_gifted', 'keys_in_hand_at_offer', 'design_gift', 'design_mix_made',
-  'alt_duration', 'alt_geo', 'alt_quad', 'alt_u', 'alt_good', 'alt_m', 'alt_fair', 'switch_best_at_offer',
+  'alt_duration', 'alt_geo', 'alt_quad', 'alt_u', 'alt_good', 'alt_type', 'alt_m', 'alt_fair', 'switch_best_at_offer',
   'stay_cost_at_offer', 'effort_expected_at_offer', 'switch_gain_at_offer', 'fair_at_offer',
   'shape_params', 'densities', 'design_redraws', 'design_gen', 'seq_frame_treatment', 'seq_is_bonus',
   'seed_id', 'seed_version', 'seed_role', 'design_mirror', 'treat_choice',
@@ -151,6 +154,9 @@ var RESP_HEADER = [
   'outcome_summary', 'card_order', 'alt_revealed',
   // ── The offer (the pause) ──
   'pause_started_at_time', 'pause_duration_secs', 'pause_elapsed_secs', 'pause_outcome', 'penalty_at_pause', 'mode_changes', 'mode_log',
+  'first_decision', 'secs_to_decision', 'keys_to_decision', // 2026-11-10: the first decision after the pause other than making keys
+  'key_pauses', 'key_pause_log', // 2026-11-10: the pauses after each key made by choice
+  'switches_to_alt', 'returns_to_main', 'switch_log', // 2026-11-10: switching both ways (no confirmation, progress kept)
   // ── Switching (only with the Alternative button, during the pause or later) ──
   'switched', 'switched_at_pause', 'switched_at', 'switched_at_time',
   'switch_pressed_at', 'switch_pressed_at_time', 'switch_decision_secs',
@@ -211,7 +217,9 @@ function getSeedSheet_()  { return ensureSheet_(SEED_SHEET, SEED_HEADER); }
 
 // WT_S (2026-11-05): a sheet cell holds at most 50,000 characters, and a longer one makes the whole row's write fail.
 // Long texts are split over several columns (CELL_MAX characters each); anything still longer is cut (cellValue_).
-var CELL_MAX = 45000;
+// 2026-11-10: 30,000, below Excel's 32,767 per cell, so that the sheet downloaded as .xlsx opens without repairs
+// (tasks_json up to 4 × 30,000 characters, about 260 cards; the snapshot up to 8 × 30,000).
+var CELL_MAX = 30000;
 var SNAP_COLS_ = ['resume_snapshot_json', 'resume_snapshot_json_2', 'resume_snapshot_json_3', 'resume_snapshot_json_4', 'resume_snapshot_json_5', 'resume_snapshot_json_6', 'resume_snapshot_json_7', 'resume_snapshot_json_8'];
 var TASKS_COLS_ = ['tasks_json', 'tasks_json_2', 'tasks_json_3', 'tasks_json_4'];
 function splitCell_(s, n) {
@@ -219,7 +227,7 @@ function splitCell_(s, n) {
 }
 function cellValue_(v) {
   var c = cellValue0_(v);
-  return typeof c === 'string' && c.length > 49990 ? c.slice(0, 49990) : c;
+  return typeof c === 'string' && c.length > 32760 ? c.slice(0, 32760) : c; // Excel's limit (the sheet's is 50,000)
 }
 function cellValue0_(v) {
   if (v === null || v === undefined) return '';
@@ -319,7 +327,8 @@ function upsertMeta_(sheet, pid, study_id, session_id, sl, snapshot, now, setCom
     ['total_penalty',          sl.total_penalty          != null ? sl.total_penalty          : ''],
     ['final_bonus',            sl.final_bonus            != null ? sl.final_bonus            : ''],
     ['reload_count',           sl.reload_count           != null ? sl.reload_count           : ''],
-    ['reload_log_json',        JSON.stringify(sl.reload_log || [])],
+    ['exit_reason',            sl.exit_reason || ''],
+    ['exit_at',                sl.exit_at     || ''],    ['reload_log_json',        JSON.stringify(sl.reload_log || [])],
     ['geo_country',           sl.geo_country || ''],
     ['geo_region',             sl.geo_region  || ''],
     ['geo_city',               sl.geo_city    || ''],
