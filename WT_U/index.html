@@ -485,7 +485,7 @@ d0: [0.9, 1], tau: [20, 26], alpha: [1.1, 1.3], floor: [0.176, 0.2], debtK: [0.4
   queueDesign: { hereGate: true, walkTotal: [25, 50], backShare: [0.5, 1], backPow: 1, raiseFair: false, raiseRoom: 45,
     // (2026-11-26, the user: "start from the map, then the boats") fromMap: the detour from the map, its fair value set by the type
     // (lowPrem below it, highPrem above), the boats scaled to give it; roadChoices: among the shortest lengths the map builds
-    fromMap: true, lowPrem: [5, 20], roadChoices: 12, walkPre: [10, 25], inFront: [0, 2], walkBack: [10, 30], walkBackRoom: 25, fairTarget: [[25, 45], [45, 70], [60, 90]], highPrem: [5, 35], d0Shape: 0.8, waitQueue: [0, 20],
+    fromMap: true, lowPrem: [5, 20], roadChoices: 12, walkPre: [10, 25], inFront: [0, 3], walkBack: [10, 30], walkBackRoom: 25, fairTarget: [[25, 45], [45, 70], [60, 90], [60, 90]], highPrem: [5, 35], d0Shape: 0.8, waitQueue: [0, 20],
     // (THE SIGNAL, 2026-11-25, in place of the train of 2026-11-24: every boat held at a traffic light dist river blocks before
     // the drawbridge, from nothing to just before the next boat would reach it; null: the gaps' log-normal shocks instead)
     // (2026-11-26, the user: option 1) THE PORT at the river's mouth, in place of the signal: s, the port's gate in river
@@ -493,8 +493,8 @@ d0: [0.9, 1], tau: [20, 26], alpha: [1.1, 1.3], floor: [0.176, 0.2], debtK: [0.4
     // largest gap as a multiple of the first; devShare, the share of the half gap a boat may leave early or late
     // (2026-11-26, later: shape 'pareto', the old curve with its floor; timetableS: the seconds the timetable always shows)
     // (curve: the fleet of 13 November 2026, in slots of 2.4 s: density d0 at the offer, falling with pace tau and power alpha to floor)
-    gap0: [2.6, 14], gap0ByN: null, offerOnBoat: true, peopleFirst: true, crossBefore: [1, 4], preRamp: 0.75, prePace: [2, 6], preMinGap: 2, drop: null, altRange: [20, 200], offerAtSix: true,   // (2026-11-26: up to 8 s, so that the longer walk backs, which raise the fair detour, can be met; was 5)
-    port: { align: true, s: 7.5, shape: 'pareto', curve: { d0: [0.9, 1], tau: [7.2, 8.8], alpha: [1.42, 1.58], floor: [0.27, 0.33] }, steep: { lo: { alpha: 1.5, floor: 0.3 }, hi: { alpha: 2.2, floor: 0.25 }, max: [4, 4, 1] }, beta: 2, knee: 0.5, sigma: [15, 35], gapCap: 40, devShare: 1 },
+    gap0: [2.6, 14], gap0ByN: null, offerOnBoat: true, peopleFirst: true, posFair: true, crossBefore: [1, 4], preRamp: 0.75, prePace: [2, 6], preMinGap: 2, drop: null, altRange: [20, 200], offerAtSix: true,   // (2026-11-26: up to 8 s, so that the longer walk backs, which raise the fair detour, can be met; was 5)
+    port: { align: true, s: 7.5, shape: 'pareto', curve: { d0: [0.9, 1], tau: [7.2, 8.8], alpha: [1.42, 1.58], floor: [0.27, 0.33] }, steep: { lo: { alpha: 1.5, floor: 0.3 }, hi: { alpha: 2.2, floor: 0.25 }, max: [4, 4, 2, 1] }, beta: 2, knee: 0.5, sigma: [15, 35], gapCap: 40, devShare: 1 },
     signal: { dist: 4 }, floor: null, timetableN: 80, timetableS: 90,   // (timetableN: the boats shown on the timetable, 2026-11-25)
     // (2026-11-25: with no floor the curve's pace and power: a slower fall than the old one, alpha under one: boats for ever;
     // 2026-11-26: off, the old curve again, CFG.trend's tau, alpha and floor; was tau [60, 120], alpha [0.7, 1.0])
@@ -508,7 +508,13 @@ d0: [0.9, 1], tau: [20, 26], alpha: [1.1, 1.3], floor: [0.176, 0.2], debtK: [0.4
   // lane, the bus 6 blocks after the pay flag and a ride of 9 blocks round two bends)
   // (the user: home and office lower) the whole map 3 rows down, the road on row Y
   // (2026-11-15, the user: a step on the time, with one more flag: a longer lane, with one more bend)
-  tutorial: { Y: 13, way: [[3, 9], [7, 9], [7, 11], [3, 11], [3, 15], [6, 15], [6, 17], [12, 17], [12, 13], [17, 13]], flags: [4, 8, 12, 16], bus: [22, 31], boats: 12, every: 2, phase: 4, rolls: [3, 6] },   // every: slots between two boats (2026-11-12: further apart)
+  // (2026-11-27, the user: "the boats appear too suddenly; shorten the river, move the home and the river right, the beach
+  // nearer") the home, the lane and the drawbridge nine columns further east (R 27, was 18); the river a single run from the
+  // sea, riverY rows above the road, then down past the bridge (riverY: Y − 5); portLead: the first boat sails into the port
+  // as the river starts and leaves it this many seconds later
+  // (2026-11-27, later, the user: "now move everything, the sea too, a little to the left: it is no longer centred") four columns
+  // west, the coast too (seaShift)
+  tutorial: { Y: 13, R: 23, riverY: 8, seaShift: 4, portLead: 3, way: [[8, 9], [12, 9], [12, 11], [8, 11], [8, 15], [11, 15], [11, 17], [17, 17], [17, 13], [22, 13]], flags: [4, 8, 12, 16], bus: [22, 31], boats: 12, every: 2, phase: 4, rolls: [3, 6] },   // every: slots between two boats (2026-11-12: further apart)
 };
 function rngOf(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -1099,6 +1105,60 @@ const stayArr = (a, A, k, after, W, Wb) => { const S = Wb == null ? W : Wb; retu
 function altArr(a, k, after, W, Wb){ let lo = 1, hi = 900; for (let i = 0; i < 26; i++){ const m = (lo + hi) / 2; if (stayArr(a, m, k, after, W, Wb) > m) lo = m; else hi = m; } return (lo + hi) / 2; }
 function factsArr(a, A, after, W, Wb){ if (!a.st.length) return { never_switch: NaN, bridge_sooner: 0, wait_boats_best: 0 };
   const f = stayFacts(a.st, Math.max(1, A + (Wb == null ? W : Wb)), after, a.q + 1, 0); return Object.assign({}, f, { never_switch: f.never_switch + W + (a.wx || 0) }); }
+// (2026-11-27, the user: "at the offer, from every place, how far one can go and still take the next boat one could take") THE
+// PRICE WITH ONE'S PLACE: one stands in the line until the detour opens; from then on one may leave it, walk back towards the
+// detour's entrance (bW blocks behind one's place) and come back. The people in front cross at their 6s wherever one is; one's
+// own 6 is taken only at the bridge, else it is missed. Time passes the same walking or waiting. Backward induction over the
+// boats, one's distance from the bridge x (from the people in front, q − 1, to the entrance, X = need − 1 + bW) and q: between
+// two boats one moves at most the whole blocks of time between them. The detour taken from x costs the walk to the entrance,
+// X − x, and the road from it, A − bW: from one's place at the offer, A. Returns the expected g-cost of the best play other than
+// heading for the detour at once
+function stayCostPos(st, A, k, after, need, bW){
+  need = need || 1; const geo = k < 1e-9, lin = Math.abs(k - 1) < 1e-12, g = lin ? c => c : c => geo ? Math.log(Math.max(1, c)) : Math.pow(Math.max(1, c), k), n = st.length, X = need - 1 + bW, C = X + 1, cum = [0];
+  for (let i = 0; i < n; i++) cum.push(cum[i] + st[i].cost);
+  let V = new Float64Array((need + 1) * C), Vn = new Float64Array((need + 1) * C); const out = new Float64Array(C), dq = new Int32Array(C); let s0 = 0;
+  for (let q = 1; q <= need; q++) for (let x = 0; x <= X; x++) V[q * C + x] = g(cum[n] + (X - x) + A - bW);
+  for (let i = n - 1; i >= 0; i--){ const b = st[i], can = Math.floor(cum[i + 1] + 1e-9) - Math.floor(cum[i] + 1e-9);
+    // (before the first boat only one's place at the offer is needed)
+    for (let q = i === 0 ? need : 1; q <= need; q++){ const lo = q - 1;
+      for (let y = lo; y <= X; y++){ const six = b.last ? g(cum[i + 1] + y + after) : q === 1 ? (y === 0 ? g(cum[i + 1] + after) : V[C + y]) : V[(q - 1) * C + y];
+        out[y] = b.h * six + (1 - b.h) * V[q * C + y]; }
+      // the least of out over [x − can, x + can] for every x, by a sliding window (a deque of places)
+      let h = 0, t = 0, nx = lo;
+      for (let x = lo; x <= X; x++){ const hiY = Math.min(X, x + can);
+        while (nx <= hiY){ while (t > h && out[dq[t - 1]] >= out[nx]) t--; dq[t++] = nx; nx++; }
+        while (dq[h] < x - can) h++;
+        const si = out[dq[h]];
+        if (i === 0 && q === need && x === need - 1) s0 = si;
+        Vn[q * C + x] = Math.min(g(cum[i] + (X - x) + A - bW), si); } }
+    const tmp = V; V = Vn; Vn = tmp; }
+  return geo ? Math.exp(s0) : Math.pow(s0, 1 / k);
+}
+// (2026-11-27, the user: "the same table, with one number: the expected effort from here, stay and switch, from that moment always
+// at the perfect distance to take the useful boat") THE PERFECT DISTANCE: the backward induction of stayCostPos over the timetable
+// (as the price), its values kept for every boat; at a moment before boat i, with q − 1 people ahead, one stands at the ideal
+// place (below), already at the offer. Returns (i, ahead) → { v: the effort expected from then on (blocks), switching or staying as is best; sw: the detour
+// is the best move there }, or null
+function perfectPos(D, aheadMax){
+  const n = D.queueOffer, st = D.steps, g = D.gate && D.gate.back; if (n == null || !st || !st.length || !g || g.A == null) return null;
+  const need = Math.max(n, aheadMax || 0) + 1, bW = D.walkBack || 0, A = g.A, after = D.after, XE = n + bW, X = Math.max(XE, need - 1), C = X + 1, N = st.length, cum = [0];
+  for (let i = 0; i < N; i++) cum.push(cum[i] + st[i].cost);
+  const det = (i, x) => cum[i] + Math.abs(XE - x) + A - bW, Vs = new Array(N + 1);
+  Vs[N] = new Float64Array((need + 1) * C); for (let q = 1; q <= need; q++) for (let x = 0; x <= X; x++) Vs[N][q * C + x] = det(N, x);
+  const outAt = (i, q, y) => { const b = st[i], V = Vs[i + 1], six = b.last ? cum[i + 1] + y + after : q === 1 ? (y === 0 ? cum[i + 1] + after : V[C + y]) : V[(q - 1) * C + y]; return b.h * six + (1 - b.h) * V[q * C + y]; };
+  const SW = new Array(N);
+  for (let i = N - 1; i >= 0; i--){ const V = new Float64Array((need + 1) * C), S = new Uint8Array((need + 1) * C), can = Math.floor(cum[i + 1] + 1e-9) - Math.floor(cum[i] + 1e-9);
+    for (let q = 1; q <= need; q++) for (let x = q - 1; x <= X; x++){ let m = Infinity; for (let y = Math.max(q - 1, x - can); y <= Math.min(X, x + can); y++) m = Math.min(m, outAt(i, q, y)); const d = det(i, x); V[q * C + x] = Math.min(d, m); S[q * C + x] = d <= m + 1e-9 ? 1 : 0; }
+    Vs[i] = V; SW[i] = S; }
+  // (2026-11-27, the user: "already at the ideal place from the offer"; "the perfect distance to always take the useful boat") the
+  // farthest from the bridge from which one still reaches it for the first boat that could be one's own (with k ahead, the k-th
+  // boat from now, k + 1-th counting the next): the whole blocks of time to it, never past the entrance
+  return (i, ahead) => { if (i < 0 || i >= N) return null; const q = ahead + 1; if (q > need) return null;
+    const x = Math.max(ahead, Math.min(XE, Math.floor(cum[Math.min(N, i + ahead + 1)] - cum[i] + 1e-9)));
+    return { v: Vs[i][q * C + x] - cum[i], sw: !!SW[i][q * C + x], x }; };
+}// the fair detour with one's place: the longest A at which heading for the detour at once is still the best play
+// (never above the price in the line, altFixed: the bisection starts under it, 15 halvings to a hundredth of a block)
+function altPos(st, k, after, need, bW){ let lo = 1, hi = altFixed(st, k, after, need, 0) + 1; for (let i = 0; i < 15; i++){ const m = (lo + hi) / 2; if (stayCostPos(st, m, k, after, need, bW) >= m * (1 - 1e-9)) lo = m; else hi = m; } return (lo + hi) / 2; }
 function altFixed(st, k, after, need, W){ let lo = 1, hi = 900; for (let i = 0; i < 26; i++){ /* 26 halvings: to a hundred-thousandth of a block (46 before: twice the time) */ const m = (lo + hi) / 2; if (stayCost(st, m, k, after, need, W) > m) lo = m; else hi = m; } return (lo + hi) / 2; }
 // with the detour at A blocks: how many boats that leave the bridge up to wait before switching is the best move (0 =
 // switch now); the cost expected walking straight on and never switching; the chance that this gets one to work sooner
@@ -1358,7 +1418,7 @@ function designDayQ0(seed, type, wArg, maxTries){
   // (the first 60 boats after the offer: the later ones change the fair value by less than a hundredth of a block)
   // (2026-11-26, the user: "the alternative is based on the trend alone, the boats as timetabled, without the random deviation")
   // with the port every boat at its timetable, sch, whether it has left the port or not
-  const fairOf = (lam, travel, kap) => { const b = build(lam, kap), st = []; let prev = tO; for (let i = b.nB; i < Math.min(b.out.length, b.nB + 60); i++){ const x = b.out[i], tx = Math.max(prev + 0.01, PT ? x.sch : knownAt(x, tO, travel) ? x.t : x.exp); st.push({ cost: (tx - prev) / sT, h: P, last: false }); prev = tx; } return altFixed(st, 1, aft0, n + 1, 0); };
+  const fairOf = (lam, travel, kap) => { const b = build(lam, kap), st = []; let prev = tO; for (let i = b.nB; i < Math.min(b.out.length, b.nB + 60); i++){ const x = b.out[i], tx = Math.max(prev + 0.01, PT ? x.sch : knownAt(x, tO, travel) ? x.t : x.exp); st.push({ cost: (tx - prev) / sT, h: P, last: false }); prev = tx; } return Q.posFair ? altPos(st, 1, aft0, n + 1, bW) : altFixed(st, 1, aft0, n + 1, 0); };
   // (2026-11-25: the fair detour does not grow evenly with the factor, the next boat's place at the offer counts most: a fine
   // grid of factors, the nearest to the target, then a finer one around it)
   // (2026-11-26: the fleet for a map: with the port, which boats are known at the offer depends on the river's length)
@@ -1369,8 +1429,9 @@ function designDayQ0(seed, type, wArg, maxTries){
   // best (was 202 evaluations, now 33 + 2 Ã— 9)
   const fleetFor = travel => { if (Q.drop) return fleetDrop(travel); let lam = 1, best = Infinity;
     const tryL = l => { l = Math.min(lamHi, Math.max(lamLo, l)); const e = Math.abs(fairOf(l, travel) - fT); if (e < best){ best = e; lam = l; } };
-    for (let i = 0; i <= 64; i++) tryL(lamLo * Math.pow(lamHi / lamLo, i / 64));
-    for (const step of [Math.pow(lamHi / lamLo, 1 / 64 / 4), Math.pow(lamHi / lamLo, 1 / 64 / 16), Math.pow(lamHi / lamLo, 1 / 64 / 64)]){ const l0 = lam; for (let i = -4; i <= 4; i++) if (i) tryL(l0 * Math.pow(step, i)); }
+    // (2026-11-27: with the price with one's place, slower, a coarse grid of 21 factors, then the same finer ones)
+    const NG = Q.posFair ? 20 : 64; for (let i = 0; i <= NG; i++) tryL(lamLo * Math.pow(lamHi / lamLo, i / NG));
+    for (const step of [Math.pow(lamHi / lamLo, 1 / NG / 4), Math.pow(lamHi / lamLo, 1 / NG / 16), Math.pow(lamHi / lamLo, 1 / NG / 64)]){ const l0 = lam; for (let i = -4; i <= 4; i++) if (i) tryL(l0 * Math.pow(step, i)); }
     const B0 = build(lam), nBefore = B0.nB, S = Object.assign({}, S0, B0.S, { lam, fairTarget: fT });
     const boats = B0.out.map((x, k) => { const roll = rolls[k + ROFF], j = k - nBefore; return { k, j, m: j, t: x.t, roll, open: roll.reduce((s, c) => s + c, 0) >= CFG.diceMin, last: false, e: +x.e.toFixed(3), ...(x.sch != null ? { sch: x.sch, hold: x.hold, exp: x.exp } : {}) }; });
     boats[boats.length - 1].last = true;
@@ -1498,7 +1559,8 @@ function designDayQ0(seed, type, wArg, maxTries){
     const Dk = { boats, fleet: fl, viewH: D.viewH, portTravel: D.portTravel }, need = n + 1;
     const st = PT ? (() => { const out = []; let prev = tO; for (const b of boats) if (b.t > tO){ const tx = Math.max(prev + 0.01, b.sch); out.push({ cost: (tx - prev) / sT, h: b.last ? 1 : P, last: b.last }); prev = tx; } return out; })() : beliefAt(Dk, tO);
     // the prices at the offer: the whole detour from the end of the queue (back to the entrance, then the road)
-    const fair = altFixed(st, 1, after, need, 0), geo = altFixed(st, CFG.altPowLo, after, need, 0), quad = altFixed(st, CFG.altPowHi, after, need, 0);
+    // (2026-11-27) Q.posFair: the prices with one's place (altPos): one may walk back towards the entrance while the people in front cross
+    const alt = (kk) => Q.posFair ? altPos(st, kk, after, need, bW) : altFixed(st, kk, after, need, 0), fair = alt(1), geo = alt(CFG.altPowLo), quad = alt(CFG.altPowHi);
     // ('high': the detour longer than the fair one by highPrem blocks, u of the way: staying is the better move at the offer
     // and switching becomes so after a number of boats that varies with it; the risk-averse bound, quad, was a few blocks)
     // (2026-11-24, the user: "no detour is too long now") the longer detour never longer than the map's longest road
@@ -1519,7 +1581,7 @@ function designDayQ0(seed, type, wArg, maxTries){
     const eMin = Math.min(...got.specs.map(s => s.e || 0)), sp0 = got.specs.filter(s => (s.e || 0) === eMin), spec = sp0[I(r, 0, sp0.length - 1)];
     let specHere = null; if (HERE){ const sh = detourSpecs(D, place, got.A - tail), eh = Math.min(...sh.map(s => s.e || 0)), sh0 = sh.filter(s => (s.e || 0) === eh); specHere = sh0[I(r, 0, sh0.length - 1)]; }
     { const has = A => detourSpecs(D, E, A - tail).length > 0; let lo = 1, hi = 250; while (lo < 250 && !has(lo)) lo++; while (hi > lo && !has(hi)) hi--; D.detourRange = [lo, hi]; }
-    const road = got.A - bW, facts = stayFacts(st, got.A, after, need, 0), stayBest = stayCost(st, got.A, 1, after, need, 0);
+    const road = got.A - bW, facts = stayFacts(st, got.A, after, need, 0), stayBest = Q.posFair ? Math.min(got.A, stayCostPos(st, got.A, 1, after, need, bW)) : stayCost(st, got.A, 1, after, need, 0);
     const g = { idx: E, back: bW, ahead: 0, A: got.A, spec, fair, geo, quad, target: fromMapA != null ? fromMapA : M, facts, stayBest, place, tU: tO, inFront: n, walkLeft: 0 };
     const gHere = HERE ? Object.assign({}, g, { idx: place, back: 0, spec: specHere }) : null;
     Object.assign(D, { fleet: fl, boats, opens, lastT: boats[boats.length - 1].t, when: 'queue', queue: nQ, queueOffer: n, windowBoats: 0, station: null, queueArr: nQ, sixWalk: crossed, crossedBefore: crossed,
@@ -2086,7 +2148,7 @@ function designDay(seed, type){
 // that person walks to the office leave it up, and the detour opens once that person is at work (as on a day of the
 // 'last' kind). From there the dice are true: the bridge can come down for the walker.
 function tutorialDay(seed){
-  const r = rngOf((seed ^ 0x7e57ab1e) >>> 0), T = CFG.tutorial, W = CFG.W, H = CFG.H, R = 18, Y = T.Y || 10, P = pDie();
+  const r = rngOf((seed ^ 0x7e57ab1e) >>> 0), T = CFG.tutorial, W = CFG.W, H = CFG.H, R = T.R || 18, Y = T.Y || 10, P = pDie();
   const path = [T.way[0].slice()]; for (let k = 1; k < T.way.length; k++){ const [tx, ty] = T.way[k]; let [x, y] = path[path.length - 1];
     while (x !== tx || y !== ty){ if (x !== tx) x += Math.sign(tx - x); else y += Math.sign(ty - y); path.push([x, y]); } }
   const L = path.length - 1, pathIdx = new Map(path.map((c, i) => [c[0] + ',' + c[1], i]));
@@ -2119,7 +2181,12 @@ function tutorialDay(seed){
   scenery(D, rngOf((seed ^ 0x9e3779b9) >>> 0));
   // (2026-11-26, the user: the port at the river's mouth in the tutorial too, and its timetable) the boats leave the port on time
   if (CFG.design === 'queue' && CFG.queueDesign && CFG.queueDesign.port){ D.sPort = CFG.queueDesign.port.s; D.portTravel = Math.max(1, (D.sBridge - D.sPort) / boatSpeed);
-    for (const b of boats){ b.sch = b.t; b.exp = b.t; b.hold = 0; } }
+    for (const b of boats){ b.sch = b.t; b.exp = b.t; b.hold = 0; }
+    // (2026-11-27) the whole day later, so that the first boat is still out at sea when the river starts: it sails into the port and
+    // leaves it portLead seconds later (the gaps, and so the prices, unchanged)
+    if (T.portLead != null){ const sh = Math.max(0, D.portTravel + T.portLead - boats[0].t);
+      for (const b of boats){ b.t += sh; b.sch = b.t; b.exp = b.t; }
+      D.opens = D.opens.map(o => o + sh); D.tU += sh; D.lastT += sh; } }
   return D;
 }
 
@@ -2159,8 +2226,11 @@ function prospect0(D, gk){
       const det = !open ? null : roadE != null ? +(Math.abs(here - E) + roadE - cut).toFixed(2) : E != null ? +(Math.abs(here - E) + gA - D.prox - cut).toFixed(2) : +(gA - cut + Math.max(0, here - D.dIdx)).toFixed(2);   // (the entrance E: back to it, or on to it)
       if (!next.length){ const never = Math.max(W, q * 1.5) + after; cells.push({ q, never, stay: never, detour: det, best: det != null && det < never ? 'switch' : 'stay' }); continue; }
       const a = atArrival(D, m.t, q, W, undefined, fzM, frzD && m.t < tMk ? tMk : undefined), Wb = frzD && E != null && roadE != null ? Math.max(0, L - (m.t < tMk ? D.queueOffer : a.q) - E) : undefined, Ae = Wb != null ? roadE : det, f = factsArr(a, det == null ? 1e6 : Ae, after, W, Wb);   // (2026-11-17: from one's arrival at the bridge, the walk counted)
-      const stay = det == null ? null : withBus && q >= 1 && q <= qAct ? neutralPrice(st, after, q + 1, W, [1]).stay(det) : stayArr(a, Ae, 1, after, W, Wb);
-      cells.push({ q, never: f.never_switch, stay, detour: det, best: det != null && det <= stay ? 'switch' : 'stay', sooner: det == null ? null : f.bridge_sooner }); }
+      // (2026-11-27, the price with one's place, Q.posFair) standing in the line, staying is the best play that may leave it and
+      // walk back towards the entrance (|here − E| blocks behind) while the people in front cross (stayCostPos), as the price
+      const PF = CFG.queueDesign && CFG.queueDesign.posFair && D.queueOffer != null && W === 0 && det != null && a.st.length && !(a.wx > 0);
+      const stay = det == null ? null : PF ? stayCostPos(a.st, det, 1, after, a.q + 1, E != null ? Math.abs(here - E) : 0) : withBus && q >= 1 && q <= qAct ? neutralPrice(st, after, q + 1, W, [1]).stay(det) : stayArr(a, Ae, 1, after, W, Wb);
+      cells.push({ q, never: f.never_switch, stay, detour: det, best: det != null && det <= stay * (PF ? 1 + 1e-9 : 1) ? 'switch' : 'stay', sooner: det == null ? null : f.bridge_sooner }); }
     return { t: m.t, kind: m.kind, boat: m.boat ? m.boat.k : null, roll: m.boat ? m.boat.roll : null, down: m.boat ? m.boat.open : null, last: m.boat ? m.boat.last : false,
       blocks: m.t / sT, open, qAct, lived: m.t <= cross, cells }; }) };
 }
@@ -2339,12 +2409,15 @@ function scenery(D, r){
   const W = D.W, H = D.H, xR = D.R + 1, n = I(r, CFG.riverRuns[0], CFG.riverRuns[1]), st0 = r() < 0.5, top = 1, bot = H - 1;
   // (2026-11-23, the user: the iron bridge after the main drawbridge) the harbour on the detour's side: at the top when the map is turned
   const startTop = CFG.train ? (!((D.dir || 1) === -1)) !== (n % 2 === 1) : st0;
-  const yM = I(r, 6, H - 7);   // the row of the river's mouth
+  const yM0 = I(r, 6, H - 7), yM = D.tutorial && CFG.tutorial.riverY != null ? CFG.tutorial.riverY : yM0;   // the row of the river's mouth
   const cols = Array.from({ length: n }, (_, i) => W - 6 - CFG.riverGap * i), pts = [[W + 3, yM], [cols[0], yM]];
   let atTop = startTop;
   for (let i = 0; i < n; i++){ pts.push([cols[i], atTop ? bot : top]); atTop = !atTop; if (i < n - 1) pts.push([cols[i + 1], atTop ? top : bot]); }
   pts.push([xR, atTop ? top : bot]);
   D.harbourTop = !atTop; pts.push([xR, D.harbourTop ? 1.5 : H - 1.5]);
+  // (2026-11-27) the tutorial: a short river, from the sea along row riverY straight to the bridge's column, then down past it
+  const SS = D.tutorial ? CFG.tutorial.seaShift || 0 : 0;   // (the tutorial: the coast SS columns further west)
+  if (D.tutorial && CFG.tutorial.riverY != null){ pts.length = 0; pts.push([W + 3 - SS, CFG.tutorial.riverY], [xR, CFG.tutorial.riverY], [xR, H - 1.5]); D.harbourTop = false; }
   D.riverPts = pts; D.water = new Set(); const segs = []; let s = 0;
   for (let i = 1; i < pts.length; i++){ const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], len = Math.abs(x1 - x0) + Math.abs(y1 - y0);
     segs.push({ x0, y0, x1, y1, s0: s, len }); s += len;
@@ -2356,11 +2429,11 @@ function scenery(D, r){
   // the coast: the sea east of it, the beach along it
   const ph = U(r, 0, 6.28), ph2 = U(r, 0, 6.28), a1 = U(r, 0.3, 0.7), a2 = U(r, 0.15, 0.4);
   D.mouthY = yM;
-  D.coast = y => W - 2.3 + 0.7 * a1 * Math.sin(y * 0.55 + ph) + 0.7 * a2 * Math.sin(y * 1.3 + ph2);
+  D.coast = y => W - 2.3 - SS + 0.7 * a1 * Math.sin(y * 0.55 + ph) + 0.7 * a2 * Math.sin(y * 1.3 + ph2);
   D.sea = new Set(); D.sand = new Set();
-  for (let y = 0; y < H; y++) for (let x = W - 5; x < W; x++){ const c = D.coast(y + 0.5); if (x + 0.5 > c) D.sea.add(x + ',' + y); else if (x + 0.5 > c - 1.3 && !D.water.has(x + ',' + y)) D.sand.add(x + ',' + y); }
+  for (let y = 0; y < H; y++) for (let x = W - 5 - SS; x < W; x++){ const c = D.coast(y + 0.5); if (x + 0.5 > c) D.sea.add(x + ',' + y); else if (x + 0.5 > c - 1.3 && !D.water.has(x + ',' + y)) D.sand.add(x + ',' + y); }
   for (const k of D.sea) D.water.add(k);
-  { let ly = Math.round(U(r, 4, H - 5)); if (Math.abs(ly - yM) < 4) ly = yM + (yM > H / 2 ? -5 : 5); D.lighthouse = { x: W - 4, y: ly }; }
+  { let ly = Math.round(U(r, 4, H - 5)); if (Math.abs(ly - yM) < 4) ly = yM + (yM > H / 2 ? -5 : 5); D.lighthouse = { x: W - 4 - SS, y: ly }; }
   // the harbour at the river's end
   const hy = D.harbourTop ? 0 : H - 3; D.harbour = { x: D.R - 2, y: hy, w: 6, h: 3 };
   for (let y = hy; y < hy + 3; y++) for (let x = D.R - 2; x <= D.R + 3; x++) D.water.add(x + ',' + y);
@@ -2400,7 +2473,7 @@ function placeHouse(D, G, at){
 }
 
 return { dayFor, boardAt, b2Gate, homeBox, CFG, pDie, realized, stayPlan, rngOf, key, designDay, tutorialDay, prospect, viewOf, queueAt2, myWindowAt2, bridgeDownAt2, people2, buildGraph, detourPath, dist, noBridge, doorKey, edgeKey, afterSteps, tailSteps,
-  stayCost, altFixed, stayFacts, neutralPrice, beliefAt, riverView, gOf, BUS_GAIN, bridgeDownAt, queueAt, laneAt, headAt, myWindowAt, people, riverAt, boatSpeed, placeHouse };
+  stayCost, altFixed, stayCostPos, altPos, perfectPos, stayFacts, neutralPrice, beliefAt, riverView, gOf, BUS_GAIN, bridgeDownAt, queueAt, laneAt, headAt, myWindowAt, people, riverAt, boatSpeed, placeHouse };
 })();
 if (typeof module !== 'undefined') module.exports = WTU;
 
@@ -3256,6 +3329,9 @@ function prepare(D, view, G, T){
     // (2026-11-16) nothing tall just west of a drawbridge: a tree there covered its stone tower only when it was drawn
     // again over a walker passing by, so the tower showed and vanished
     if (p.kind !== 'flower' && (p.tx === D.R - 1 || p.tx === D.R - 2) && [D.Y].concat(D.b2 ? [D.b2.Y2] : []).some(y => p.ty >= y - 1 && p.ty <= y + 2)) continue;
+    // (2026-11-27, the user: "the lighthouse is covered by the tree behind it") nothing tall on the lighthouse's tile or the two
+    // above it, where its tower stands, nor beside them
+    if (p.kind !== 'flower' && D.lighthouse && Math.abs(p.tx - D.lighthouse.x) <= 1 && p.ty >= D.lighthouse.y - 2 && p.ty <= D.lighthouse.y) continue;
     kept.push(p); if (p.kind !== 'flower') tall.push(p); }
   const plant = p => { const X = p.x * T, Yp = p.y * T;
     if (p.kind === 'tree') tree(c, X, Yp, p.s, p.c, T); else if (p.kind === 'pine') pine(c, X, Yp, p.s, p.c, T);
@@ -3285,6 +3361,10 @@ function overpass(c, x, y, T){
 function frame(c, sc, st){
   const { D, T, G, view } = sc, t = st.t, wt = st.wt == null ? t : st.wt; ROLLT = t;   // wt: the water's own time (it keeps moving while the river's clock waits, in the tutorial)
   c.drawImage(sc.cv, 0, 0);
+  // (2026-11-27, the user: "the particles at the port change their opacity with the light blue's filter") the port basin's fade
+  // from the river's light blue into the sea, drawn before the water's particles, so that it never covers them
+  if (D.sPort != null && CFG.queueDesign && CFG.queueDesign.port){ const yM = D.riverPts[0][1], xc = coastOf(D, yM), x0 = xc - 2.2, gr = c.createLinearGradient(x0 * T, 0, (xc + .3) * T, 0);
+    gr.addColorStop(0, 'rgba(78,168,223,0)'); gr.addColorStop(1, 'rgba(78,168,223,1)'); c.fillStyle = gr; c.fillRect(x0 * T, (yM - 1) * T, (xc + .5 - x0) * T, 2 * T); }
   // the water moving
   c.strokeStyle = 'rgba(255,255,255,.42)'; c.lineWidth = Math.max(1, T * .06); c.lineCap = 'round';
   // (2026-11-20, the user: "time stops when you do not move: the river's flow must stop too") the water moves with
@@ -3317,9 +3397,7 @@ function frame(c, sc, st){
     // (2026-11-26, the user: "the lock is ugly and does not merge with the sea") the basin's water from the gates out to the sea,
     // two stone moles along it, paved, with a shadow on the water and a round head where they reach the sea
     // (the basin is the river itself, as wide, across the shore; the user: "from light blue to blue all of a sudden") its light
-    // middle fades into the water over the last blocks before the sea, which begins in the same blue
-    { const xc = coastOf(D, yM), x0 = xc - 2.2, gr = c.createLinearGradient(x0 * T, 0, (xc + .3) * T, 0);
-      gr.addColorStop(0, 'rgba(78,168,223,0)'); gr.addColorStop(1, 'rgba(78,168,223,1)'); c.fillStyle = gr; c.fillRect(x0 * T, top * T, (xc + .5 - x0) * T, (bot - top) * T); }
+    // middle fades into the water over the last blocks before the sea, which begins in the same blue (drawn before the particles, above)
     for (const [ya, yb, sh] of [[top - qw, top, 1], [bot, bot + qw, -1]]){
       c.fillStyle = 'rgba(10,40,70,.28)'; c.fillRect(xg * T, (sh > 0 ? yb : ya - .1) * T, (xe - xg) * T, T * .1);
       c.fillStyle = COL.stoneD; rr(c, (xg - .1) * T, ya * T, (xe - xg + .1) * T, (yb - ya) * T, T * .12); c.fill();
@@ -3354,7 +3432,25 @@ function frame(c, sc, st){
     // (2026-11-26, the user: "the boats in the port must not pile up") only the next boat, ready at the gates, and only once
     // the one before has cleared the gates (else the two would be drawn on top of each other as it leaves)
     // (2026-11-26, the user: a moored boat has no wake)
-    if (!gateOpen.v) moored.slice(0, 1).forEach(b => boat(c, (xg + 1.05) * T, yM * T, Math.PI, T, null));
+    // (2026-11-27, the user: "the boats pop into existence in the port: let them be seen coming in") the next boat sails in from
+    // the sea between the moles as the one before leaves its mooring, and moors at the gates; it keeps a boat's length behind the
+    // one leaving. The first boat of the day sails in just in time to leave at its time (the port empty before)
+    // (2026-11-27, the user: "a strange overlap with the boat leaving") the next boat comes in a little before the one at the gates
+    // leaves and waits behind it, never closer than a boat's length and a gap (GAPB blocks between their middles), wherever that
+    // one is: at the gates, or leaving along the basin
+    if (moored.length){ const tDep = x => x.t - (D.sBridge - (D.sPort - 1)) / boatSpeed, xM = xg + 1.05, xS = Math.min(D.W + .5, coastOf(D, yM) + 1.6), sail = (xS - xM) / boatSpeed, GAPB = 1.9;
+      // (2026-11-27, later, the user: "two boats come into the port at the first arrival; the dot at the port on the schedule is not
+      // the next boat's arrival") each boat sails in at the river's speed and reaches the gates at its own time on the timetable, the
+      // moment its dot reaches "port" on the arrivals panel (or at its departure, if it leaves early); on time it goes straight
+      // through, late it waits moored
+      // (the boat ahead: the one leaving along the basin, or the one before in the port, wherever it is drawn)
+      const xOf = (b, px) => { const tArr = Math.min(b.sch != null ? b.sch : b.t, b.t) - (D.sBridge - (D.sPort - 1)) / boatSpeed, t0 = tArr - sail;
+        const f = Math.max(0, Math.min(1, (t - t0) / sail)); let x = xS + (xM - xS) * f;
+        if (px != null) x = Math.max(x, px + GAPB);
+        return { x, f, on: t >= t0 && x < xS + .5 }; };
+      let px = null; { const i = D.boats.indexOf(moored[0]), pv = i > 0 ? D.boats[i - 1] : null;
+        if (pv){ const sP = D.sBridge - (pv.t - t) * boatSpeed, pP = riverAt(D, sP); if (pP && Math.abs(pP.y - yM) < .6) px = pP.x; } }
+      for (const b of moored){ const q = xOf(b, px); if (!q.on) break; boat(c, q.x * T, yM * T, Math.PI, T, q.f < 1 || q.x > xM + .05 ? t + b.k * 0.37 : null); px = q.x; } }
     const leaf = (y0, y1, open) => { const xa = xg, ya = y0, xb = open ? xg + .9 : xg + .1, yb = open ? y0 + (y1 - y0) * .18 : y1;
       c.lineCap = 'round'; c.strokeStyle = COL.woodD; c.lineWidth = T * .22; c.beginPath(); c.moveTo(xa * T, ya * T); c.lineTo(xb * T, yb * T); c.stroke();
       c.strokeStyle = COL.wood; c.lineWidth = T * .12; c.beginPath(); c.moveTo(xa * T, ya * T); c.lineTo(xb * T, yb * T); c.stroke(); c.lineCap = 'butt'; };
@@ -3908,7 +4004,8 @@ function hud(){
   // up to the port") the boats still in the port, at their scheduled departure from it: those on the river are seen on the map,
   // the deviation shows only as a boat leaves
   { const sig = CFG.queueDesign && (D.portTravel != null ? CFG.queueDesign.port : CFG.queueDesign.signal), show = (!TUT || !!TUT.tt) && !!sig && !!D.boats[0] && D.boats[0].sch != null; $('pn-tt').hidden = !show;
-    if (show){ const N = CFG.queueDesign.timetableN || 12, ts = D.portTravel != null ? D.boats.filter(b => b.sch - D.portTravel > t && t < b.t - D.portTravel).slice(0, N).map(b => b.sch - D.portTravel - t) : D.boats.filter(b => b.sch - sig.dist / WTU.boatSpeed > t).slice(0, N).map(b => b.sch - t);
+    // (2026-11-27: the dot reaches "port" as the boat reaches the port's gates on its timetable, as drawn: a block before the river)
+    if (show){ const N = CFG.queueDesign.timetableN || 12, pg = D.portTravel != null ? D.portTravel + 1 / WTU.boatSpeed : null, ts = pg != null ? D.boats.filter(b => b.sch - pg > t && t < b.t - pg).slice(0, N).map(b => b.sch - pg - t) : D.boats.filter(b => b.sch - sig.dist / WTU.boatSpeed > t).slice(0, N).map(b => b.sch - t);
       // (2026-11-26, the user: the timetable as tall as the map)
       const cv = $('tt-cv'), hMap = Math.round($('cv').getBoundingClientRect().height) - 52;
       if (hMap > 120 && +cv.dataset.h !== hMap){ cv.dataset.h = hMap; cv.style.height = hMap + 'px'; cv.height = 2 * hMap; }
@@ -4007,6 +4104,9 @@ function tutorialStep(){   // every frame, while the game runs
   // (2026-11-24, the user) after the 6, as the train comes into view: a train is coming
   else if (TUT.stage === 'watch' && TUT.sixSeen && !TUT.trainComing && RUN.SC && RUN.SC.trk){ const tk = RUN.SC.trk, i0 = tk.tiles.findIndex(q => q[0] >= 0), tt = Sim.riverT(S) + (S.fzDone || 0) * TICK, tail = tk.gateIdx + 1 + tk.speed * (tt - D.tU) / CFG.stepT;
     if (tail + 6 > i0){ TUT.trainComing = true; tip('A <b>train</b> is coming: keep waiting.'); } }
+  // (2026-11-27) the first boat has left the port and gone a little way down the river: the arrivals panel, on a card
+  else if (TUT.stage === 'watch' && TUT.portWatch && !TUT.tt && D.boats.length && Sim.riverT(S) >= D.boats[0].t - D.portTravel + 5){ TUT.tt = true; flash_(['pn-tt'], true);
+    card(`<h2>Arrivals</h2><p>The panel on the right is the <b>timetable</b> of the port: it shows the boats due to arrive at the port in the <b>next 90 seconds</b>.</p>`, () => { flash_(['pn-tt'], false); tip('Keep <b>waiting in the queue</b>: a die is rolled as each boat passes the bridge.'); }); }
   else if (TUT.stage === 'free' && TUT.trainTip && S.fzLeft === 0){ TUT.trainTip = false; tip('Now it is up to you: <b>wait for the drawbridge</b>, or <b>take the detour</b>.'); }
   else if (TUT.stage === 'goal' && !S.from && Sim.atTail(S)){ tutStage('bridge'); tip(null); const nB = D.boats.length, win = winText_();
     // (2026-11-26: the port and the timetable of the queue design, told before the days)
@@ -4021,9 +4121,9 @@ function tutorialStep(){   // every frame, while the game runs
           // (2026-11-26, the user) with the port: "wait in the queue" first, no boat coming yet; then the timetable flashes, with a
           // card saying what it shows; then the river runs and the boats come, each commented as before
           const go = () => { sendInput('g'); tutStage('watch'); };
-          if (!CFG.worldByMoves && S.D.portTravel != null){ tip('Now <b>wait in the queue</b> and watch the boats come.');
-            setTimeout(() => { if (!TUT) return; TUT.tt = true; flash_(['pn-tt'], true);
-              card(`<h2>Arrivals</h2><p>The panel on the right is the <b>timetable</b> of the port: it shows the boats due to arrive at the port in the <b>next 60 seconds</b>.</p>`, () => { flash_(['pn-tt'], false); go(); }); }, 1800); }
+          // (2026-11-27, the user: "too sudden") the river starts at once: the first boat sails into the port and leaves it; once
+          // it is on its way (tutorialStep), the card on the arrivals; then its die at the bridge
+          if (!CFG.worldByMoves && S.D.portTravel != null){ go(); TUT.portWatch = true; tip('Now <b>wait in the queue</b> and watch the boats come from the <b>port</b>.'); }
           else { go(); tip(CFG.worldByMoves ? '<b>Time only moves when you move.</b> Press the <b>space bar</b> to let time pass when standing still.' : 'Now <b>wait in the queue</b> and watch the boats come.'); } }); }); }); }
 }
 // "a 6", "a 5 or a 6": the faces that bring the bridge down

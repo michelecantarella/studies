@@ -85,8 +85,38 @@ then playing the best move at every boat, costs exactly $A$:
 \end{equation}
 where $m$ is the number of people in front at the offer and the $V$ are computed with $A = A^{\mathrm{dyn}}$. The left
 side grows more slowly than $A$, so the solution is found by bisection: if waiting costs less than the $A$ tried, $A$ is
-lowered, otherwise raised. This is the fair value the game uses to set the detour's length ($N$: every boat of the
-timetable).
+lowered, otherwise raised.
+
+\paragraph{The fair value when one may leave the line.}
+The recursion above keeps the participant in the line. In the game they may leave it once the detour has opened: the
+people in front cross at their 6s wherever the participant is, and only the participant's own 6 requires them to be at the
+bridge (a 6 that comes for them while they are away is lost). Time passes the same whether one walks or waits. While
+there are people in front, the participant can therefore walk back towards the detour's entrance, which lies $b$ blocks
+behind their place in the line, at no cost, and still come back in time for the first boat that could be theirs. The
+decision to take the detour can thus be put off until the entrance is reached.
+
+Let $x$ be the participant's distance from the bridge, in blocks: $x = m$ at the offer, $x = m + b$ at the entrance. Let
+$s_k$ be the whole blocks one can walk between boat $k-1$ and boat $k$ (the integer part of the time elapsed since the
+offer, in blocks, at boat $k$ less the same at boat $k-1$). Taking the detour from $x$ costs the walk to the entrance and the
+road beyond it, $(m + b - x) + (A - b)$, which is $A$ at the offer. With $j$ people in front,
+\begin{equation}\label{eq:bellman-pos}
+  V_k(x, j) \;=\; \min\Bigl\{\, (m + b - x) + (A - b),\;\; g_k + \min_{\substack{|y - x| \le s_k\\ j \le y \le m + b}}
+  \Bigl[\, p\, \bigl(\mathbf{1}\{j=0,\,y=0\}\, d + \mathbf{1}\{j=0,\,y>0\}\, V_{k+1}(y, 0) + \mathbf{1}\{j>0\}\, V_{k+1}(y, j-1)\bigr)
+  + (1-p)\, V_{k+1}(y, j) \,\Bigr] \Bigr\}.
+\end{equation}
+Between two boats the participant moves to any place $y$ within reach, never ahead of the people still in front. A 6 with
+nobody in front lets them cross only if they stand at the bridge ($y = 0$). After the last known boat only the detour is
+left. The fair value $A^{\mathrm{pos}}$ is the longest detour for which heading for it at once is still the best play,
+\begin{equation}\label{eq:fair-pos}
+  A^{\mathrm{pos}} \;=\; \max\bigl\{A : V_1(m, m) = A\bigr\},
+\end{equation}
+found by bisection as before. Since walking towards the entrance and then entering costs the same as entering at once, every
+plan of \eqref{eq:bellman} is still available, together with plans that walk back while waiting. Hence
+$A^{\mathrm{pos}} \le A^{\mathrm{dyn}}$. With nobody in front the two coincide: leaving the bridge loses the next boats.
+With people in front $A^{\mathrm{pos}}$ is much lower, because the walk back can be done while they cross. In simulation,
+on the same timetables, it is about 20 blocks lower with one person in front and about 45 with two. This is the fair value
+the game uses to set the detour's length ($N$: every boat of the timetable; $b$: the walk back of the day, the same in all
+versions). Because it is lower, the game can offer the detour with up to three people in front.
 
 \paragraph{How the two compare.}
 A plan that waits up to boat $n$ is one of the strategies allowed in \eqref{eq:bellman}, so waiting is worth at least as
@@ -124,8 +154,11 @@ People in front & on the river & on screen & endless & endless \\
 
 \paragraph{Simplifications.}
 \begin{itemize}
-  \item The detour's length is held fixed while the participant waits. Stepping forward in the line as people cross
-  lengthens the road to walk back by one block per step, which changes the values by one or two blocks.
+  \item In $A^{\mathrm{plan}}$ and $A^{\mathrm{dyn}}$ the detour's length is held fixed while the participant waits.
+  Stepping forward in the line as people cross lengthens the road to walk back by one block per step, which changes the
+  values by one or two blocks. $A^{\mathrm{pos}}$ counts it.
+  \item In $A^{\mathrm{pos}}$ one moves only between boats, by the whole blocks of time between them; an independent
+  computation that lets one move at every step of 0.8 seconds gives values within a few blocks.
   \item The values use the timetable only. Each boat's random earliness or lateness, seen as it leaves the port, does
   not enter the length of the detour.
 \end{itemize}

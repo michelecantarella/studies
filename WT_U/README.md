@@ -16,7 +16,7 @@ every simulated run replayed exactly).
 **How a day is built, in order:**
 
 1. **The people and the wait are drawn first** (`Q.peopleFirst`):
-   - the people in front at the offer (0–2);
+   - the people in front at the offer (0–3);
    - the people who cross before it (`crossBefore`, 1–4);
    - the wait in the line (`waitQueue`, 0–20 blocks).
 2. **The map.** The lane is built to the whole walk. The entrance sits exactly the walk back behind one's place, anywhere on the lane, at least 2 blocks from the door. The walk-back share is 50–100%. The detour may leave sideways first (`spec.lead`), and it crosses the lane on footbridges.
@@ -26,7 +26,7 @@ every simulated run replayed exactly).
    - low: 5–20 blocks under the fair value;
    - fair: ±0.5;
    - high: 5–35 over.
-4. **The boats after the offer.** One curve, flat then Pareto, with a shoulder (`port.beta` 2, `knee` 0.5, tau 8). Its steepness s is drawn per day, evenly in [0, cap by people in front] (`port.steep`: s 0 is alpha 1.5, floor 0.3; s 1 is alpha 2.2, floor 0.25, the line going on above 1; caps 4 / 4 / 1 for 0 / 1 / 2 in front, so that with two in front the fair value stays within ~136 and the longer detour still fits under altMax 180). It is scaled as a whole (lam) so that the fair value (`altFixed`, backward induction, see `paper/fair_value.tex`) fits A.
+4. **The boats after the offer.** One curve, flat then Pareto, with a shoulder (`port.beta` 2, `knee` 0.5, tau 8). Its steepness s is drawn per day, evenly in [0, cap by people in front] (`port.steep`: s 0 is alpha 1.5, floor 0.3; s 1 is alpha 2.2, floor 0.25, the line going on above 1; caps 4 / 4 / 2 / 1 for 0 / 1 / 2 / 3 in front: the steepest that keep the fair value, with room for the longer detour, under altMax 180 without slow days). It is scaled as a whole (lam) so that the fair value fits A. The fair value is the price with one's place (`Q.posFair`: `altPos` / `stayCostPos`, backward induction over boat × distance from the bridge × people in front; one may walk back towards the entrance while the people in front cross; see `paper/fair_value.tex`). The lab's best move (`prospect`) uses the same model.
    - The first gap after the offer is 2.6–14 s.
    - Boats are never closer than 2.6 s after the offer (one boat of water), and never closer than 2 s before it.
 5. **The boats before the offer.** The offer comes just after the boat of the kPre-th 6 of the day's rolls (`offerOnBoat`: that boat on time). The NPre boats it takes are spread from the walk's start to the offer.

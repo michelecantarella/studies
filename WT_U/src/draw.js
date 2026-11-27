@@ -579,6 +579,9 @@ function prepare(D, view, G, T){
     // (2026-11-16) nothing tall just west of a drawbridge: a tree there covered its stone tower only when it was drawn
     // again over a walker passing by, so the tower showed and vanished
     if (p.kind !== 'flower' && (p.tx === D.R - 1 || p.tx === D.R - 2) && [D.Y].concat(D.b2 ? [D.b2.Y2] : []).some(y => p.ty >= y - 1 && p.ty <= y + 2)) continue;
+    // (2026-11-27, the user: "the lighthouse is covered by the tree behind it") nothing tall on the lighthouse's tile or the two
+    // above it, where its tower stands, nor beside them
+    if (p.kind !== 'flower' && D.lighthouse && Math.abs(p.tx - D.lighthouse.x) <= 1 && p.ty >= D.lighthouse.y - 2 && p.ty <= D.lighthouse.y) continue;
     kept.push(p); if (p.kind !== 'flower') tall.push(p); }
   const plant = p => { const X = p.x * T, Yp = p.y * T;
     if (p.kind === 'tree') tree(c, X, Yp, p.s, p.c, T); else if (p.kind === 'pine') pine(c, X, Yp, p.s, p.c, T);
@@ -608,6 +611,10 @@ function overpass(c, x, y, T){
 function frame(c, sc, st){
   const { D, T, G, view } = sc, t = st.t, wt = st.wt == null ? t : st.wt; ROLLT = t;   // wt: the water's own time (it keeps moving while the river's clock waits, in the tutorial)
   c.drawImage(sc.cv, 0, 0);
+  // (2026-11-27, the user: "the particles at the port change their opacity with the light blue's filter") the port basin's fade
+  // from the river's light blue into the sea, drawn before the water's particles, so that it never covers them
+  if (D.sPort != null && CFG.queueDesign && CFG.queueDesign.port){ const yM = D.riverPts[0][1], xc = coastOf(D, yM), x0 = xc - 2.2, gr = c.createLinearGradient(x0 * T, 0, (xc + .3) * T, 0);
+    gr.addColorStop(0, 'rgba(78,168,223,0)'); gr.addColorStop(1, 'rgba(78,168,223,1)'); c.fillStyle = gr; c.fillRect(x0 * T, (yM - 1) * T, (xc + .5 - x0) * T, 2 * T); }
   // the water moving
   c.strokeStyle = 'rgba(255,255,255,.42)'; c.lineWidth = Math.max(1, T * .06); c.lineCap = 'round';
   // (2026-11-20, the user: "time stops when you do not move: the river's flow must stop too") the water moves with
@@ -640,9 +647,7 @@ function frame(c, sc, st){
     // (2026-11-26, the user: "the lock is ugly and does not merge with the sea") the basin's water from the gates out to the sea,
     // two stone moles along it, paved, with a shadow on the water and a round head where they reach the sea
     // (the basin is the river itself, as wide, across the shore; the user: "from light blue to blue all of a sudden") its light
-    // middle fades into the water over the last blocks before the sea, which begins in the same blue
-    { const xc = coastOf(D, yM), x0 = xc - 2.2, gr = c.createLinearGradient(x0 * T, 0, (xc + .3) * T, 0);
-      gr.addColorStop(0, 'rgba(78,168,223,0)'); gr.addColorStop(1, 'rgba(78,168,223,1)'); c.fillStyle = gr; c.fillRect(x0 * T, top * T, (xc + .5 - x0) * T, (bot - top) * T); }
+    // middle fades into the water over the last blocks before the sea, which begins in the same blue (drawn before the particles, above)
     for (const [ya, yb, sh] of [[top - qw, top, 1], [bot, bot + qw, -1]]){
       c.fillStyle = 'rgba(10,40,70,.28)'; c.fillRect(xg * T, (sh > 0 ? yb : ya - .1) * T, (xe - xg) * T, T * .1);
       c.fillStyle = COL.stoneD; rr(c, (xg - .1) * T, ya * T, (xe - xg + .1) * T, (yb - ya) * T, T * .12); c.fill();
@@ -677,7 +682,25 @@ function frame(c, sc, st){
     // (2026-11-26, the user: "the boats in the port must not pile up") only the next boat, ready at the gates, and only once
     // the one before has cleared the gates (else the two would be drawn on top of each other as it leaves)
     // (2026-11-26, the user: a moored boat has no wake)
-    if (!gateOpen.v) moored.slice(0, 1).forEach(b => boat(c, (xg + 1.05) * T, yM * T, Math.PI, T, null));
+    // (2026-11-27, the user: "the boats pop into existence in the port: let them be seen coming in") the next boat sails in from
+    // the sea between the moles as the one before leaves its mooring, and moors at the gates; it keeps a boat's length behind the
+    // one leaving. The first boat of the day sails in just in time to leave at its time (the port empty before)
+    // (2026-11-27, the user: "a strange overlap with the boat leaving") the next boat comes in a little before the one at the gates
+    // leaves and waits behind it, never closer than a boat's length and a gap (GAPB blocks between their middles), wherever that
+    // one is: at the gates, or leaving along the basin
+    if (moored.length){ const tDep = x => x.t - (D.sBridge - (D.sPort - 1)) / boatSpeed, xM = xg + 1.05, xS = Math.min(D.W + .5, coastOf(D, yM) + 1.6), sail = (xS - xM) / boatSpeed, GAPB = 1.9;
+      // (2026-11-27, later, the user: "two boats come into the port at the first arrival; the dot at the port on the schedule is not
+      // the next boat's arrival") each boat sails in at the river's speed and reaches the gates at its own time on the timetable, the
+      // moment its dot reaches "port" on the arrivals panel (or at its departure, if it leaves early); on time it goes straight
+      // through, late it waits moored
+      // (the boat ahead: the one leaving along the basin, or the one before in the port, wherever it is drawn)
+      const xOf = (b, px) => { const tArr = Math.min(b.sch != null ? b.sch : b.t, b.t) - (D.sBridge - (D.sPort - 1)) / boatSpeed, t0 = tArr - sail;
+        const f = Math.max(0, Math.min(1, (t - t0) / sail)); let x = xS + (xM - xS) * f;
+        if (px != null) x = Math.max(x, px + GAPB);
+        return { x, f, on: t >= t0 && x < xS + .5 }; };
+      let px = null; { const i = D.boats.indexOf(moored[0]), pv = i > 0 ? D.boats[i - 1] : null;
+        if (pv){ const sP = D.sBridge - (pv.t - t) * boatSpeed, pP = riverAt(D, sP); if (pP && Math.abs(pP.y - yM) < .6) px = pP.x; } }
+      for (const b of moored){ const q = xOf(b, px); if (!q.on) break; boat(c, q.x * T, yM * T, Math.PI, T, q.f < 1 || q.x > xM + .05 ? t + b.k * 0.37 : null); px = q.x; } }
     const leaf = (y0, y1, open) => { const xa = xg, ya = y0, xb = open ? xg + .9 : xg + .1, yb = open ? y0 + (y1 - y0) * .18 : y1;
       c.lineCap = 'round'; c.strokeStyle = COL.woodD; c.lineWidth = T * .22; c.beginPath(); c.moveTo(xa * T, ya * T); c.lineTo(xb * T, yb * T); c.stroke();
       c.strokeStyle = COL.wood; c.lineWidth = T * .12; c.beginPath(); c.moveTo(xa * T, ya * T); c.lineTo(xb * T, yb * T); c.stroke(); c.lineCap = 'butt'; };
