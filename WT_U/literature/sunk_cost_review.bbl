@@ -1,0 +1,200 @@
+\begin{thebibliography}{30}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Abeler et~al.(2011)Abeler, Falk, Goette, and Huffman]{abeler2011}
+J.~Abeler, A.~Falk, L.~Goette, and D.~Huffman.
+\newblock Reference points and effort provision.
+\newblock \emph{American Economic Review}, 101\penalty0 (2):\penalty0 470--492,
+  2011.
+
+\bibitem[Arkes(1996)]{arkes1996}
+H.~R. Arkes.
+\newblock The psychology of waste.
+\newblock \emph{Journal of Behavioral Decision Making}, 9\penalty0
+  (3):\penalty0 213--224, 1996.
+
+\bibitem[Arkes and Ayton(1999)]{arkes_ayton1999}
+H.~R. Arkes and P.~Ayton.
+\newblock The sunk cost and {Concorde} effects: Are humans less rational than
+  lower animals?
+\newblock \emph{Psychological Bulletin}, 125\penalty0 (5):\penalty0 591--600,
+  1999.
+
+\bibitem[Arkes and Blumer(1985)]{arkes1985}
+H.~R. Arkes and C.~Blumer.
+\newblock The psychology of sunk cost.
+\newblock \emph{Organizational Behavior and Human Decision Processes},
+  35\penalty0 (1):\penalty0 124--140, 1985.
+
+\bibitem[Augenblick(2016)]{augenblick2016}
+N.~Augenblick.
+\newblock The sunk-cost fallacy in penny auctions.
+\newblock \emph{Review of Economic Studies}, 83\penalty0 (1):\penalty0 58--86,
+  2016.
+
+\bibitem[Batt and Terwiesch(2015)]{batt2018}
+R.~J. Batt and C.~Terwiesch.
+\newblock Waiting patiently: An empirical study of queue abandonment in an
+  emergency department.
+\newblock \emph{Management Science}, 61\penalty0 (1):\penalty0 39--59, 2015.
+
+\bibitem[Beknazar-Yuzbashev et~al.(2025)Beknazar-Yuzbashev, Ichiba, and
+  Stalinski]{beknazar2025}
+G.~Beknazar-Yuzbashev, S.~Ichiba, and M.~Stalinski.
+\newblock To the depths of the sunk cost: Experiments revisiting the elusive
+  effect.
+\newblock \emph{Journal of Economic Behavior \& Organization}, 2025.
+\newblock URL
+  \url{https://www.sciencedirect.com/science/article/pii/S016726812500469X}.
+
+\bibitem[Camerer et~al.(1997)Camerer, Babcock, Loewenstein, and
+  Thaler]{camerer1997}
+C.~Camerer, L.~Babcock, G.~Loewenstein, and R.~Thaler.
+\newblock Labor supply of {New York City} cabdrivers: One day at a time.
+\newblock \emph{Quarterly Journal of Economics}, 112\penalty0 (2):\penalty0
+  407--441, 1997.
+
+\bibitem[Chen et~al.(2008)]{chen2008}
+S.~K. Chen et~al.
+\newblock A note on walking versus waiting.
+\newblock arXiv:0802.3653, 2008.
+\newblock URL \url{https://arxiv.org/abs/0802.3653}.
+
+\bibitem[Crawford and Meng(2011)]{crawford2011}
+V.~P. Crawford and J.~Meng.
+\newblock {New York City} cab drivers' labor supply revisited.
+\newblock \emph{American Economic Review}, 101\penalty0 (5):\penalty0
+  1912--1932, 2011.
+
+\bibitem[Farber(2005)]{farber2005}
+H.~S. Farber.
+\newblock Is tomorrow another day? {The} labor supply of {New York City}
+  cabdrivers.
+\newblock \emph{Journal of Political Economy}, 113\penalty0 (1):\penalty0
+  46--82, 2005.
+
+\bibitem[Farber(2015)]{farber2015}
+H.~S. Farber.
+\newblock Why you can't find a taxi in the rain and other labor supply lessons
+  from cab drivers.
+\newblock \emph{Quarterly Journal of Economics}, 130\penalty0 (4):\penalty0
+  1975--2026, 2015.
+
+\bibitem[Friedman et~al.(2007)Friedman, Pommerenke, Lukose, Milam, and
+  Huberman]{friedman2007}
+D.~Friedman, K.~Pommerenke, R.~Lukose, G.~Milam, and B.~A. Huberman.
+\newblock Searching for the sunk cost fallacy.
+\newblock \emph{Experimental Economics}, 10\penalty0 (1):\penalty0 79--104,
+  2007.
+
+\bibitem[Ho et~al.(2018)Ho, Png, and Reza]{ho2018}
+T.-H. Ho, I.~P.~L. Png, and S.~Reza.
+\newblock Sunk cost fallacy in driving the world's costliest cars.
+\newblock \emph{Management Science}, 64\penalty0 (4):\penalty0 1761--1778,
+  2018.
+
+\bibitem[Kazinka et~al.(2021)Kazinka, {MacDonald III}, and Redish]{kazinka2021}
+R.~Kazinka, A.~W. {MacDonald III}, and A.~D. Redish.
+\newblock Sensitivity to sunk costs depends on attention to the delay.
+\newblock \emph{Frontiers in Psychology}, 12:\penalty0 604843, 2021.
+
+\bibitem[McGuire and Kable(2013)]{mcguire2013}
+J.~T. McGuire and J.~W. Kable.
+\newblock Rational temporal predictions can underlie apparent failures to delay
+  gratification.
+\newblock \emph{Psychological Review}, 120\penalty0 (2):\penalty0 395--410,
+  2013.
+
+\bibitem[Navarro and Fantino(2009)]{navarro2009}
+A.~D. Navarro and E.~Fantino.
+\newblock The sunk-time effect: An exploration.
+\newblock \emph{Journal of Behavioral Decision Making}, 22\penalty0
+  (3):\penalty0 252--270, 2009.
+
+\bibitem[Negrini et~al.(2022)Negrini, Riedl, and Wibral]{negrini2022}
+M.~Negrini, A.~Riedl, and M.~Wibral.
+\newblock Sunk cost in investment decisions.
+\newblock \emph{Journal of Economic Behavior \& Organization}, 200:\penalty0
+  1105--1135, 2022.
+
+\bibitem[Qin(2025)]{qin2025}
+J.~Qin.
+\newblock Mitigating service incompletion via sunk costs: A queueing approach.
+\newblock Working paper, Columbia University, 2025.
+\newblock URL \url{https://www.columbia.edu/~cc3179/sunkcost_2025.pdf}.
+
+\bibitem[Redish et~al.(2022)]{redish2022}
+A.~D. Redish et~al.
+\newblock Sunk cost sensitivity during change-of-mind decisions is informed by
+  both the spent and remaining costs.
+\newblock \emph{Communications Biology}, 5:\penalty0 1337, 2022.
+
+\bibitem[Roth et~al.(2015)Roth, Robbert, and Straus]{roth2015}
+S.~Roth, T.~Robbert, and L.~Straus.
+\newblock On the sunk-cost effect in economic decision-making: A meta-analytic
+  review.
+\newblock \emph{Business Research}, 8:\penalty0 99--138, 2015.
+
+\bibitem[Soman(2001)]{soman2001}
+D.~Soman.
+\newblock The mental accounting of sunk time costs: Why time is not like money.
+\newblock \emph{Journal of Behavioral Decision Making}, 14\penalty0
+  (3):\penalty0 169--185, 2001.
+
+\bibitem[Soman replication()]{soman_replication}
+Soman replication.
+\newblock Sunk cost effects for time versus money: Replication and extensions
+  registered report of {Soman} (2001), 2025.
+\newblock URL \url{https://pmc.ncbi.nlm.nih.gov/articles/PMC12372683/}.
+
+\bibitem[Sweis et~al.(2018)Sweis, Abram, Schmidt, Seeland, MacDonald, Thomas,
+  and Redish]{sweis2018}
+B.~M. Sweis, S.~V. Abram, B.~J. Schmidt, K.~D. Seeland, A.~W. MacDonald, M.~J.
+  Thomas, and A.~D. Redish.
+\newblock Sensitivity to ``sunk costs'' in mice, rats, and humans.
+\newblock \emph{Science}, 361\penalty0 (6398):\penalty0 178--181, 2018.
+
+\bibitem[Thakral and T{\^o}(2021)]{thakral2021}
+N.~Thakral and L.~T. T{\^o}.
+\newblock Daily labor supply and adaptive reference points.
+\newblock \emph{American Economic Review}, 111\penalty0 (8):\penalty0
+  2417--2443, 2021.
+
+\bibitem[Thorsteinson and Billings(2024)]{thorsteinson2024}
+T.~J. Thorsteinson and C.~G. Billings.
+\newblock Progress decisions involving time: Sunk cost or completion effects.
+\newblock \emph{Journal of Behavioral Decision Making}, 2024.
+\newblock \doi{10.1002/bdm.2405}.
+
+\bibitem[{\"U}lk{\"u} et~al.(2020){\"U}lk{\"u}, Hydock, and Cui]{ulku2020}
+S.~{\"U}lk{\"u}, C.~Hydock, and S.~Cui.
+\newblock Making the wait worthwhile: Experiments on the effect of queueing on
+  consumption.
+\newblock \emph{Management Science}, 66\penalty0 (3):\penalty0 1149--1171,
+  2020.
+
+\bibitem[Wang and Keil(2007)]{wang2007}
+J.~Wang and M.~Keil.
+\newblock A meta-analysis comparing the sunk cost effect for {IT} and non-{IT}
+  projects.
+\newblock \emph{Information Resources Management Journal}, 20\penalty0
+  (3):\penalty0 1--18, 2007.
+
+\bibitem[Watzek et~al.(2020)]{watzek2020}
+J.~Watzek et~al.
+\newblock Sunk-cost effects in capuchin and rhesus monkeys (reference to
+  complete).
+\newblock \emph{Scientific Reports}, 2020.
+
+\bibitem[Zhou and Soman(2003)]{zhou2003}
+R.~Zhou and D.~Soman.
+\newblock Looking back: Exploring the psychology of queuing and the effect of
+  the number of people behind.
+\newblock \emph{Journal of Consumer Research}, 29\penalty0 (4):\penalty0
+  517--530, 2003.
+
+\end{thebibliography}

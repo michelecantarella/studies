@@ -1,0 +1,108 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{natbib}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\title{Sunk time in incentivized experiments:\\ related studies and the contribution of WT\_U}
+\author{Michele Cantarella}
+\date{Working notes, 24 November 2026 (updated from the WT\_S notes, 16 November 2026)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We review how large sunk-cost effects are when choices are incentivized, and in particular when the sunk cost is time rather than money: waiting, queueing, searching and working. Hypothetical vignettes produce moderate to large effects. Incentivized experiments produce small, erratic, null or even reversed ones, and almost all of them sink money. The few studies of sunk \emph{time} are small, use short waits, do not hold the future fixed, or cannot tell sunk time from rational updating about how long the wait will last. WT\_U contributes a large-scale incentivized test of sunk time alone, with no money and no effort sunk, in which what lies ahead is identical across versions and its value is known exactly. It measures the effect on whether people switch or give up (extensive margin) and on when they do (intensive margin).
+\end{abstract}
+
+\section*{The study: WT\_U}
+
+The abstract of the preregistration (AEA RCT Registry, field 15):
+
+\begin{quote}
+How do we value the time we have lost? We study the sunk cost fallacy in effort provision with an online experiment. Participants take part in a simple game, repeated over five in-game days, in which they walk to work to earn a random reward. Because the workplace sits along a river, participants must wait at a drawbridge that comes down with a random but known probability. At a random point, they receive an offer to switch to a detour of known length, which randomizes the sunk costs they have accumulated depending on the scenario they find themselves in. We study whether participants switch or give up (the extensive margin) and how long they keep waiting before switching (the intensive margin) along three dimensions: first, how sunk time and its composition affect these decisions; second, how failures and successes in earlier days affect behavior in later ones; third, how participants respond to sunk costs when they believe later days can amortize the today's losses.
+\end{quote}
+
+\section{The classic evidence, and why incentives matter}
+
+The reference field experiment is \citet{arkes1985}. At the Ohio University Theater, the first 60 buyers of a season ticket were randomly assigned to a full price or to one of two discounts. Full-price buyers attended more plays in the first half of the season, with no difference in the second. The design is the one WT\_U follows: the sunk cost is randomized and the decision that follows is the same. The sample is small, and the effect fades.
+
+Meta-analyses \citep{roth2015,wang2007} report a moderate effect overall, mostly from hypothetical scenarios. With real stakes the picture changes. \citet{negrini2022} replicate the bias in scenarios but find the reverse in an incentivized investment task. \citet{friedman2007}, in a search game where participants dig for treasure or pay to move to another island, find an effect that is ``much smaller and more erratic'' than expected. \citet{beknazar2025} randomize the price of a ticket to a 14-minute real-effort task on Prolific ($N=1{,}806$) and find a small effect on playing time (0.09 SD in the working paper, 0.12 SD or 1.3 minutes in the published version). In a YouTube field experiment varying the unskippable part of an advertisement, the effect on engagement is insignificant. Field studies with money sunk include \citet{augenblick2016} on penny auctions and \citet{ho2018} on car-ownership fees.
+
+All of these sink money, or an effort bought with money. None randomizes time.
+
+\section{Sunk time}
+
+\citet{soman2001} argued that time is not like money: in hypothetical choices he found no sunk-cost effect for past time, which appeared once the time was valued at a wage. A registered replication \citep{soman_replication} supports the difference in one study but finds effects of both time and money in another. \citet{navarro2009} report a sunk-time effect in questionnaire and behavioural studies, dependent on personal responsibility for the time spent. \citet{thorsteinson2024}, in five studies, find that the sunk-time effect is small and partly due to completion effects (people continue because they are close to the end, not because of what they spent); their one behavioural study finds no effect.
+
+The closest behavioural evidence comes from neuroscience. In the Restaurant Row and Web-Surf tasks \citep{sweis2018}, mice, rats and humans accept or skip offers of a reward after a stated delay, and can quit while the delay counts down. All three species are more likely to keep waiting the more they have already waited, at the same time remaining, but only once the wait has begun, not when deciding whether to accept. On Mechanical Turk ($N\approx 260$ per version), \citet{kazinka2021} find the effect in the wait phase and lose it entirely when participants are given a distracting task while waiting. \citet{redish2022} show that the effect depends on both time spent and time remaining, and comes mostly from choices inconsistent with the participant's own other choices. Monkeys show it too \citep{watzek2020}.
+
+These tasks are the nearest to WT\_U, and differ in four ways. (i) The reward is a short video, not money. (ii) Waits last seconds (2--30), and the sunk time is not randomized: it is whatever has elapsed when the participant quits, so it is observed only among those who are still waiting (the selection problem of \S5.3 of the WT\_U preregistration). (iii) There is no alternative route to the same reward, only quitting. (iv) The countdown is deterministic and shown, so the time remaining is known: the design rules out rational updating, but at the cost of being far from real waits.
+
+\section{Queues and waiting}
+
+Operations research treats time already spent in a queue as sunk: customers should renege when the expected remaining wait exceeds the value of service. Field data show that abandonment depends on what is observed in the queue: arrivals behind and departures ahead \citep{batt2018}; the number of people behind, which lowers abandonment \citep{zhou2003}. \citet{ulku2020} show in the field and in the laboratory that people who waited longer buy more, which they attribute to justifying the time spent. A 2025 working paper by \citet{qin2025} reports an MTurk experiment in which a longer manipulated waiting period before the main task makes participants more likely to keep waiting for a reward (details to be checked against the full text, which could not be read).
+
+\textbf{Waiting for a bus.} The wait-or-walk choice at a bus stop is the textbook stopping problem with uncertain duration. Mathematical treatments \citep{chen2008} show that the optimal waiting time is often either zero or unbounded, and that once one has decided to wait, giving up to walk is on average worse. Transport studies estimate the value of waiting time and which passengers walk off (longer and more frequent delays; younger and male passengers more often; frequent riders more patient), from observational and stated-preference data. We found no study that randomizes the time already waited at a stop and observes, with real stakes, whether people switch to walking.
+
+\textbf{Is quitting late irrational?} \citet{mcguire2013} show that when the distribution of a wait is heavy-tailed, the expected remaining wait \emph{grows} with the time waited, so that persisting for a while and then quitting is optimal; apparent failures of patience can be rational updating about the distribution. In the field this confounds every comparison between people who have waited more and less. WT\_U neutralizes it by design: participants see the boats in view and the rule of the die, and every benchmark is computed from what they know.
+
+\section{Labour supply}
+
+The labour literature studies the same margin from the other side: when workers stop. Taxi drivers' daily hours \citep{camerer1997,farber2005,farber2015,crawford2011,thakral2021} respond to income already earned that day, which is sunk with respect to the next hour's wage; \citet{thakral2021} find that recent earnings matter most. \citet{abeler2011} show in the laboratory that effort stops at expectation-based reference points. This work concerns earnings accumulated, not time spent waiting for them, and is observational in the field.
+
+Waiting is a large part of real work: drivers waiting for fares, gig workers waiting for tasks, job seekers waiting for offers, workers in a queue for a permanent position. In each, the time already spent may keep people in a line of work that has become worse than the alternative. WT\_U's offer of a detour is the analogue of an outside option of known length; switching is mobility, giving up is exit.
+
+\section{Summary of the closest studies}
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lXXl@{}}
+\toprule
+Study & What is sunk & Setting & Effect \\
+\midrule
+\citet{arkes1985} & money & field, theatre, $N=60$ & more attendance, first half only \\
+\citet{friedman2007} & money (travel cost) & lab search game & small, erratic \\
+\citet{negrini2022} & money & lab investment & reversed \\
+\citet{beknazar2025} & money (ticket) & Prolific, $N=1{,}806$ & 0.09--0.12 SD \\
+\citet{soman2001} & time vs money & hypothetical & none for time \\
+\citet{thorsteinson2024} & time & vignettes + 1 behavioural & small; null in behaviour \\
+\citet{sweis2018} & time (seconds), not randomized & Web-Surf, 3 species & in the wait phase only \\
+\citet{kazinka2021} & time (seconds), not randomized & MTurk, $N\approx 540$ & vanishes with a distractor \\
+\citet{ulku2020} & time in a queue & field + lab & more consumption \\
+\citet{qin2025} & waiting (randomized) & MTurk & more waiting (to check) \\
+\citet{thakral2021} & earnings (not time) & NYC taxi, field & stop earlier after high earnings \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{What WT\_U does that these studies do not}
+
+\begin{enumerate}
+\item \textbf{Only time is sunk.} No money is paid and walking is not effortful. The truncated (bus) version removes all the time walked and waited, with nothing else changing. Most incentivized evidence sinks money; the time studies are hypothetical or do not randomize.
+\item \textbf{The future is identical across versions.} The four versions of a day (the offer before or after the detour's entrance, the way there walked or by bus) face the same boats, the same people in front and the same detour at the offer. Comparisons do not need a model of what lies ahead, unlike the Web-Surf tasks, where sunk time is whatever elapsed and is seen only among those still waiting.
+\item \textbf{Rational updating is ruled out.} The process behind the wait (boats, die) is visible and every benchmark is computed from what participants know, so persistence after a long wait cannot be explained by learning that the wait is longer than expected \citep{mcguire2013}. This is what field data on queues and bus stops cannot do.
+\item \textbf{An exact benchmark, including the value of waiting.} The fair value of the detour accounts for the option to switch later; it is computed at the offer and after every boat. The choice is set close to call, so small effects can tip it.
+\item \textbf{Both margins.} Whether participants switch or give up (extensive margin), and when, boat by boat (intensive margin). The intensive margin is estimated with a random intercept for each participant and checked with comparisons of all days by boat $k$, which avoids the selection that affects analyses of those still waiting.
+\item \textbf{Composition of the sunk cost.} Time walked, time waited, chances seen go by, progress seen in the queue, a choice of bridge that cost a longer walk, and road to walk back: the last separates sunk time from visible waste \citep{arkes1996,arkes_ayton1999}, and progress in the queue relates to completion effects \citep{thorsteinson2024}.
+\item \textbf{Scale and repeated decisions.} Five days per participant, many decision points per day, and groups of eight. Sample size still to be set (Decision 4); a ``large-scale'' claim depends on it.
+\end{enumerate}
+
+\section{Implications for the design and the paper}
+
+\begin{enumerate}
+\item \textbf{Plan for small effects.} Incentivized effects are a few points at most and can be null or reversed. Main tests stay two-sided.
+\item \textbf{A precise null is a result.} Given \citet{soman2001} and \citet{thorsteinson2024}, a well-powered null for sunk time, with money sunk producing an effect elsewhere, would say that time is not accounted like money.
+\item \textbf{Lead with A2 and A3(a).} Sunk time, and sunk time against the walk back. Framing, choice of bridge and previous days are secondary.
+\item \textbf{Connect to labour.} The detour is an outside option; switching and giving up are mobility and exit. This places the paper in the labour literature on when workers stop, rather than only in decision research.
+\end{enumerate}
+
+Details to check against full texts before citing: the attendance figures in \citet{arkes1985}; the pooled estimates in \citet{roth2015}; the design and effect sizes of \citet{qin2025}; the human results of \citet{navarro2009}; the author list of \citet{redish2022}.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

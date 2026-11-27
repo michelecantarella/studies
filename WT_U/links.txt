@@ -1,0 +1,37 @@
+
+https://michelecantarella.github.io/studies/WT_U/?PROLIFIC_PID={{%PROLIFIC_PID%}}&STUDY_ID={{%STUDY_ID%}}&SESSION_ID={{%SESSION_ID%}}
+
+
+
+https://michelecantarella.github.io/studies/WT_U/?PROLIFIC_PID=dummyid&demomode=1
+
+https://michelecantarella.github.io/studies/WT_U/?STUDY_ID=studentpilot
+
+https://michelecantarella.github.io/studies/WT_U/?STUDY_ID=pilot
+
+
+Per generare una nuova risposta cambiate il campo PROLIFIC_PID=[dummyid]
+
+per togliere la demomode basta rimuovere il blocco &demomode=1
+
+WT_U: in demomode lo studio parte dall'inizio, con una barra in alto a destra per saltare a
+questionario, tutorial o gioco in qualsiasi momento (e il questionario si può lasciare vuoto).
+  &demomode=1  salva sul backend      &demomode=2  non salva niente
+  per partire direttamente da un punto:  &from=survey   &from=tutorial   &from=game
+  nella barra: Pausa, "ignore time limits" (spuntato di default: nessun timeout), "Download my data (JSON)"
+  per provare i timeout in demo:  &limits=1   (parte con "ignore time limits" tolto)
+  per forzare il framing:  &frame=4   oppure   &frame=5
+  per spegnere i timeout in qualsiasi link di prova:  &checks=0
+  per vedere i numeri del disegno sotto la mappa:  &debug=1
+  per forzare un giorno:  &seed=N  &v=full|trunc  &gate=back|front  &alt=low|fair|high
+
+Reinvito dopo un'uscita anticipata (tempo scaduto, inattività, pagina lasciata): stesso link con &reinvite=1
+(senza, chi riapre il link rivede la schermata di uscita)
+
+
+STUDY_ID=pilot
+STUDY_ID=studentpilot
+
+Strumenti (stessa cartella):
+  lab.html      i giorni nelle quattro versioni, con il prospetto dell'effort atteso
+  replay.html   rivedere una giornata giocata, caricando la sua riga del foglio Days

@@ -1,0 +1,131 @@
+% The fair value of the detour (WT_U). A section to \input into the paper; needs amsmath.
+% Written 26 November 2026.
+
+\subsection{The fair value of the detour}\label{sec:fair-value}
+
+When the detour opens, the participant stands in the line at the drawbridge with $m$ people in front of them
+($m \in \{0,1,2\}$). The bridge comes down for one person each time a boat passes and its die shows a 6, which happens
+with probability $p = 1/6$, independently from boat to boat. The participant therefore crosses at the $(m+1)$-th 6.
+
+All quantities are measured in blocks, the time it takes to walk one block (0.8 seconds).
+\begin{itemize}
+  \item $A$ is the length of the detour from the participant's place in the line to the office door. It includes any
+  road that must be walked back to reach the detour's entrance.
+  \item $d$ is the walk from the drawbridge to the office door once the participant has crossed.
+  \item $g_k$ is the time between boat $k-1$ and boat $k$, with boat $0$ standing for the moment of the offer. The gaps
+  are those of the timetable, which the participant sees, and do not include any boat's random earliness or lateness.
+\end{itemize}
+
+\paragraph{Waiting up to a given boat.}
+Consider the plan ``wait for the boats up to boat $n$; if I have not crossed by then, take the detour''. Let $P_n$ be the
+probability of having crossed by boat $n$, that is, of at least $m+1$ sixes in $n$ rolls:
+\begin{equation}
+  P_n \;=\; 1 - \sum_{j=0}^{m} \binom{n}{j} p^{j} (1-p)^{n-j}.
+\end{equation}
+The expected waiting time of this plan stops as soon as the participant crosses. The gap before boat $k$ is waited for
+only if fewer than $m+1$ sixes came in the first $k-1$ rolls, an event of probability $1-P_{k-1}$ (with $P_0 = 0$):
+\begin{equation}
+  W_n \;=\; \sum_{k=1}^{n} g_k \,\bigl(1 - P_{k-1}\bigr).
+\end{equation}
+The expected cost of the plan is
+\begin{equation}\label{eq:plan-n}
+  C_n(A) \;=\; W_n \;+\; P_n\, d \;+\; (1-P_n)\, A .
+\end{equation}
+
+\paragraph{The fair value, as in the earlier studies.}
+The detour is fair for the plan $n$ when taking it at once costs as much as the plan: $A = C_n(A)$. The equation is
+linear in $A$ and solves directly:
+\begin{equation}\label{eq:fair-n}
+  A = W_n + P_n d + (1-P_n) A
+  \quad\Longleftrightarrow\quad
+  A_n \;=\; \frac{W_n}{P_n} + d .
+\end{equation}
+The fair value is the one that holds for every plan:
+\begin{equation}\label{eq:fair-min}
+  A^{\mathrm{plan}} \;=\; \min_{1 \le n \le N} A_n .
+\end{equation}
+For a shorter detour, switching at once is better than every plan. For a longer one, at least one plan is better than
+switching. $N$ is the number of boats whose times are known. It can be the boats already on the river, the boats on
+screen (the river and the timetable panel), or every boat of the timetable when the boats are taken to be endless.
+
+With nobody in front ($m=0$) we have $P_n = 1-(1-p)^n$ and $W_n = \sum_{k \le n} g_k (1-p)^{k-1}$. When the gaps grow,
+the minimum is at $n=1$, and then $A^{\mathrm{plan}} = g_1/p + d = 6\,g_1 + d$.
+
+\paragraph{The fair value with a choice at every boat.}
+The plan above fixes in advance up to which boat to wait. A participant can instead decide before every boat whether to
+wait for it or take the detour, and the decision can depend on how many people are still in front at that moment.
+Let $V_k(j)$ be the expected cost from just before boat $k$, with $j$ people in front, when the best move is made at
+every boat:
+\begin{equation}\label{eq:bellman}
+  V_k(j) \;=\; \min\Bigl\{\, A,\;\; g_k + p\,\bigl[\mathbf{1}\{j=0\}\, d + \mathbf{1}\{j>0\}\, V_{k+1}(j-1)\bigr]
+  + (1-p)\, V_{k+1}(j) \,\Bigr\}.
+\end{equation}
+The first term is taking the detour now. The second is waiting for boat $k$:
+\begin{itemize}
+  \item if it brings a 6 and nobody is in front, the participant crosses and walks $d$;
+  \item if it brings a 6 and someone is in front, the first person crosses and one fewer is in front;
+  \item if it brings no 6, nothing changes.
+\end{itemize}
+With two people in front, for instance, the recursion reads
+\begin{align}
+  V_k(0) &= \min\{A,\; g_k + p\,d + (1-p)\,V_{k+1}(0)\},\\
+  V_k(1) &= \min\{A,\; g_k + p\,V_{k+1}(0) + (1-p)\,V_{k+1}(1)\},\\
+  V_k(2) &= \min\{A,\; g_k + p\,V_{k+1}(1) + (1-p)\,V_{k+1}(2)\}.
+\end{align}
+The value with two in front uses the value with one in front, the first person having crossed. That one uses the value
+with nobody in front, the second person having crossed. That one uses $d$, the participant having crossed. Every way the
+people in front may cross, boat after boat, is therefore counted, together with the option of taking the detour at any
+later boat.
+
+The recursion is solved backwards from the last known boat, after which the detour is the only option
+($V_{N+1}(j) = A$ for every $j$). The fair value $A^{\mathrm{dyn}}$ is the $A$ at which waiting for the first boat, and
+then playing the best move at every boat, costs exactly $A$:
+\begin{equation}\label{eq:fair-dyn}
+  g_1 + p\,\bigl[\mathbf{1}\{m=0\}\, d + \mathbf{1}\{m>0\}\, V_2(m-1)\bigr] + (1-p)\, V_2(m) \;=\; A^{\mathrm{dyn}},
+\end{equation}
+where $m$ is the number of people in front at the offer and the $V$ are computed with $A = A^{\mathrm{dyn}}$. The left
+side grows more slowly than $A$, so the solution is found by bisection: if waiting costs less than the $A$ tried, $A$ is
+lowered, otherwise raised. This is the fair value the game uses to set the detour's length ($N$: every boat of the
+timetable).
+
+\paragraph{How the two compare.}
+A plan that waits up to boat $n$ is one of the strategies allowed in \eqref{eq:bellman}, so waiting is worth at least as
+much with a choice at every boat, and $A^{\mathrm{dyn}} \le A^{\mathrm{plan}}$. With nobody in front the two coincide:
+only the next boat matters. With people in front they differ, because the plan ignores how many people have crossed
+along the way. With two people in front and endless boats, the minimum in \eqref{eq:fair-min} is reached as
+$n \to \infty$, that is, never switching.
+
+Table~\ref{tab:fair} gives both values for two timetables whose first gap after the offer is 2.6 seconds:
+\begin{itemize}
+  \item a gentle fall, each gap 7\% longer than the one before, up to 9 seconds;
+  \item a steep fall, each gap 26\% longer, so that the gaps double by the fourth boat and quadruple by the seventh, up
+  to 17 seconds.
+\end{itemize}
+In both, $d = 7$ blocks.
+
+\begin{table}[ht]\centering
+\caption{The fair value of the detour, in blocks, by the people in front at the offer.}\label{tab:fair}
+\begin{tabular}{lrrrr}
+\hline
+& \multicolumn{3}{c}{$A^{\mathrm{plan}}$, boats known} & $A^{\mathrm{dyn}}$ \\
+People in front & on the river & on screen & endless & endless \\
+\hline
+\multicolumn{5}{l}{\emph{Gentle fall}} \\
+0 & 27 & 27 & 27 & 27 \\
+1 & 77 & 73 & 73 & 56 \\
+2 & 215 & 138 & 129 & 96 \\
+\multicolumn{5}{l}{\emph{Steep fall}} \\
+0 & 27 & 27 & 27 & 27 \\
+1 & 135 & 135 & 135 & 77 \\
+2 & 601 & 414 & 288 & 168 \\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph{Simplifications.}
+\begin{itemize}
+  \item The detour's length is held fixed while the participant waits. Stepping forward in the line as people cross
+  lengthens the road to walk back by one block per step, which changes the values by one or two blocks.
+  \item The values use the timetable only. Each boat's random earliness or lateness, seen as it leaves the port, does
+  not enter the length of the detour.
+\end{itemize}
