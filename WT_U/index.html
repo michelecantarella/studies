@@ -281,8 +281,7 @@ body.touch .over p{font-size:.85rem}
   <label>day <input id="dbg-seed" type="number" value="1" style="width:4.5em;font:11px var(--mono)"></label>
   <!-- (2026-11-26: the eight versions: walk × wait with people × walk back) -->
   <!-- (2026-11-26, the user: one menu for each sunk cost) the version is made of the walk and the wait -->
-  <select id="dbg-walk" style="font:11px var(--mono)"><option value="walk">walked</option><option value="bus">by bus</option></select>
-  <select id="dbg-wait" style="font:11px var(--mono)"><option value="wait">wait in line</option><option value="quiet">wait, no boats</option><option value="nowait">no wait</option></select>
+  <select id="dbg-level" style="font:11px var(--mono)"><option value="full">waiting with progress</option><option value="quiet">pure waiting</option><option value="bus">nothing (bus)</option></select>
   <select id="dbg-gate" style="font:11px var(--mono)"><option value="back">walk back</option><option value="here">no walk back</option></select>
   <select id="dbg-type" style="font:11px var(--mono)"><option value="">detour as drawn</option><option value="low">shorter</option><option value="fair">fair</option><option value="high">longer</option></select>
   <button onclick="debugPlay_()">Play</button>
@@ -4392,7 +4391,7 @@ function startDay(live){
   const seed = seedOf_(p, attempt), D = WTU.dayFor(designDay(seed, p.type), p.version), view = viewOf(D, p.version, p.gate, false, p.bridges);
   const meta = { kind: 'day', day, attempt, seed, version: p.version, gate: p.gate, type: p.type, role: attempt > 1 ? 'redo' : p.role, pay: SESSION.rewardSplit[d] };
   // (2026-11-17) demo mode: the bar shows the day being played and its version, so that "Play this day" changes only what one changes
-  if (_demoMode >= 1){ $('dbg-seed').value = seed; $('dbg-walk').value = /^full/.test(p.version) ? 'walk' : 'bus'; $('dbg-wait').value = p.version === 'full' || p.version === 'buswait' ? 'wait' : p.version === 'quiet' ? 'quiet' : 'nowait'; $('dbg-gate').value = p.gate; $('dbg-type').value = p.type; }
+  if (_demoMode >= 1){ $('dbg-seed').value = seed; $('dbg-level').value = ['full', 'quiet', 'bus'].includes(p.version) ? p.version : 'full'; $('dbg-gate').value = p.gate; $('dbg-type').value = p.type; }
   let S = null;
   if (live){ S = Sim.replay(D, view, live.inputs, live.n); if (S.held.length) Sim.input(S, 'x'); }
   newRun(D, view, meta, S); tip(null);
@@ -4495,8 +4494,8 @@ function debugPlay_(){
     SESSION.attempts[SESSION.dayIdx + 1] = att; SESSION.dayOpen = null; showScreen('game'); startDay(null); })();
 }
 // the version from the two menus of the walk and the wait: full (walked, waited), fullnw (walked, no wait), buswait, bus
-// (2026-12-01, THE LADDER) 'wait, no boats': quiet (walked; by bus it is the bus)
-function debugVersion_(){ const w = $('dbg-walk').value === 'walk', q = $('dbg-wait').value === 'wait', qq = $('dbg-wait').value === 'quiet'; return w ? (q ? 'full' : qq ? 'quiet' : 'fullnw') : (q ? 'buswait' : 'bus'); }
+// (2026-12-01, THE LADDER) one menu with the three levels: waiting with progress (full), pure waiting (quiet), nothing (bus)
+function debugVersion_(){ return $('dbg-level').value; }
 function debugPause_(){ if (!RUN) return; if (RUN.paused === 'demo') resumeRun(); else if (!RUN.paused) pauseRun('demo'); debugPauseLabel_(); }
 function debugPauseLabel_(){ $('dbg-pause').textContent = RUN && RUN.paused === 'demo' ? 'Resume' : 'Pause'; }
 function debugDownload_(){ const d = buildFullData_(); saveFile_('wt_u_' + String(_prolificID || 'demo').replace(/[^A-Za-z0-9_.-]/g, '_') + '_' + new Date().toISOString().replace(/[:.]/g, '-') + '.json', JSON.stringify(d, null, 1)); }
