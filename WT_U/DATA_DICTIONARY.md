@@ -46,7 +46,7 @@ does it for any row and checks the result against what was saved with it.
 
 | Column | Meaning |
 |---|---|
-| `finished`, `gave_up`, `gave_up_tick`, `ticks`, `time_s`, `steps` | arrived at work; gave the day up, and when; the day's length in ticks and seconds; blocks walked |
+| `finished`, `gave_up`, `gave_up_tick`, `ticks`, `time_s`, `steps` | arrived at work; gave the day up, and when (always 0 and empty: the give-up button is not shown in this study); the day's length in ticks and seconds; blocks walked |
 | `route`, `switched` | `bridge`, `bridge2` (the second drawbridge) or `detour`; 1 if by the detour |
 | `entered_by_gate2` | 1 if the detour was entered by the second bridge's entrance |
 | `entered_detour` | 1 if the gate was ever passed (with `route = bridge`: went in and came back) |
@@ -77,6 +77,7 @@ gate in this version: d with `gate` = `back`, 0 with `front`), `entrance_blocks`
 `never_switch` (blocks expected to work never switching), `bridge_sooner` (chance that never switching beats the
 detour taken at once). For a design's state boat by boat, see the lab's prospect (`WTU.prospect`).
 (2026-11-26) `switch_walk`, `switch_wait`, `switch_walkback` (the three switches of the version, 1 = on), `walk_to_queue_blocks` (the lane from home to one's place in the line at the offer), `crossed_before_offer` (people let through by the 6s before the offer, in this version: 0 with the wait off), `wait_blocks_design` (blocks waited in the line before the offer walking straight, 0 with the wait off).
+(2026-11-30) Checks against automated agents and the way of playing: `untrusted_keys` (key presses or swipes produced by a script, not by the participant: the browser's isTrusted false), `keys_n` (key presses or swipes in the day), `key_gap_mean_ms`, `key_gap_sd_ms` (the mean and the spread of the wall-clock time between them), `input_mode` (`keys` or `touch`: swipes on a phone or tablet).
 
 ## Meta — one row per respondent
 
@@ -88,7 +89,7 @@ detour taken at once). For a design's state boat by boat, see the lab's prospect
 `2500_2999`, `3000_3999`, `4000_4999`, `5000plus`, `prefer_not`; blank unless employed or self-employed), `marstat`,
 `hh_others`, `family_contributors`, `education`, `ends_meet_now`, `ends_meet_past`, `ends_meet_future`, `risk`,
 `patience` · `geo_*`, `device_type`, `browser`, `user_agent`, `pid_missing_from_link` · `resume_snapshot_json…`
-(cleared on completion).
+(cleared on completion). · (2026-11-30, checks against automated agents) `webdriver` (1: the browser reports being driven by automation), `canary_at`, `canary_text` (when something was typed in the box hidden in the page, out of sight and out of the tab order, whose plain instruction asks to type a word; and what was typed: blank if never), `untrusted_keys_total` (`untrusted_keys` over all days) · `screen_info` (window outer and inner size, screen size, pixel ratio, graphics renderer, `|` separated, taken at consent) · `clicks`, `clicks_still` (mouse clicks in the study, and those made with no mouse movement since the click before).
 
 ## Seeds — the pool of designs
 

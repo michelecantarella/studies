@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WT_U densities</title>
+<style>
+  :root{--ink:#1a1a18;--ink2:#6b6a63;--bg:#f5f2ec;--sur:#fff;--bdr:#d9d4c8;--old:#9a948a;--new:#1f6fb2;--yours:#d0571b;--alt1:#2e8b57;--alt2:#8a4fb5;--six:#e8b41e}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+  .wrap{max-width:1200px;margin:0 auto;padding:16px}
+  h1{font:600 18px ui-monospace,Menlo,monospace;margin:0 0 4px} .sub{color:var(--ink2);margin:0 0 12px}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--sur);border:1px solid var(--bdr);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+  .bar label{display:flex;flex-direction:column;font-size:12px;color:var(--ink2);gap:3px}
+  .bar input,.bar select{font:13px ui-monospace,monospace;padding:4px 6px;border:1px solid var(--bdr);border-radius:6px;background:#fff;color:var(--ink)}
+  .bar input[type=range]{width:140px;padding:0}
+  button{font:600 13px ui-monospace,monospace;background:var(--ink);color:#fff;border:0;border-radius:8px;padding:7px 12px;cursor:pointer} button.sec{background:#fff;color:var(--ink);border:1px solid var(--bdr)}
+  .card{background:var(--sur);border:1px solid var(--bdr);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+  .card h2{font:600 13px ui-monospace,monospace;margin:0 0 6px}
+  canvas{display:block;width:100%}
+  table{border-collapse:collapse;width:100%;font:12px ui-monospace,monospace} th,td{border-bottom:1px solid var(--bdr);padding:4px 6px;text-align:right} th:first-child,td:first-child{text-align:left}
+  .key{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:middle;margin-right:5px}
+  textarea{width:100%;height:64px;font:12px ui-monospace,monospace;border:1px solid var(--bdr);border-radius:6px;padding:6px}
+  .note{color:var(--ink2);font-size:12px;margin:6px 0 0}
+</style></head>
+<body><div class="wrap">
+<h1>WT_U densities</h1>
+<p class="sub">The boats before the offer, generation by generation, for one day. Set "yours", try it in the game, download it.</p>
+
+<div class="bar">
+  <label>Day seed<input id="seed" type="number" value="1625298012" style="width:120px"></label>
+  <label>Detour<select id="type"><option value="low">shorter</option><option value="fair" selected>fair</option><option value="high">longer</option></select></label>
+  <label>Yours: curve<select id="mode">
+    <option value="S" selected>S curve (now)</option><option value="firstsix">one gradual curve (before the S)</option><option value="convex">convex</option><option value="exp">exponential at the end</option><option value="gentle">even growth</option><option value="0.75">old (before 30 Nov)</option></select></label>
+  <label>Curvature K <span id="kv">2.5</span><input id="k" type="range" min="0" max="8" step="0.1" value="2.5"></label>
+  <label>Starting pace × <span id="sv">1.00</span><input id="start" type="range" min="0.7" max="1.6" step="0.01" value="1"></label>
+  <label>Growth at the offer <span id="ev">auto</span><input id="end" type="range" min="1.00" max="1.40" step="0.01" value="1.00"></label>
+  <button id="go">Generate</button>
+</div>
+
+<div class="card"><h2>The map, as in the game (yours)</h2>
+  <div style="display:flex;gap:12px;align-items:center;margin-bottom:6px;flex-wrap:wrap"><label style="font-size:12px;color:var(--ink2)">Moment <input id="mt" type="range" min="0" max="1" step="0.002" value="0" style="width:320px"></label><span id="mtl" style="font:12px ui-monospace,monospace"></span><button id="anim" class="sec">Run</button></div>
+  <canvas id="map" style="cursor:grab;touch-action:none"></canvas>
+  <p class="note"><b>Drag a boat along the river</b> (one that has not yet passed the bridge before the offer): the boats after it follow it by themselves, keeping their distances; those before it stay put. Only the distance between it and the boat before it changes. Never closer than 2 s. The charts below follow.</p></div>
+
+<div class="card"><h2>Time between boats (s), boat by boat, up to 12 after the offer</h2><canvas id="gaps" height="300"></canvas>
+  <p class="note">Each line a generation. Vertical line: the offer. Dashed line: the start of the walk (boats before it are not seen). Yellow dots: a 6.</p></div>
+
+<div class="card"><h2>The boats in time, from the start of the walk to 60 s after the offer</h2><canvas id="strip" height="170"></canvas>
+</div>
+
+<div class="card"><h2>Numbers</h2><table id="tab"></table></div>
+
+<div class="card"><h2>Yours, by hand: the gaps before the offer (s), first to last</h2>
+  <textarea id="hand" placeholder="Generate, then edit these numbers and press Apply"></textarea>
+  <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+    <button id="apply" class="sec">Apply the numbers</button><button id="clear" class="sec">Back to the curve</button>
+    <button id="play">Play this day in the game</button><button id="dl" class="sec">Download (JSON)</button></div>
+  <p class="note">"Play" opens the game in demo mode without saving, on this day, with your setting. The download holds the seed, the setting and every generation's boats.</p></div>
+</div>
+
+<script src="src/gen.js"></script><script src="src/draw.js"></script>
+<script>
+const $ = id => document.getElementById(id), Q = WTU.CFG.queueDesign, KEEP = ['sCurve', 'preRamp', 'preCurveK', 'preStartMul', 'preEndGrowth', 'preGaps'];
+const base = {}; for (const k of KEEP) base[k] = Q[k];
+let HAND = null, LAST = null, STRIP = null, DRAG = null;
+const yoursSet = () => { const m = $('mode').value; return { sCurve: m === 'S', preRamp: m === 'S' ? 'firstsix' : isNaN(+m) ? m : +m, preCurveK: +$('k').value, preStartMul: +$('start').value === 1 ? null : +$('start').value, preEndGrowth: +$('end').value <= 1.001 ? null : +$('end').value, preGaps: HAND }; };
+const GENS = () => [
+  { name: 'old (before 30 Nov)', col: getComputedStyle(document.documentElement).getPropertyValue('--old'), set: { sCurve: false, preRamp: 0.75 } },
+  { name: 'S curve (now)', col: getComputedStyle(document.documentElement).getPropertyValue('--new'), set: { sCurve: true } },
+  { name: 'one gradual curve (before the S)', col: getComputedStyle(document.documentElement).getPropertyValue('--alt1'), set: { sCurve: false, preRamp: 'firstsix' } },
+  { name: 'yours', col: getComputedStyle(document.documentElement).getPropertyValue('--yours'), set: yoursSet(), yours: true } ];
+function gen(set, seed, type){ for (const k of KEEP) Q[k] = base[k]; Q.preStartMul = null; Q.preEndGrowth = null; Q.preGaps = null; Object.assign(Q, set);
+  let D; try { D = WTU.designDay(seed, type); } catch (e) { D = null; } for (const k of KEEP) Q[k] = base[k]; if (!D) return null;
+  const bs = D.boats.filter(b => b.sch != null), iO = bs.findIndex(b => b.t > D.tU) - 1, pts = bs.map((b, i) => ({ i: i - iO, t: b.sch - D.tU, six: b.open && !b.last, gap: i ? b.sch - bs[i - 1].sch : null, seen: b.t >= D.tStart }));
+  const pre = pts.filter(p => p.i <= 0 && p.gap != null), seen = pre.filter(p => p.seen);
+  return { D, pts, wait: D.waitQueue * WTU.CFG.stepT, tStart: D.tStart - D.tU, preGaps: pre.map(p => +p.gap.toFixed(2)),
+    stats: { wait: D.waitQueue * WTU.CFG.stepT, boatsSeen: seen.length, peopleSeen: D.opens.filter(o => o >= D.tStart && o < D.tU).length, inFront: D.queueOffer,
+      firstGap: seen.length ? seen[0].gap : null, lastGap: pre.length ? pre[pre.length - 1].gap : null, firstAfter: (pts.find(p => p.i === 1) || {}).gap, cut: pts.filter(p => p.i <= 0 && !p.seen).length } }; }
+function draw(){ const seed = +$('seed').value, type = $('type').value, gs = GENS().map(g => Object.assign(g, { r: gen(g.set, seed, type) })).filter(g => g.r); LAST = { seed, type, gens: gs };
+  const yours = gs.find(g => g.yours); if (yours && !HAND) $('hand').value = yours.r.preGaps.join(', ');
+  // the gaps chart
+  { const cv = $('gaps'), W = cv.clientWidth * 2, H = 600; cv.width = W; cv.height = H; const c = cv.getContext('2d'); c.scale(2, 2); const w = W / 2, h = H / 2, L = 46, R = 12, T = 10, B = 26;
+    const all = gs.flatMap(g => g.r.pts.filter(p => p.gap != null && p.i <= 12)), iMin = Math.min(...all.map(p => p.i)), iMax = 12, gMax = Math.min(20, Math.max(...all.map(p => p.gap)) * 1.08);
+    const X = i => L + (w - L - R) * (i - iMin) / (iMax - iMin), Y = g => T + (h - T - B) * (1 - g / gMax);
+    c.strokeStyle = '#e6e1d6'; c.fillStyle = '#6b6a63'; c.font = '11px ui-monospace'; c.lineWidth = 1;
+    for (let g = 0; g <= gMax; g += gMax > 10 ? 2 : 1){ c.beginPath(); c.moveTo(L, Y(g)); c.lineTo(w - R, Y(g)); c.stroke(); c.fillText(g + ' s', 4, Y(g) + 4); }
+    for (let i = Math.ceil(iMin / 5) * 5; i <= iMax; i += 5) c.fillText(i === 0 ? 'offer' : String(i), X(i) - 8, h - 8);
+    c.strokeStyle = '#1a1a18'; c.beginPath(); c.moveTo(X(0), T); c.lineTo(X(0), h - B); c.stroke();
+    for (const g of gs){ const ps = g.r.pts.filter(p => p.gap != null && p.i <= 12); c.strokeStyle = g.col; c.lineWidth = g.yours ? 2.6 : 1.8; c.beginPath(); ps.forEach((p, k) => k ? c.lineTo(X(p.i), Y(Math.min(gMax, p.gap))) : c.moveTo(X(p.i), Y(Math.min(gMax, p.gap)))); c.stroke();
+      const fs = ps.find(p => p.seen); if (fs){ c.setLineDash([4, 4]); c.beginPath(); c.moveTo(X(fs.i), Y(Math.min(gMax, fs.gap)) - 14); c.lineTo(X(fs.i), Y(Math.min(gMax, fs.gap)) + 14); c.stroke(); c.setLineDash([]); }
+      for (const p of ps) if (p.six){ c.fillStyle = '#e8b41e'; c.beginPath(); c.arc(X(p.i), Y(Math.min(gMax, p.gap)), 3.5, 0, 7); c.fill(); } } }
+  // the strip: boats in time
+  { const cv = $('strip'), W = cv.clientWidth * 2, rows = gs.length, H = (rows * 38 + 26) * 2; cv.width = W; cv.height = H; const c = cv.getContext('2d'); c.scale(2, 2); const w = W / 2, L = 170, R = 12;
+    const t0 = DRAG && DRAG.st0 != null ? DRAG.st0 : Math.min(...gs.map(g => g.r.tStart)), t1 = 60, X = t => L + (w - L - R) * (t - t0) / (t1 - t0);
+    c.font = '11px ui-monospace'; c.fillStyle = '#6b6a63'; for (let t = Math.ceil(t0 / 10) * 10; t <= t1; t += 10) c.fillText(t === 0 ? 'offer' : t + ' s', X(t) - 10, rows * 38 + 18);
+    gs.forEach((g, r) => { const y = 18 + r * 38; c.fillStyle = g.col; c.font = '600 11px ui-monospace'; c.fillText(g.name, 6, y + 4);
+      c.strokeStyle = '#e6e1d6'; c.beginPath(); c.moveTo(X(g.r.tStart), y); c.lineTo(w - R, y); c.stroke();
+      c.strokeStyle = '#1a1a18'; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(X(g.r.tStart), y - 12); c.lineTo(X(g.r.tStart), y + 12); c.stroke(); c.setLineDash([]);
+      for (const p of g.r.pts){ if (p.t < g.r.tStart || p.t > t1) continue; c.fillStyle = p.six ? '#e8b41e' : g.col; c.beginPath(); c.arc(X(p.t), y, p.six ? 5 : 3.6, 0, 7); c.fill(); if (g.yours && DRAG && p.i === DRAG.i){ c.strokeStyle = '#1a1a18'; c.lineWidth = 2; c.beginPath(); c.arc(X(p.t), y, 7, 0, 7); c.stroke(); c.lineWidth = 1; } }
+      if (g.yours) STRIP = { t0, y, X, Xi: x => t0 + (x - L) * (t1 - t0) / (w - L - R), pre: g.r.pts.filter(p => p.i <= 0).map(p => ({ i: p.i, t: p.t })) }; });
+    c.strokeStyle = '#1a1a18'; c.beginPath(); c.moveTo(X(0), 4); c.lineTo(X(0), rows * 38 + 6); c.stroke(); }
+  // the numbers
+  const f = (x, d) => x == null ? '–' : (+x).toFixed(d == null ? 1 : d);
+  $('tab').innerHTML = '<tr><th>Generation</th><th>wait in line (s)</th><th>boats seen before the offer</th><th>people seen crossing</th><th>people in front at the offer</th><th>first gap of the walk (s)</th><th>last gap before the offer (s)</th><th>first gap after (s)</th><th>step at the offer (after / before)</th><th>boats before the walk</th></tr>' +
+    gs.map(g => { const s = g.r.stats; return `<tr><td><span class="key" style="background:${g.col}"></span>${g.name}</td><td>${f(s.wait)}</td><td>${s.boatsSeen}</td><td>${s.peopleSeen}</td><td>${s.inFront}</td><td>${f(s.firstGap, 2)}</td><td>${f(s.lastGap, 2)}</td><td>${f(s.firstAfter, 2)}</td><td>${s.lastGap ? f(s.firstAfter / s.lastGap, 2) : '–'}</td><td>${s.cut}</td></tr>`; }).join(''); }
+const lab = () => { $('kv').textContent = (+$('k').value).toFixed(1); $('sv').textContent = (+$('start').value).toFixed(2); $('ev').textContent = +$('end').value <= 1.001 ? 'auto' : (+$('end').value).toFixed(2); };
+['k', 'start', 'end'].forEach(id => $(id).addEventListener('input', () => { lab(); draw(); })); ['mode', 'type'].forEach(id => $(id).addEventListener('change', draw));
+$('go').onclick = () => { HAND = null; draw(); }; $('seed').addEventListener('change', () => { HAND = null; draw(); });
+$('apply').onclick = () => { const v = $('hand').value.split(/[\s,;]+/).map(Number).filter(x => x > 0); HAND = v.length ? v : null; draw(); };
+$('clear').onclick = () => { HAND = null; $('hand').value = ''; draw(); };
+$('play').onclick = () => { const s = yoursSet(), q = new URLSearchParams({ PROLIFIC_PID: 'dens_' + Date.now().toString(36), demomode: '2', from: 'game', seed: $('seed').value, alt: $('type').value, checks: '0', preramp: String(s.preRamp), prek: String(s.preCurveK) });
+  q.set('scurve', s.sCurve ? '1' : '0'); if (s.preStartMul) q.set('prestart', s.preStartMul); if (s.preEndGrowth) q.set('preend', s.preEndGrowth); if (HAND) q.set('pregaps', HAND.join(','));
+  window.open('index.html?' + q.toString(), '_blank'); };
+$('dl').onclick = () => { if (!LAST) return; const out = { saved: new Date().toISOString(), seed: LAST.seed, type: LAST.type, yours: yoursSet(),
+    gens: LAST.gens.map(g => ({ name: g.name, set: g.set, stats: g.r.stats, boats: g.r.pts.map(p => ({ i: p.i, t: +p.t.toFixed(2), gap: p.gap == null ? null : +p.gap.toFixed(2), six: p.six, seen: p.seen })) })) };
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' })); a.download = 'wtu_densities_' + LAST.seed + '_' + LAST.type + '.json'; a.click(); };
+let rafD = 0;
+// THE MAP: the day of yours drawn as in the game (draw.js) at the moment chosen; a boat on the river before the offer can be dragged along it
+let MAP = null; const mapC = $('map');
+function drawMap(){ if (!LAST) return; const g = LAST.gens.find(x => x.yours); if (!g) return; const D0 = g.r.D, D = WTU.dayFor(D0, 'full'), view = WTU.viewOf(D, 'full', 'back', true), G = WTU.buildGraph(D, view);
+  const wCss = mapC.clientWidth || 1100, T = Math.max(8, Math.floor(wCss * 2 / D.W)); mapC.width = D.W * T; mapC.height = D.H * T; mapC.style.height = (D.H * T / 2) + 'px';
+  const pre = D0.boats.filter(b => b.sch != null && b.t <= D0.tU + 1e-9);
+  // (while a boat is dragged the moment shown stays put with respect to the first boat, so the boats before the dragged one do not move)
+  const fr = +$('mt').value, tA = D0.tStart, tB = D0.tU + 25, tNow = DRAG && DRAG.offFirst != null ? pre[0].sch + DRAG.offFirst : tA + fr * (tB - tA);
+  $('mtl').textContent = (tNow - D0.tU >= 0 ? '+' : '') + (tNow - D0.tU).toFixed(1) + ' s from the offer' + (tNow < D0.tU ? '' : ' (offer made)');
+  const sc = WTUDraw.prepare(D, view, G, T), e = D.path[0];
+  WTUDraw.frame(mapC.getContext('2d'), sc, { t: tNow, wt: tNow, down: 0, down2: 0, unlocked: tNow >= D0.tU, buoy: null, player: null });
+  MAP = { D: D0, T, tNow, pre, iO: pre.length - 1 }; }
+const mapAt = e => { const r = mapC.getBoundingClientRect(); return { x: (e.clientX - r.left) * mapC.width / r.width / MAP.T, y: (e.clientY - r.top) * mapC.height / r.height / MAP.T }; };
+const sOf = b => MAP.D.sBridge - (b.t - MAP.tNow) * WTU.boatSpeed;
+mapC.addEventListener('pointerdown', e => { if (!MAP) return; const p = mapAt(e); let best = -1, bd = 0.9;
+  MAP.pre.forEach((b, k) => { if (k === 0) return; const s = sOf(b); if (s < MAP.D.sPort - 1 || s > MAP.D.sBridge) return; const q = WTU.riverAt(MAP.D, s); if (!q) return; const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd){ bd = d; best = k; } });
+  if (best < 0) return; const P = MAP.pre, gaps0 = []; for (let i = 1; i < P.length; i++) gaps0.push(P[i].sch - P[i - 1].sch);
+  DRAG = { k: best, offFirst: MAP.tNow - P[0].sch, u: P.map(b => b.sch - P[0].sch), gaps0, dev: P[best].t - P[best].sch };
+  mapC.setPointerCapture(e.pointerId); mapC.style.cursor = 'grabbing'; });
+// (the user: "move each boat one by one; moving one, those after it move too, the curve unchanged") only the gap before the dragged boat changes
+mapC.addEventListener('pointermove', e => { if (!DRAG) return; const p = mapAt(e), D = MAP.D; let bs = null, bd = Infinity;
+  for (let s = D.sPort - 1; s <= D.sBridge; s += 0.05){ const q = WTU.riverAt(D, s); if (!q) continue; const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd){ bd = d; bs = s; } }
+  if (bs == null) return; const uk = DRAG.offFirst + (D.sBridge - bs) / WTU.boatSpeed - DRAG.dev, gaps = DRAG.gaps0.slice(); gaps[DRAG.k - 1] += uk - DRAG.u[DRAG.k];
+  if (!(gaps[DRAG.k - 1] >= 2)) return; HAND = gaps.map(g => +g.toFixed(2)); $('hand').value = HAND.join(', ');
+  if (!rafD) rafD = requestAnimationFrame(() => { rafD = 0; draw(); }); });
+const endMap = () => { if (!DRAG) return; DRAG = null; mapC.style.cursor = 'grab'; draw(); }; mapC.addEventListener('pointerup', endMap); mapC.addEventListener('pointercancel', endMap);
+$('mt').addEventListener('input', drawMap);
+let animT = 0; $('anim').onclick = () => { if (animT){ clearInterval(animT); animT = 0; $('anim').textContent = 'Run'; return; } $('anim').textContent = 'Stop';
+  animT = setInterval(() => { const v = +$('mt').value + 0.004; $('mt').value = v > 1 ? 0 : v; drawMap(); }, 60); };
+// (the map follows every redraw)
+const draw0 = draw; draw = function(){ draw0(); drawMap(); };
+lab(); draw();
+</script>
+</body></html>

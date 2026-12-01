@@ -198,7 +198,13 @@ function tick(S){
   if (riding(S)) return;
   while (moving(S) && S.n >= (S.from ? S.mvN0 : S.wmv) + STEP){ const end = (S.from ? S.mvN0 : S.wmv) + STEP;
     if (S.from) arrive(S); else S.wmv = null; if (S.done) break; const fr = !!S.queued, k = S.queued || nextKey(S); if (k) startMove(S, k, end, fr); }
-  if (!moving(S) && !S.done){ const fr = !!S.queued, k = S.queued || nextKey(S); if (k) startMove(S, k, S.n, fr); }
+  // (2026-11-30, the user: "holding an arrow down must not work if held too long") an arrow held while the walker cannot step
+  // (a wall, the queue, the bridge up) is let go after two steps' time: to move on it must be pressed again. Walking is unchanged
+  if (!moving(S) && !S.done){ const fr = !!S.queued, k = S.queued || nextKey(S);
+    if (k){ const ok = startMove(S, k, S.n, fr);
+      if (ok || k === 'Z') S.blockN = null;
+      else { if (S.blockN == null) S.blockN = S.n; if (S.n - S.blockN >= 2 * STEP){ S.held = S.held.filter(x => x !== k); S.blockN = null; S.holdsDropped = (S.holdsDropped || 0) + 1; } } }
+    else S.blockN = null; }
   if (S.offBus && !S.held.length) S.offBus = false;
 }
 // the way to step: the last key held; just off the bus with a key still held from before the ride, on along the lane

@@ -49,7 +49,9 @@ var META_HEADER = [
   'ends_meet_now', 'ends_meet_past', 'ends_meet_future', 'risk', 'patience',
   'geo_country', 'geo_region', 'geo_city', 'geo_ip', 'geo_provider', 'geo_json',
   'device_type', 'browser', 'user_agent', 'pid_missing_from_link',
-  'resume_snapshot_json', 'resume_snapshot_json_2', 'resume_snapshot_json_3', 'resume_snapshot_json_4'
+  'resume_snapshot_json', 'resume_snapshot_json_2', 'resume_snapshot_json_3', 'resume_snapshot_json_4',
+  // (2026-11-30) checks against AI agents: a browser driven by automation; the hidden instruction for agents followed; keys not typed
+  'webdriver', 'canary_at', 'canary_text', 'untrusted_keys_total', 'screen_info', 'clicks', 'clicks_still'
 ];
 
 var DAY_HEADER = [
@@ -75,7 +77,9 @@ var DAY_HEADER = [
   'offer_when', 'opens_at_s', 'in_front_at_offer', 'blocks_to_queue_at_offer', 'back_blocks', 'entrance_blocks','detour_blocks',
   'switch_walk', 'switch_wait', 'switch_walkback', 'walk_to_queue_blocks', 'crossed_before_offer',
   'fair', 'geo', 'quad', 'never_switch', 'bridge_sooner',
-  'last_updated_iso'
+  'last_updated_iso',
+  // (2026-11-30) checks against AI agents: keys sent by a script; key presses (or swipes) and the gaps between them; the input used
+  'untrusted_keys', 'keys_n', 'key_gap_mean_ms', 'key_gap_sd_ms', 'input_mode'
 ];
 var INPUT_COLS_ = ['inputs', 'inputs_2', 'inputs_3'];
 

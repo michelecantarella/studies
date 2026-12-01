@@ -13,12 +13,11 @@ day, three switches: the walk (`full…` / `bus…`), the wait with the people c
 eight are identical (checked by simulation: the same instant at the bridge, the same detour from the same place; and
 every simulated run replayed exactly).
 
-**How a day is built, in order:**
+**How a day is built, in order** (the S curve, `Q.sCurve`, 30 November 2026; see `Research/LatexProjects/papers/WastedTime/generation_draft.tex` and `densities.html`):
 
-1. **The people and the wait are drawn first** (`Q.peopleFirst`):
+1. **The scenario is drawn first:**
    - the people in front at the offer (0–3);
-   - the people who cross before it (`crossBefore`, 1–4);
-   - the wait in the line (`waitQueue`, 0–20 blocks).
+   - the wait in the line (`waitQueue`, 0–20 blocks) times `waitScale` (1.5). The offer comes at its end, as a boat passes (time alone sets it: the dice after it are fair).
 2. **The map.** The lane is built to the whole walk. The entrance sits exactly the walk back behind one's place, anywhere on the lane, at least 2 blocks from the door. The walk-back share is 50–100%. The detour may leave sideways first (`spec.lead`), and it crosses the lane on footbridges.
    - Up to three zigzags (`zigMax`).
    - The road and the bridge move up two rows (`bridge2.Ylow`) only after 20 maps where no detour of the day's type fits.
@@ -26,14 +25,13 @@ every simulated run replayed exactly).
    - low: 5–20 blocks under the fair value;
    - fair: ±0.5;
    - high: 5–35 over.
-4. **The boats after the offer.** One curve, flat then Pareto, with a shoulder (`port.beta` 2, `knee` 0.5, tau 8). Its steepness s is drawn per day, evenly in [0, cap by people in front] (`port.steep`: s 0 is alpha 1.5, floor 0.3; s 1 is alpha 2.2, floor 0.25, the line going on above 1; caps 4 / 4 / 2 / 1 for 0 / 1 / 2 / 3 in front: the steepest that keep the fair value, with room for the longer detour, under altMax 180 without slow days). It is scaled as a whole (lam) so that the fair value fits A. The fair value is the price with one's place (`Q.posFair`: `altPos` / `stayCostPos`, backward induction over boat × distance from the bridge × people in front; one may walk back towards the entrance while the people in front cross; see `paper/fair_value.tex`). The lab's best move (`prospect`) uses the same model.
-   - The first gap after the offer is 2.6–14 s.
-   - Boats are never closer than 2.6 s after the offer (one boat of water), and never closer than 2 s before it.
-5. **The boats before the offer.** The offer comes just after the boat of the kPre-th 6 of the day's rolls (`offerOnBoat`: that boat on time). The NPre boats it takes are spread from the walk's start to the offer.
-   - The pace is solved so that the wait is the one drawn, kept within 2–6 s (`prePace`).
-   - The last gaps ramp into the curve (`preRamp` 0.75).
-   - When the 6s come too soon, the walk's boats start further into the rolls (`ROFF`). That point is found going forward, so the rolls after the offer stay fair (16.6% 6s).
+4. **The boats after the offer:** gap k = gMax − (gMax − g0)·e^(−(k−1)/κ), gMax the river's length (port to bridge, ~46 s), κ drawn per day by the people in front (`sKappaByN`: 8–30, 8–30, 30–60, 80–120 boats). g0 (2.6–14 s) is fitted so that the fair value fits A. The fair value is the price with one's place (`Q.posFair`: `altPos` / `stayCostPos`; see `Research/LatexProjects/papers/WastedTime/fair_value.tex`). The lab's best move (`prospect`) uses the same model.
+   - Boats are never closer than 2.6 s after the offer (one boat of water), and never closer than 2.5 s before it (`sMin`).
+5. **The boats before the offer:** going back from the offer, gap j = sMin + (g0 − sMin)·e^(−j·d/(g0 − sMin)), d = (gMax − g0)/κ: the same value and slope at the offer, settling on sMin early in the walk. One S over the day.
+   - The people before the offer follow from the dice, read backward: each 6 before the offer (the offer's boat included) let through a person who stood in front. No cuts, no redraws; on some days nobody crosses.
 6. **The price uses the timetable only**: the deviations never enter it.
+
+(Before the S curve: `Q.peopleFirst` with `crossBefore`, the offer at the kPre-th 6, and the `preRamp` variants; all still in the code, off.)
 
 **The Arrivals panel** (90 s) shows the boats' timetabled arrivals at the port.
 
@@ -62,7 +60,8 @@ Older notes below describe earlier builds.
 ## The train bridge (2026-11-23, build WT_U-4)
 
 - **The offer** comes at the same moment of the river in the two versions (the entrance d blocks ahead or behind one; at the entrance there is no third version any more). The alternative opens as a train's last car clears its gate.
-- **The freeze**: from the offer the world stands still for d of one's moves (D.freeze, S.fzLeft in sim.js): the river's clock, boats, dice and people wait; the water, one's moves and the train go on. The iron bridge (after the main drawbridge, on the river) is down meanwhile and the train, at a fixed speed of 2 tiles a move (CFG.train.speeds: 4 or 6 if the map needs them), crosses it exactly as the freeze ends: the track from the gate tile to the bridge's last tile is built to be speed × d tiles (ailTrack in draw.js: a drop of 1–2 rows near the river and a loop of whole tiles). The barrier of the level crossing is gone (CFG.rail null).
+- **The freeze**: from the offer the world stands still for d of one's moves (D.freeze, S.fzLeft in sim.js): the river's clock, boats, dice and people wait; the water, one's moves and the train go on. The iron bridge (after the main drawbridge, on the river) is down meanwhile and the train, at a fixed speed of 2 tiles a move (CFG.train.speeds: 4 or 6 if the map needs them), crosses it exactly as the freeze ends: the track from the gate tile to the bridge's last tile is built to be speed × d tiles (
+ailTrack in draw.js: a drop of 1–2 rows near the river and a loop of whole tiles). The barrier of the level crossing is gone (CFG.rail null).
 - **The queue** is built backward from the marked boat: 
 Draw people in front when it passes; each 6 in the d moves of river between the offer and it adds one person at the start (the two versions can never cross before the marked boat); the 6s before the offer add people too. The river's own time from the offer to the marked boat is d moves, not 2d.
 - **The prices** count the moves of the freeze as waiting (tArrival's wx), the walk back from the arrival tile of the marked boat (Wb), and the marked boat's arrival for both versions (	Mk), so that staying minus switching is identical in the two offers (300 days).

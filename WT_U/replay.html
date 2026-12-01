@@ -306,7 +306,7 @@ d0: [0.9, 1], tau: [20, 26], alpha: [1.1, 1.3], floor: [0.176, 0.2], debtK: [0.4
     // largest gap as a multiple of the first; devShare, the share of the half gap a boat may leave early or late
     // (2026-11-26, later: shape 'pareto', the old curve with its floor; timetableS: the seconds the timetable always shows)
     // (curve: the fleet of 13 November 2026, in slots of 2.4 s: density d0 at the offer, falling with pace tau and power alpha to floor)
-    gap0: [2.6, 14], gap0ByN: null, offerOnBoat: true, peopleFirst: true, posFair: true, crossBefore: [1, 4], preRamp: 0.75, prePace: [2, 6], preMinGap: 2, drop: null, altRange: [20, 200], offerAtSix: true,   // (2026-11-26: up to 8 s, so that the longer walk backs, which raise the fair detour, can be met; was 5)
+    gap0: [2.6, 14], gap0ByN: null, offerOnBoat: true, peopleFirst: true, posFair: true, crossBefore: [1, 4], sCurve: true, sMin: 2.5, sMinRange: [2.5, 3], sKappaByN: [[8, 30], [8, 30], [30, 60], [80, 120]], sMaxShare: 1, waitScale: 1.5, preRamp: 'firstsix', preBuffer: false, preRampPow: 1.5, preWaitMax: 60, preCurveK: 2.5, prePace: [2, 6], preMinGap: 2, drop: null, altRange: [20, 200], offerAtSix: true,   // (2026-11-26: up to 8 s, so that the longer walk backs, which raise the fair detour, can be met; was 5)
     port: { align: true, s: 7.5, shape: 'pareto', curve: { d0: [0.9, 1], tau: [7.2, 8.8], alpha: [1.42, 1.58], floor: [0.27, 0.33] }, steep: { lo: { alpha: 1.5, floor: 0.3 }, hi: { alpha: 2.2, floor: 0.25 }, max: [4, 4, 2, 1] }, beta: 2, knee: 0.5, sigma: [15, 35], gapCap: 40, devShare: 1 },
     signal: { dist: 4 }, floor: null, timetableN: 80, timetableS: 90,   // (timetableN: the boats shown on the timetable, 2026-11-25)
     // (2026-11-25: with no floor the curve's pace and power: a slower fall than the old one, alpha under one: boats for ever;
@@ -1178,6 +1178,12 @@ function designDayQ0(seed, type, wArg, maxTries){
   // until then the expectations count it at its timetable
   const gPreD = Q.prePace ? U(rngOf((seed ^ 0x5e1f0a77) >>> 0), Q.prePace[0], Q.prePace[1]) : null;
   const PT = Q.port, sigG = PT ? U(rngOf((seed ^ 0x4c957f2d) >>> 0), PT.sigma[0], PT.sigma[1]) : null;
+  // (Q.sCurve: SK, the boats the curve after the offer takes to rise most of the way to the river's length, drawn for the day on its own
+  // stream; TRAV, the river's length in seconds, set by the map in fleetFor)
+  // (sKappaByN: the range by the people in front at the offer: with more people the rise must be slower, else no detour the map holds is fair)
+  const SKR = Q.sKappaByN ? Q.sKappaByN[Math.min(n, Q.sKappaByN.length - 1)] : Q.sKappa, SK = SKR ? U(rngOf((seed ^ 0x2c1b3a5d) >>> 0), SKR[0], SKR[1]) : 6; let TRAV = 40;
+  // (2026-11-30, the user: "randomise the minimum a little, up to 3 seconds") SMIN, the densest gap before the offer, drawn for the day on its own stream
+  const SMIN = Q.sMinRange ? U(rngOf((seed ^ 0x5a17c3e9) >>> 0), Q.sMinRange[0], Q.sMinRange[1]) : (Q.sMin || 2.6);
   const TR = PT ? null : Q.signal;
   const build = (lam, kap) => { if (kap == null) kap = lam; const S = Object.assign({}, S0, { tau: S0.tau * kap, scale: lam, kap }), mean = dt => lam * trendMean(Object.assign({}, S0, { tau: S0.tau }), dt / kap), out = []; let t = phase * mean(0), k = 0, nB = 0;
     // (2026-11-26, the user: "back to the old Pareto, it worked perfectly") the timetable's mean gaps from the old curve (CFG.trend:
@@ -1198,7 +1204,16 @@ function designDayQ0(seed, type, wArg, maxTries){
       // offer, each gap preRamp times the one after it, down to the steady pace: the boats thin out a few boats before the offer
       // and the curve goes on after it, with no step. Built backward from the offer, the first boat at or after the walk's start
       const ramp = onBoat && Q.prePace && Q.preRamp; let s;
-      if (PRE){ for (const x of PRE) sch.push(x); s = PRE[PRE.length - 1] + Math.max(Q.minGap, g0); }
+      // (2026-11-30, the user's drawing: THE S) Q.sCurve: the time between boats over the day is one S, from sMin (2.6 s) to the river's
+      // length (TRAV, the seconds a boat takes from the port to the bridge), the two halves meeting at the offer, at the boat that passes as
+      // the wait ends (tO). After it: gap k = gMax - (gMax - g0) e^(-(k - 1) / SK), rising ever more slowly to the river's length (g0, the
+      // first gap, fitted to the price). Before it, going back: gap j = sMin + (g0 - sMin) e^(-j d / (g0 - sMin)), d = (gMax - g0) / SK the
+      // growth per boat at the offer, so the S has one slope there and settles on sMin back in the walk. The dice are rolled boat by boat;
+      // each 6 before the offer let through a person who stood in front (the line built backward from it): as many as the dice give
+      if (Q.sCurve){ const gMin = SMIN, gMax = Math.max(g0 + 1e-6, TRAV * (Q.sMaxShare || 1)), dS = (gMax - g0) / SK, tEnd = tO - OB, pts = [tEnd]; let acc = 0;
+        for (let j = 1; pts.length < NS - Q.boatsAfter - 4; j++){ acc += g0 > gMin ? gMin + (g0 - gMin) * Math.exp(-j * dS / (g0 - gMin)) : gMin; if (tEnd - acc < -1e-9) break; pts.push(tEnd - acc); }
+        for (let i = pts.length - 1; i >= 0; i--) sch.push(pts[i]); s = tEnd + g0; }
+      else if (PRE){ for (const x of PRE) sch.push(x); s = PRE[PRE.length - 1] + Math.max(Q.minGap, g0); }
       else if (ramp){ const tEnd = tO - OB, pts = [tEnd]; let acc = 0;
         for (let k = 1; pts.length < NS - Q.boatsAfter - 4; k++){ acc += Math.max(gp0, g0 * Math.pow(Q.preRamp, k)); if (tEnd - acc < -1e-9) break; pts.push(tEnd - acc); }
         for (let i = pts.length - 1; i >= 0; i--) sch.push(pts[i]); s = tEnd + Math.max(Q.minGap, g0); }
@@ -1209,7 +1224,7 @@ function designDayQ0(seed, type, wArg, maxTries){
       if (Q.prePace && sch.length) s = onBoat ? sch[sch.length - 1] + Math.max(Q.minGap, g0) : Math.max(sch[sch.length - 1] + Q.minGap, tO + Math.max(gp0, g0) / 2); }
       // (port.shape 'geom': each gap after the offer the one before times port.ratio, up to port.geomCap times the first: a
       // crossing about six boats later then leaves one where one stood with one more person in front, as many boats earlier)
-      for (let j = 0; j < Q.boatsAfter && sch.length < NS - 2; j++){ sch.push(s); s += Math.max(Q.minGap, PT.shape === 'geom' ? g0 * Math.min(PT.geomCap || 1e9, Math.pow(PT.ratio, j + 1)) : gm(s - tO)); }
+      for (let j = 0; j < Q.boatsAfter && sch.length < NS - 2; j++){ sch.push(s); s += Math.max(Q.minGap, Q.sCurve ? (() => { const gMax = Math.max(g0 + 1e-6, TRAV * (Q.sMaxShare || 1)); return gMax - (gMax - g0) * Math.exp(-(j + 1) / SK); })() : PT.shape === 'geom' ? g0 * Math.min(PT.geomCap || 1e9, Math.pow(PT.ratio, j + 1)) : gm(s - tO)); }
       for (let i = 0; i < sch.length; i++){ const gp = i ? sch[i] - sch[i - 1] : sch[1] - sch[0], gn = i < sch.length - 1 ? sch[i + 1] - sch[i] : gp, atOffer = onBoat && Math.abs(sch[i] - (tO - OB)) < 1e-6, h = atOffer ? 0 : Math.max(0, Math.min(gp, gn) / 2 - Q.minGap / 2) * PT.devShare, dev = h * (2 * us[i] - 1);
         out.push({ t: sch[i] + dev, e: 0, sch: sch[i], hold: dev, exp: sch[i] }); }
       nB = out.findIndex(x => x.t > tO); if (nB < 0) nB = out.length;
@@ -1240,7 +1255,7 @@ function designDayQ0(seed, type, wArg, maxTries){
   const G0n = Q.gap0ByN ? Q.gap0ByN[Math.min(n, Q.gap0ByN.length - 1)] : Q.gap0, lamLo = G0n ? G0n[0] * S0.d0 / (CFG.slotSteps * sT) : 0.05, lamHi = G0n ? G0n[1] * S0.d0 / (CFG.slotSteps * sT) : 25;
   // (2026-11-26, the user: "the game and the lab are slow to load") a coarse grid of 33 factors, then two finer ones around the
   // best (was 202 evaluations, now 33 + 2 Ã— 9)
-  const fleetFor = travel => { if (Q.drop) return fleetDrop(travel); let lam = 1, best = Infinity;
+  const fleetFor = travel => { if (Q.drop) return fleetDrop(travel); if (travel) TRAV = travel; let lam = 1, best = Infinity;
     const tryL = l => { l = Math.min(lamHi, Math.max(lamLo, l)); const e = Math.abs(fairOf(l, travel) - fT); if (e < best){ best = e; lam = l; } };
     // (2026-11-27: with the price with one's place, slower, a coarse grid of 21 factors, then the same finer ones)
     const NG = Q.posFair ? 20 : 64; for (let i = 0; i <= NG; i++) tryL(lamLo * Math.pow(lamHi / lamLo, i / NG));
@@ -1304,7 +1319,8 @@ function designDayQ0(seed, type, wArg, maxTries){
     D.viewH = riverView(seed, R, flip ? H - 1 - Y : Y, flip);
     // (the port: the river from its gate to the drawbridge, D.sBridge = viewH Â· speed âˆ’ 1, less the port's distance from the river's start)
     const travel = PT ? Math.max(1, (D.viewH * boatSpeed - 1 - PT.s) / boatSpeed) : 0;
-    let fromMapA = null, fromMapSpecs = null; PRE = null; ROFF = 0; if (Q.peopleFirst) wait = waitDrawn;
+    // (Q.sCurve: the wait drawn, lengthened by waitScale, so that about as many people cross before the offer as before; the offer at its end)
+    let fromMapA = null, fromMapSpecs = null; PRE = null; ROFF = 0; if (Q.peopleFirst) wait = Q.sCurve ? waitDrawn * (Q.waitScale || 1) : waitDrawn;
     if (PT) tO = (E + bW + 1 + wait) * sT;
     // (2026-11-26, the user: "the offer always between the moment one would reach the line and the last person in front leaving")
     // with nobody in front at the offer the offer comes as the last person in front leaves: halfway after the first boat that brings
@@ -1349,19 +1365,82 @@ function designDayQ0(seed, type, wArg, maxTries){
     // offer's boat each gap max(pace, g0 preRamp^j) (no step into the curve after the offer), the first boat at phase of its gap after
     // the river's start. The pace is kept within [preMinGap, prePace max]; when that cannot give the wait drawn, the wait is what it gives
     // (never before one reaches the line: then the pace is sparser)
-    if (PT && Q.peopleFirst){ const g0 = FL.S.lam * CFG.slotSteps * sT / S0.d0, rho = Q.preRamp || 0, tA = (E + bW + 1) * sT, OB = 0.05;
+    // (2026-11-30, the user: "realign them gradually") Q.preRamp 'curve': going back from the offer each gap shrinks by the curve's own
+    // growth right after the offer (its first gap over its second), so the gaps grow towards the offer as they go on growing after it
+    if (PT && Q.peopleFirst && !Q.sCurve){ const g0 = FL.S.lam * CFG.slotSteps * sT / S0.d0, tA = (E + bW + 1) * sT, OB = 0.05;
+      // (2026-11-30, later, the user: "lengthen the wait a little and use that time for a smoother passage from the submerged boats to those
+      // at the start of the offer") Q.preRamp 'smooth': the pace of the boats before the offer is the one the wait drawn gives with no ramp;
+      // then the last gaps widen gently towards the offer, up to the curve's first gap: each a share preRampRate (0.92) of the next, or the curve's own growth if gentler (up to 0.95);
+      // the time this adds lengthens the wait in the line; the people and the boats are the same
+      const SM = Q.preRamp === 'smooth';
+      const rho = Q.preRamp === 'curve' || SM ? (() => { const af = FL.boats.filter(b => b.t > tO && b.sch != null); return af.length > 2 ? Math.min(SM ? .95 : .97, Math.max(SM ? (Q.preRampRate || .92) : .5, (af[1].sch - af[0].sch) / (af[2].sch - af[1].sch))) : .75; })() : Q.preRamp || 0;
       // (when the kPre-th 6 comes so soon that its boats could not fill the walk even at the sparsest pace, the day's boats start further
       // into the dice: the first roll of the walk is the first at which the run up to its kPre-th 6 is long enough, a moment found going
       // forward, so the rolls after the offer are fair as ever; the rolls skipped belong to boats gone before the walk)
-      const pMax0 = Q.prePace ? Q.prePace[1] : 6, nMin = Math.ceil((tA - OB) / pMax0) + 1; let NP = NPre;
+      // (2026-11-30, the user: "the boats before the offer very dense, then the trend: one anticipates from the discontinuity;
+      // realign them gradually, the people before the offer all crossing, only taking longer") Q.preCurve: before the offer the boats
+      // run at the curve's own flat pace (g0, its gap at the offer, times preCurve), so the curve is one from the start of the walk;
+      // the wait in the line is then what the people drawn take to cross
+      const PC = Q.preCurve ? Math.max(Q.preMinGap || 2, g0 * Q.preCurve) : null;
+      // (2026-11-30, the user: "from the first boat to the offer, a gradual progress up to the density at which the curve after the offer
+      // starts; if that lasts too long, cut the first minutes, and the people with them") Q.preRamp 'full': the NP boats of the kPre 6s,
+      // the gaps growing evenly (geometrically) from gS at the first boat to g0, the curve's first gap, at the offer. gS is the one that
+      // makes the boats last the walk and the wait drawn, within [preMinGap, g0]; at preMinGap and still too long, the day starts later
+      // in the ramp: its first boats, and the people they let cross, passed before one set off (not seen); at g0 (an even pace, the
+      // curve's) and still too short, the wait is shorter (never so short that the offer comes before one reaches the line)
+      const FR = Q.preRamp === 'full', gMin = Q.preMinGap || 2;
+      const pMax0 = PC || (FR ? Math.max(gMin, g0) : Q.prePace ? Q.prePace[1] : 6), nMin = Math.ceil((tA - OB) / pMax0) + 1; let NP = NPre;
       for (let m0 = 0; m0 < NS - 200; m0++){ let six = 0, end = -1; for (let i = m0; i < NS; i++) if (rolls[i].reduce((s, c) => s + c, 0) >= CFG.diceMin && ++six === kPre){ end = i; break; } if (end - m0 + 1 >= nMin){ ROFF = m0; NP = end - m0 + 1; break; } }
-      const gapJ = (gp, j) => Math.max(gp, rho ? g0 * Math.pow(rho, j) : 0), tEndOf = gp => { let acc = 0; for (let j = 1; j < NP; j++) acc += gapJ(gp, j); return acc + phase * gapJ(gp, NP); };
+      // (2026-11-30, later still, the user: "not only the last boats thinning out, that is obvious: a gentle thinning, 2.6, 2.61, 2.62 and so
+      // on; a curve") Q.preRamp 'gentle': from the first boat of the walk, at the pace the wait drawn gives (gp), to the offer, each gap
+      // larger than the one before by the same share, (g0 / gp)^(1 / (NP - 1)), so that the last one before the offer is that share short
+      // of g0, the curve's first gap, and the growth goes on across the offer; the time this adds lengthens the wait; same people, same boats
+      // (2026-11-30, last: the user, "the start must be the dense boats; widen them a little, lengthening the wait a little; the rest was
+      // fine") no cut: the walk always starts at the dense pace; the curve rises towards GE, the curve's first gap g0 or less: at most
+      // preExtraMax seconds are added to the wait, and when rising all the way would add more, the curve stops short of g0 (a small step
+      // at the offer instead of a long wait)
+      // (2026-11-30, the user: "perhaps an exponential curve, accelerating a lot at the end") Q.preRamp 'exp': going back from the offer
+      // the j-th gap is gp + (g0 - gp) qx^j: the dense pace far from the offer, widening ever faster towards it; qx makes the last gap before
+      // the offer g0 over the curve's own growth right after the offer (its second gap over its first, between 1.05 and 1.25), so the growth
+      // goes on across the offer with no step; the few seconds this adds lengthen the wait; same people, same boats
+      const EX = Q.preRamp === 'exp'; let QX = 0;
+      // (2026-11-30, the user's drawing: "before, the curve was sudden; now a little more gradual, without waiting twenty years for the
+      // offer") Q.preRamp 'convex': from the first boat of the walk (x = 0) to the last before the offer (x = 1) the gap is
+      // gS + (gE - gS) (e^(K x) - 1) / (e^K - 1): rising slowly at first and faster towards the offer; gE is the curve's first gap g0 over
+      // its own growth right after the offer (no step); gS (never under preMinGap) the one that keeps the wait drawn, so the boats start a
+      // little denser; only when even from preMinGap they would last longer does the wait grow, by what it must
+      // (2026-11-30, the user: "no: keep the starting density, take a little more time for the spacing; no cut") gS is the steady pace the wait
+      // drawn gives (the dense boats as before); the time the curve adds lengthens the wait; nothing is ever cut
+      const CV = Q.preRamp === 'convex', KC = Q.preCurveK || 2.5; let GEc = g0;
+      const GN = Q.preRamp === 'gentle' || EX; let GE = g0;
+      // (2026-11-30, the user, drawing it boat by boat in densities.html, then: "generalise this generation") Q.preRamp 'firstsix': the boats
+      // at the steady dense pace the wait drawn gives (gp) up to the boat of the first person who crosses (a buffer); from it to the offer
+      // the gaps grow gradually, ((i - f) / (NP - 1 - f))^preRampPow of the way from gp to the curve's first gap over its own growth after
+      // the offer (no step), i the gap's place from the first boat, f the first 6's; the ramp has at least preRampMin boats (the first 6
+      // being the offer's own); the time it adds lengthens the wait; past preWaitMax seconds of wait the day starts later, its buffer cut
+      const FS = Q.preRamp === 'firstsix'; let FSf = 0;
+      // (2026-11-30, later: the user, "the initial buffer is no solution, forget it: one gradual curve") with preBuffer off the ramp runs
+      // from the first boat (f = 0): the dense pace there, rising gently, then faster, to the curve's start at the offer
+      if (FS && Q.preBuffer){ let f = -1; for (let k = 0; k < NP; k++) if (rolls[k + ROFF].reduce((s, c) => s + c, 0) >= CFG.diceMin){ f = k; break; } FSf = Math.max(0, Math.min(f < 0 ? 0 : f, NP - 1 - (Q.preRampMin || 6))); }
+      const gapJ0 = FS ? (gp, j) => { const i = NP - j; if (i <= FSf) return gp; const x = Math.min(1, (i - FSf) / Math.max(1, NP - 1 - FSf)); return gp + (GEc - gp) * Math.pow(x, Q.preRampPow || 1.2); } : CV ? (gS, j) => { const x = NP > 2 ? 1 - Math.min(1, (j - 1) / (NP - 2)) : 1; return gS + (GEc - gS) * (Math.exp(KC * x) - 1) / (Math.exp(KC) - 1); } : EX ? (gp, j) => gp + (g0 - gp) * Math.pow(QX, j) : GN ? (gp, j) => GE * Math.pow(gp / GE, Math.min(1, j / Math.max(1, NP - 1))) : FR ? (gS, j) => NP > 2 ? g0 * Math.pow(gS / g0, Math.min(1, (j - 1) / (NP - 2))) : g0 : (gp, j) => Math.max(gp, rho ? g0 * Math.pow(rho, j) : 0), gapJ = (p, j) => Q.preGaps && Q.preGaps.length && j <= Q.preGaps.length ? +Q.preGaps[Q.preGaps.length - j] : gapJ0(p, j), tEndOf = gp => { let acc = 0; for (let j = 1; j < NP; j++) acc += gapJ(gp, j); return acc + phase * gapJ(gp, NP); };
       const solve = (target, lo, hi) => { for (let i = 0; i < 50; i++){ const m = (lo + hi) / 2; if (tEndOf(m) < target) lo = m; else hi = m; } return (lo + hi) / 2; };
-      const pMin = Q.preMinGap || 2, pMax = Q.prePace ? Q.prePace[1] : 6, want = (E + bW + 1 + waitDrawn) * sT - OB;
-      let gp = tEndOf(pMin) >= want ? pMin : tEndOf(pMax) <= want ? pMax : solve(want, pMin, pMax);
-      if (tEndOf(gp) < tA - OB) gp = solve(tA - OB, gp, 200);
+      // (Q.preFloor: the pace never denser than that share of the curve's flat pace g0; the wait is then what it takes)
+      const pMin = PC || Math.max(Q.preMinGap || 2, Q.preFloor ? Q.preFloor * g0 : 0), pMax = PC || (Q.prePace ? Q.prePace[1] : 6), want = (E + bW + 1 + waitDrawn) * sT - OB;
+      if (CV || FS){ const af = FL.boats.filter(b => b.t > tO && b.sch != null), rG = Q.preEndGrowth || (af.length > 2 ? Math.min(1.25, Math.max(1.05, (af[2].sch - af[1].sch) / (af[1].sch - af[0].sch))) : 1.15); GEc = Math.max(gMin, g0 / rG); }
+      const lo0 = FR ? Math.min(gMin, g0) : pMin, hi0 = FR ? g0 : pMax;
+      let gp = SM || GN || CV || FS ? Math.min(hi0, Math.max(lo0, want / Math.max(1, NP - 1 + phase))) : tEndOf(lo0) >= want ? lo0 : tEndOf(hi0) <= want ? hi0 : solve(want, lo0, hi0);
+      // (2026-11-30, the densities tool: Q.preStartMul scales the starting pace, Q.preEndGrowth sets the growth at the offer, Q.preGaps gives
+      // the last gaps before the offer by hand, in seconds, first to last; none of them is set in the study)
+      if (CV && Q.preStartMul) gp = Math.max(gMin, gp * Q.preStartMul);
+      if (EX){ const af = FL.boats.filter(b => b.t > tO && b.sch != null), rG = af.length > 2 ? Math.min(1.25, Math.max(1.05, (af[2].sch - af[1].sch) / (af[1].sch - af[0].sch))) : 1.15;
+        QX = gp < g0 / rG ? Math.min(.97, Math.max(0, (g0 / rG - gp) / (g0 - gp))) : 0; }
+      if (GN && !EX && Q.preExtraMax && gp < g0){ const ext = ge => { GE = ge; let s = 0; for (let j = 1; j < NP; j++) s += gapJ(gp, j); return s - (NP - 1) * gp; };
+        if (ext(g0) > Q.preExtraMax){ let lo = gp, hi = g0; for (let i = 0; i < 40; i++){ const m = (lo + hi) / 2; if (ext(m) > Q.preExtraMax) hi = m; else lo = m; } GE = lo; } else GE = g0; }
+      if (tEndOf(gp) < tA - OB) gp = solve(tA - OB, gp, FR ? 3 * g0 : 200);
       const tEnd = tEndOf(gp), pts = [tEnd]; let acc = 0; for (let j = 1; j < NP; j++){ acc += gapJ(gp, j); pts.push(tEnd - acc); }
-      PRE = pts.reverse(); tO = tEnd + OB; wait = tO / sT - (E + bW + 1); FL = fleetFor(travel); FL.S.prePace = +gp.toFixed(2); }
+      // (2026-11-30, the user: "if it lasts too long, cut the first minutes, and their people"; 'gentle': the wait at most preWaitMax seconds,
+      // or the one drawn; past it the day starts later along the same curve, its first boats, and the people they let cross, before one sets off)
+      PRE = pts.reverse(); tO = tEnd + OB; wait = FR ? Math.min(waitDrawn, tO / sT - (E + bW + 1)) : (GN || FS) && Q.preWaitMax ? Math.min(tO / sT - (E + bW + 1), Math.max(waitDrawn, Q.preWaitMax / sT)) : tO / sT - (E + bW + 1); FL = fleetFor(travel); FL.S.prePace = +gp.toFixed(2); }
     if (six0 && (!Q.prePace || Q.preRamp) && Math.abs(FL.S.lam - lamD) > 1e-9){ if (!sixAt(FL.S.lam)){ why.six = (why.six || 0) + 1; continue; } FL = fleetFor(travel); }
     const { boats, nBefore, S, opens, crossed, nQ } = FL;
     if (L - nQ < 1){ why.queue = (why.queue || 0) + 1; continue; }
@@ -1419,7 +1498,8 @@ function designDayQ0(seed, type, wArg, maxTries){
 // not design it twice; the last 64)
 const DAY_MEMO = new Map();
 function designDay(seed, type){
-  if (CFG.design === 'queue'){ const k = seed + '|' + (type || ''); if (DAY_MEMO.has(k)) return DAY_MEMO.get(k);
+  // (the key holds the settings of the boats before the offer too: the densities tool changes them between calls)
+  if (CFG.design === 'queue'){ const Qm = CFG.queueDesign, k = seed + '|' + (type || '') + '|' + JSON.stringify([Qm.sCurve, Qm.preRamp, Qm.preCurveK, Qm.preStartMul, Qm.preEndGrowth, Qm.preGaps]); if (DAY_MEMO.has(k)) return DAY_MEMO.get(k);
     const D = designDayQ(seed, type); DAY_MEMO.set(k, D); if (DAY_MEMO.size > 64) DAY_MEMO.delete(DAY_MEMO.keys().next().value); return D; }
   const r = rngOf(seed), W = CFG.W, H = CFG.H, why = {}, P = pDie();
   const altType = type || CFG.altTypes[I(r, 0, CFG.altTypes.length - 1)], u = r();
@@ -2492,7 +2572,13 @@ function tick(S){
   if (riding(S)) return;
   while (moving(S) && S.n >= (S.from ? S.mvN0 : S.wmv) + STEP){ const end = (S.from ? S.mvN0 : S.wmv) + STEP;
     if (S.from) arrive(S); else S.wmv = null; if (S.done) break; const fr = !!S.queued, k = S.queued || nextKey(S); if (k) startMove(S, k, end, fr); }
-  if (!moving(S) && !S.done){ const fr = !!S.queued, k = S.queued || nextKey(S); if (k) startMove(S, k, S.n, fr); }
+  // (2026-11-30, the user: "holding an arrow down must not work if held too long") an arrow held while the walker cannot step
+  // (a wall, the queue, the bridge up) is let go after two steps' time: to move on it must be pressed again. Walking is unchanged
+  if (!moving(S) && !S.done){ const fr = !!S.queued, k = S.queued || nextKey(S);
+    if (k){ const ok = startMove(S, k, S.n, fr);
+      if (ok || k === 'Z') S.blockN = null;
+      else { if (S.blockN == null) S.blockN = S.n; if (S.n - S.blockN >= 2 * STEP){ S.held = S.held.filter(x => x !== k); S.blockN = null; S.holdsDropped = (S.holdsDropped || 0) + 1; } } }
+    else S.blockN = null; }
   if (S.offBus && !S.held.length) S.offBus = false;
 }
 // the way to step: the last key held; just off the bus with a key still held from before the ride, on along the lane
