@@ -2157,19 +2157,28 @@ function keyChanges(D, a, b){ let n = 0, prev = null;
 //   the walk back     gate 'back': the detour's entrance bW blocks back along the lane; 'here': at one's place in the queue,
 //                     its road as much longer (the same whole detour)
 // From the offer on the eight are the same: the boats after it, their dice, the people in front, the detour's length.
-// dayFor(D, version): the day as that version lives it (the boats before the offer gone when the wait is off)
+// (2026-12-01, the user: THE LADDER, six versions in place of the eight) three levels of what lies behind the participant at the
+// offer, each with the walk back or not ('back' / 'here'):
+//   'bus'    nothing: brought by bus to one's place as the offer comes
+//   'quiet'  time only: the walk and the wait of 'full', as long, but the port shut until the offer: no boat passes, nobody
+//            crosses; the people in front at the offer stand in the queue all along
+//   'full'   time and events: the same walk and wait, with the boats passing and the people in front crossing
+// 'fullnw' and 'buswait' stay in the code (older data, demo) but are no longer assigned.
+// dayFor(D, version): the day as that version lives it (the boats before the offer gone when the wait is off, or quiet)
 const WAIT_OFF = { fullnw: true, bus: true };
 function dayFor(D, version){
-  if (D.tStart == null || !WAIT_OFF[version]) return D;
+  if (D.tStart == null || !(WAIT_OFF[version] || version === 'quiet')) return D;
   const boats = D.boats.filter(b => b.t > D.tU).map((b, k) => Object.assign({}, b, { k })), opens = boats.filter(b => b.open && !b.last).map(b => b.t);
-  const place = D.gate.back.place;
-  return Object.assign({}, D, { boats, opens, queue: D.queueOffer, queueArr: D.queueOffer, crossedBefore: 0, sixWalk: 0, crossedWaiting: 0, boatsWalking: 0, boatsWaiting: 0,
-    waitBlocks: 0, waitQueue: 0, tStart: D.tU - place * CFG.stepT, waitOff: true });
+  const place = D.gate.back.place, quiet = version === 'quiet';
+  return Object.assign({}, D, { boats, opens, queue: D.queueOffer, queueArr: D.queueOffer, crossedBefore: 0, sixWalk: 0, crossedWaiting: 0, boatsWalking: 0, boatsWaiting: 0 },
+    quiet ? { quiet: true } : { waitBlocks: 0, waitQueue: 0, tStart: D.tU - place * CFG.stepT, waitOff: true });
 }
 // what a version shows and where it starts
 function viewOf(D, version, gate, open, bridges){
   // (2026-11-26, the queue design's eight versions: 'fullnw' is walked as 'full', from its own later start, D.tStart of dayFor)
   if (version === 'fullnw') return Object.assign(viewOf(D, 'full', gate, open, bridges), { version: 'fullnw' });
+  // (2026-12-01, THE LADDER) 'quiet' is walked and waited as 'full', from the same start, on the day without the boats before the offer
+  if (version === 'quiet') return Object.assign(viewOf(D, 'full', gate, open, bridges), { version: 'quiet' });
   if (gate === 'here' && D.gate && D.gate.here){ const v = viewOf(D, version, 'back', open, bridges), g = D.gate.here; return Object.assign(v, { gate: 'here', gateKey: 'here', gateIdx: g.idx, spec: open ? g.spec : null, back: 0 }); }
   // The history (2026-11-15; designDay, THE SIXTEEN VERSIONS): where the river's clock starts, and whether a bus takes one
   // to the queue. The detour always opens at one's place in the queue (place). 'trunc' (the builds before) = 'arrive'.
@@ -2191,7 +2200,8 @@ function viewOf(D, version, gate, open, bridges){
   // waits on the bus, at its stop, from the start of the day, and it drives one to that place as the detour opens (one
   // left on the road would walk on to the queue, and stand elsewhere at the offer).
   // (2026-11-18, the user) the bus lets one off a block before the place of the offer, to get ready for it
-  const busTo = Math.max(1, place - 1), slack = (CFG.slackPerKey || 0) * (keyChanges(D, bus ? busTo : place, D.L - D.queue) + (bus ? 1 : 0));
+  // (2026-12-01, the user: that was left over from an earlier version) the bus lets one off at one's place, the last free place in the queue
+  const busTo = Math.max(1, place), slack = (CFG.slackPerKey || 0) * (keyChanges(D, bus ? busTo : place, D.L - D.queue) + (bus ? 1 : 0));
   if (!bus) t0 = Math.max(0, t0 - slack);
   if (bus){ let to = busTo, tA = tOff - (place - busTo) * CFG.stepT - slack;
     if (waited && D.when !== 'walking'){ to = D.L - D.queue; for (let k = 0; k < 3; k++){ tA = (to - 1) * CFG.busTicks * 0.025; to = D.L - queueAt(D, tA); } }
@@ -3601,7 +3611,8 @@ function prospectHTML(D){
       The fair detour is the A for which E = A, computed once at the offer, at the end of the queue.</p></div>`;
 }
 // (2026-11-26: the eight versions: the walk × the wait with the people crossing, below × the walk back, in COLS)
-const HIST = [['full', 'walked, waited'], ['fullnw', 'walked, no wait'], ['buswait', 'by bus, waited'], ['bus', 'by bus, no wait']];
+// (2026-12-01, the user: THE LADDER, six versions) time and events, time only, nothing × the walk back
+const HIST = [['full', 'waiting with progress (walked and waited, boats passing, people crossing)'], ['quiet', 'pure waiting (walked and waited, no boats)'], ['bus', 'nothing (by bus)']];
 // (2026-11-20) the two places of the offer (the one at the entrance dropped), one bridge
 // (2026-11-24, the queue design) one place of the offer: the end of the queue
 const COLS = [['back', 'one'], ['here', 'one']], GNAME = { back: 'walk back', here: 'no walk back' };
@@ -3614,7 +3625,7 @@ function dayCard(D){
   const row = (label, f) => `<tr><td>${label}</td>${GV.map(([x]) => `<td>${f(x)}</td>`).join('')}</tr>`;
   const best = x => x.facts.wait_boats_best === 0 ? 'take the detour' : `stay for at least ${x.facts.wait_boats_best} more boat${x.facts.wait_boats_best === 1 ? '' : 's'}`;
   el.innerHTML = `<h3>Day ${D.seed} · <span class="tag ${D.type}">${TYPE[D.type]}</span> · the entrance is ${D.prox} blocks (${sec(D.prox)} s) back from the end of the queue · ${pl(D.queueOffer)} ahead at the offer · ${pl(D.crossedBefore || 0)} crossed while one walked${D.drop ? ` · after boat ${D.drop.k} the gaps between boats grow ${D.drop.f.toFixed(2)} times` : ''}</h3>
-    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:6px">
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px">
       ${HIST.map(([h, nm]) => COLS.map(([g, b]) => `<figure style="margin:0"><figcaption class="rowh" style="margin-bottom:3px"><b>${nm}</b> · ${GNAME[g]} · <span class="lived" data-h="${h}"></span></figcaption><canvas class="v" data-h="${h}" data-g="${g}" data-b="${b}" style="width:100%;height:auto;border:1px solid var(--bdr);border-radius:6px"></canvas></figure>`).join('')).join('')}</div>
     <p class="note">Each map: the moment of the offer. Brown dashes: walked. Yellow: by bus.</p>
     <table class="vt"><tr><th></th>${GV.map(([, nm]) => `<th>${nm}</th>`).join('')}</tr>
@@ -3630,7 +3641,7 @@ function dayCard(D){
     <p class="note">Expected effort of staying: seconds to work if you stay and switch when the detour becomes better, from the offer, with the people ahead then: every boat to come at its timetable plus its mean wait at the traffic light (at its true time once its red shows), each a one-in-six chance of a 6. Fair detour: equal to that effort, at the offer; both versions get the same detour.
       Target: the detour this day's type asks for (fair, or drawn below or above it); in bold when the map could not build a detour within 3 blocks of it.
       Queue at the start: ${D.queue} at the first bridge${D.b2 ? `, ${D.b2.queue} at the second (road to the first ${sec(D.b2.walkMore)} s longer${D.b2.clearlyWorse === false ? '; not clearly the worse bridge: its road is too short' : ''})` : ''}.
-      Both versions get the offer at the same moment of the river, on reaching the end of the queue: walked from home (seeing the people ahead cross) or brought there by bus (the river still during the ride). The boats: on a regular timetable, one every ${(D.fleet.S.lam * CFG.slotSteps * CFG.stepT / D.fleet.S.d0).toFixed(1)} s until the offer, then further apart along the day's Pareto curve (alpha ${D.fleet.S.alpha.toFixed(2)}); a traffic light before the drawbridge holds each one for a random time, from none to just before the next would reach it. Waiting ${sec(D.waitQueue || 0)} s in the queue before the offer.
+      The six versions get the offer at the same moment of the river, at the same place in the queue: brought there by bus (nothing sunk); walked from home and waited with the port shut (pure waiting); or walked and waited as long while the boats pass and the people ahead cross (waiting with progress); each with the walk back or not. The boats: on a regular timetable, one every ${(D.fleet.S.lam * CFG.slotSteps * CFG.stepT / D.fleet.S.d0).toFixed(1)} s until the offer, then further apart along the day's Pareto curve (alpha ${D.fleet.S.alpha.toFixed(2)}); a traffic light before the drawbridge holds each one for a random time, from none to just before the next would reach it. Waiting ${sec(D.waitQueue || 0)} s in the queue before the offer.
       The fleet's last boat (after it the bridge stays down) is boat ${D.boats.findIndex(b => b.last) + 1}; the boats after it are shown and counted like any other. Never switching, with this day's dice: ${sec(realized(D))} s.${moved.length ? ` Bus on the detour: ${moved.map(b => b.B).join(' → ')} blocks.` : ''}</p>
     <div class="pro-slot note">Working out the day boat by boat…</div>`;
   const T = 14;

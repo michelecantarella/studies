@@ -282,7 +282,7 @@ body.touch .over p{font-size:.85rem}
   <!-- (2026-11-26: the eight versions: walk × wait with people × walk back) -->
   <!-- (2026-11-26, the user: one menu for each sunk cost) the version is made of the walk and the wait -->
   <select id="dbg-walk" style="font:11px var(--mono)"><option value="walk">walked</option><option value="bus">by bus</option></select>
-  <select id="dbg-wait" style="font:11px var(--mono)"><option value="wait">wait in line</option><option value="nowait">no wait</option></select>
+  <select id="dbg-wait" style="font:11px var(--mono)"><option value="wait">wait in line</option><option value="quiet">wait, no boats</option><option value="nowait">no wait</option></select>
   <select id="dbg-gate" style="font:11px var(--mono)"><option value="back">walk back</option><option value="here">no walk back</option></select>
   <select id="dbg-type" style="font:11px var(--mono)"><option value="">detour as drawn</option><option value="low">shorter</option><option value="fair">fair</option><option value="high">longer</option></select>
   <button onclick="debugPlay_()">Play</button>
@@ -2366,19 +2366,28 @@ function keyChanges(D, a, b){ let n = 0, prev = null;
 //   the walk back     gate 'back': the detour's entrance bW blocks back along the lane; 'here': at one's place in the queue,
 //                     its road as much longer (the same whole detour)
 // From the offer on the eight are the same: the boats after it, their dice, the people in front, the detour's length.
-// dayFor(D, version): the day as that version lives it (the boats before the offer gone when the wait is off)
+// (2026-12-01, the user: THE LADDER, six versions in place of the eight) three levels of what lies behind the participant at the
+// offer, each with the walk back or not ('back' / 'here'):
+//   'bus'    nothing: brought by bus to one's place as the offer comes
+//   'quiet'  time only: the walk and the wait of 'full', as long, but the port shut until the offer: no boat passes, nobody
+//            crosses; the people in front at the offer stand in the queue all along
+//   'full'   time and events: the same walk and wait, with the boats passing and the people in front crossing
+// 'fullnw' and 'buswait' stay in the code (older data, demo) but are no longer assigned.
+// dayFor(D, version): the day as that version lives it (the boats before the offer gone when the wait is off, or quiet)
 const WAIT_OFF = { fullnw: true, bus: true };
 function dayFor(D, version){
-  if (D.tStart == null || !WAIT_OFF[version]) return D;
+  if (D.tStart == null || !(WAIT_OFF[version] || version === 'quiet')) return D;
   const boats = D.boats.filter(b => b.t > D.tU).map((b, k) => Object.assign({}, b, { k })), opens = boats.filter(b => b.open && !b.last).map(b => b.t);
-  const place = D.gate.back.place;
-  return Object.assign({}, D, { boats, opens, queue: D.queueOffer, queueArr: D.queueOffer, crossedBefore: 0, sixWalk: 0, crossedWaiting: 0, boatsWalking: 0, boatsWaiting: 0,
-    waitBlocks: 0, waitQueue: 0, tStart: D.tU - place * CFG.stepT, waitOff: true });
+  const place = D.gate.back.place, quiet = version === 'quiet';
+  return Object.assign({}, D, { boats, opens, queue: D.queueOffer, queueArr: D.queueOffer, crossedBefore: 0, sixWalk: 0, crossedWaiting: 0, boatsWalking: 0, boatsWaiting: 0 },
+    quiet ? { quiet: true } : { waitBlocks: 0, waitQueue: 0, tStart: D.tU - place * CFG.stepT, waitOff: true });
 }
 // what a version shows and where it starts
 function viewOf(D, version, gate, open, bridges){
   // (2026-11-26, the queue design's eight versions: 'fullnw' is walked as 'full', from its own later start, D.tStart of dayFor)
   if (version === 'fullnw') return Object.assign(viewOf(D, 'full', gate, open, bridges), { version: 'fullnw' });
+  // (2026-12-01, THE LADDER) 'quiet' is walked and waited as 'full', from the same start, on the day without the boats before the offer
+  if (version === 'quiet') return Object.assign(viewOf(D, 'full', gate, open, bridges), { version: 'quiet' });
   if (gate === 'here' && D.gate && D.gate.here){ const v = viewOf(D, version, 'back', open, bridges), g = D.gate.here; return Object.assign(v, { gate: 'here', gateKey: 'here', gateIdx: g.idx, spec: open ? g.spec : null, back: 0 }); }
   // The history (2026-11-15; designDay, THE SIXTEEN VERSIONS): where the river's clock starts, and whether a bus takes one
   // to the queue. The detour always opens at one's place in the queue (place). 'trunc' (the builds before) = 'arrive'.
@@ -2400,7 +2409,8 @@ function viewOf(D, version, gate, open, bridges){
   // waits on the bus, at its stop, from the start of the day, and it drives one to that place as the detour opens (one
   // left on the road would walk on to the queue, and stand elsewhere at the offer).
   // (2026-11-18, the user) the bus lets one off a block before the place of the offer, to get ready for it
-  const busTo = Math.max(1, place - 1), slack = (CFG.slackPerKey || 0) * (keyChanges(D, bus ? busTo : place, D.L - D.queue) + (bus ? 1 : 0));
+  // (2026-12-01, the user: that was left over from an earlier version) the bus lets one off at one's place, the last free place in the queue
+  const busTo = Math.max(1, place), slack = (CFG.slackPerKey || 0) * (keyChanges(D, bus ? busTo : place, D.L - D.queue) + (bus ? 1 : 0));
   if (!bus) t0 = Math.max(0, t0 - slack);
   if (bus){ let to = busTo, tA = tOff - (place - busTo) * CFG.stepT - slack;
     if (waited && D.when !== 'walking'){ to = D.L - D.queue; for (let k = 0; k < 3; k++){ tA = (to - 1) * CFG.busTicks * 0.025; to = D.L - queueAt(D, tA); } }
@@ -3722,7 +3732,8 @@ return { prepare, frame, snapshot, die, dice, rollingFaces, winFaces, COL, busDr
 'use strict';
 // WT_U: the study. The design comes from gen.js, the day as played from sim.js, the drawing from draw.js (all shared
 // with lab.html and replay.html). This page: consent, survey, tutorial, five days, saving.
-const BUILD = 'WT_U-4';   // (2026-11-20: the world moves only with one's moves; the S-curve fleet; the queue built backward from the marked boat; WT_U-3 before)   // (2026-11-17: offer on the way, endowment, one detour priced at the entrance, the fleet halved at each crossing; WT_U-2: eight versions, the detour's bus; WT_U-1 before)   // saved with every day: a day is replayed with the gen.js / sim.js of its build
+// (2026-12-01: WT_U-5, the bus lets one off at one's place; walked with the wait on, the walk comes before the wait's window, as by bus)
+const BUILD = 'WT_U-5';   // (2026-11-20: the world moves only with one's moves; the S-curve fleet; the queue built backward from the marked boat; WT_U-3 before)   // (2026-11-17: offer on the way, endowment, one detour priced at the entrance, the fleet halved at each crossing; WT_U-2: eight versions, the detour's bus; WT_U-1 before)   // saved with every day: a day is replayed with the gen.js / sim.js of its build
 const { CFG, key, designDay, tutorialDay, viewOf, dist, noBridge, doorKey, edgeKey, afterSteps, boatSpeed } = WTU;
 const Sim = WTUSim, TICK = Sim.TICK;
 const $ = id => document.getElementById(id), el = $;
@@ -3754,7 +3765,7 @@ if (!_prolificID){ try { const s = sessionStorage.getItem(TAB_SESSION_KEY); if (
 if (!_prolificID && (_isPilotStudy || _demoMode >= 1 || AUTO)){ _prolificID = (_isPilotStudy ? 'pilot_' : 'demo_') + Math.random().toString(36).slice(2, 10); _pidMissingFromLink = true; }
 
 // ── the backend and the Prolific codes (the codes of the earlier studies) ──
-const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbxAxIwfPpDiREE7-c6tO0KbaU5H9yDmAAX7BIgbCxhHi8jefQgdBGUTDTo9puB8I4fR/exec';   // WT_U: the Apps Script deployment of backend.txt, bound to a NEW spreadsheet
+const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbzyuceku_tBrH03mftwfWIuJFUKXDiu3kfl4so2A9wv65sQLzhK7lcjQDbelLb5bo7H/exec';   // WT_U: the Apps Script deployment of backend.txt, bound to a NEW spreadsheet
 const COMPLETION_CODE = 'C194BROI', NO_CONSENT_CODE = 'C1E6TYZR';
 const TIMEOUT_CODE = 'C1L1V0QO';   // timed out or inactive: a page or the tutorial longer than allowed, no step after the last boat, the page left
 const NO_DATA_CODE = 'CIH4JBD0';   // every day given up (as WT_S)
@@ -4223,6 +4234,8 @@ function logRun_(outcome){
     // (2026-11-16 evening: each version's offer has its own place and moment, D.gate[...]: walking straight)
     offer_when: D.when, opens_at_s: +(S.V.tOffer != null ? S.V.tOffer : D.tU).toFixed(2), in_front_at_offer: D.gate[S.V.gate].inFront != null ? D.gate[S.V.gate].inFront : D.ahead, blocks_to_queue_at_offer: D.gate[S.V.gate].walkLeft != null ? D.gate[S.V.gate].walkLeft : (D.walkLeft || 0), wait_blocks_design: D.waitBlocks || 0, back_blocks: S.V.back, entrance_blocks: D.prox == null ? null : D.prox,
     // (2026-11-26, the eight versions) the three switches as this version had them, and what lay behind it
+    // (2026-12-01, THE LADDER) sunk_level: 0 nothing (bus), 1 time only (quiet), 2 time and events (full); null for the older versions
+    sunk_level: { bus: 0, quiet: 1, full: 2 }[S.V.version] != null ? { bus: 0, quiet: 1, full: 2 }[S.V.version] : null,
     switch_walk: /^bus/.test(S.V.version) ? 0 : 1, switch_wait: D.waitOff ? 0 : 1, switch_walkback: S.V.gate === 'here' ? 0 : 1, walk_to_queue_blocks: D.gate.back.place, crossed_before_offer: D.crossedBefore || 0, ...(() => { const g = D.gate[S.V.gate].A != null ? D.gate[S.V.gate] : D;   // (2026-11-17: each version's detour priced at its own offer)
       return { detour_blocks: g.A, fair: +g.fair.toFixed(2), geo: +g.geo.toFixed(2), quad: +g.quad.toFixed(2), never_switch: +g.facts.never_switch.toFixed(1), bridge_sooner: +g.facts.bridge_sooner.toFixed(3) }; })() });
   SESSION.log.push(rec); return rec;
@@ -4344,7 +4357,9 @@ function basePlan_(seed0){ const r = WTU.rngOf(seed0 ^ 0x5bd1e995), I = (a, b) =
   // queue: each twice, and one more at random, shuffled
   // (2026-11-26, the user: THE EIGHT VERSIONS, three switches) the walk (walked or by bus), the wait with the people crossing (on
   // or off) and the walk back (the entrance back along the lane, or at one's place): the eight shuffled, five of them played
-  const EIGHT = [['full', 'back'], ['full', 'here'], ['fullnw', 'back'], ['fullnw', 'here'], ['buswait', 'back'], ['buswait', 'here'], ['bus', 'back'], ['bus', 'here']];
+  // (2026-12-01, the user: THE LADDER, six versions) nothing (bus), time only (quiet: walked and waited, no boat before the offer),
+  // time and events (full) × the walk back or not: the six shuffled, five of them played. (The name EIGHT is kept.)
+  const EIGHT = [['full', 'back'], ['full', 'here'], ['quiet', 'back'], ['quiet', 'here'], ['bus', 'back'], ['bus', 'here']];
   const four = CFG.design === 'queue' ? EIGHT : [['full', 'front'], ['full', 'back'], ['bus', 'front'], ['bus', 'back']], vs = CFG.design === 'queue' ? sh(EIGHT.slice()).slice(0, CFG.days) : sh(four.concat([four[I(0, 3)]]));
   return { versions: vs.map(([h, g]) => [h, g, 'one']), types: sh(['low', 'fair', 'high', CFG.altTypes[I(0, 2)], CFG.altTypes[I(0, 2)]]) }; }
 const designOK_ = (seed, type) => { try { designDay(seed, type); return true; } catch (e) { return false; } };
@@ -4377,7 +4392,7 @@ function startDay(live){
   const seed = seedOf_(p, attempt), D = WTU.dayFor(designDay(seed, p.type), p.version), view = viewOf(D, p.version, p.gate, false, p.bridges);
   const meta = { kind: 'day', day, attempt, seed, version: p.version, gate: p.gate, type: p.type, role: attempt > 1 ? 'redo' : p.role, pay: SESSION.rewardSplit[d] };
   // (2026-11-17) demo mode: the bar shows the day being played and its version, so that "Play this day" changes only what one changes
-  if (_demoMode >= 1){ $('dbg-seed').value = seed; $('dbg-walk').value = /^full/.test(p.version) ? 'walk' : 'bus'; $('dbg-wait').value = p.version === 'full' || p.version === 'buswait' ? 'wait' : 'nowait'; $('dbg-gate').value = p.gate; $('dbg-type').value = p.type; }
+  if (_demoMode >= 1){ $('dbg-seed').value = seed; $('dbg-walk').value = /^full/.test(p.version) ? 'walk' : 'bus'; $('dbg-wait').value = p.version === 'full' || p.version === 'buswait' ? 'wait' : p.version === 'quiet' ? 'quiet' : 'nowait'; $('dbg-gate').value = p.gate; $('dbg-type').value = p.type; }
   let S = null;
   if (live){ S = Sim.replay(D, view, live.inputs, live.n); if (S.held.length) Sim.input(S, 'x'); }
   newRun(D, view, meta, S); tip(null);
@@ -4480,7 +4495,8 @@ function debugPlay_(){
     SESSION.attempts[SESSION.dayIdx + 1] = att; SESSION.dayOpen = null; showScreen('game'); startDay(null); })();
 }
 // the version from the two menus of the walk and the wait: full (walked, waited), fullnw (walked, no wait), buswait, bus
-function debugVersion_(){ const w = $('dbg-walk').value === 'walk', q = $('dbg-wait').value === 'wait'; return w ? (q ? 'full' : 'fullnw') : (q ? 'buswait' : 'bus'); }
+// (2026-12-01, THE LADDER) 'wait, no boats': quiet (walked; by bus it is the bus)
+function debugVersion_(){ const w = $('dbg-walk').value === 'walk', q = $('dbg-wait').value === 'wait', qq = $('dbg-wait').value === 'quiet'; return w ? (q ? 'full' : qq ? 'quiet' : 'fullnw') : (q ? 'buswait' : 'bus'); }
 function debugPause_(){ if (!RUN) return; if (RUN.paused === 'demo') resumeRun(); else if (!RUN.paused) pauseRun('demo'); debugPauseLabel_(); }
 function debugPauseLabel_(){ $('dbg-pause').textContent = RUN && RUN.paused === 'demo' ? 'Resume' : 'Pause'; }
 function debugDownload_(){ const d = buildFullData_(); saveFile_('wt_u_' + String(_prolificID || 'demo').replace(/[^A-Za-z0-9_.-]/g, '_') + '_' + new Date().toISOString().replace(/[:.]/g, '-') + '.json', JSON.stringify(d, null, 1)); }

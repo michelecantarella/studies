@@ -4,6 +4,19 @@ A game version of the study, seen from above: every day you walk from home to wo
 or by a detour. Since 2026-11-12 the whole study: consent, survey (income in bands), an interactive tutorial, five
 days, inactivity checks, saving (backend.txt, to be deployed: `BACKEND_URL` in index.html is still empty).
 
+**The ladder (2026-12-01, build WT_U-5).** Six versions in place of the eight below: three levels of what lies behind the
+participant at the offer, each with the walk back or not (`gate` `back` / `here`).
+- `bus`: nothing. Brought by bus to one's place as the offer comes. The bus now lets one off at one's place, the last free
+  place in the queue (it used to stop a block before, a leftover of an earlier build).
+- `quiet`: time only. The walk and the wait of `full`, from the same start and as long, but the port shut until the offer
+  (`WTU.dayFor`): no boat passes, nobody crosses; the people in front at the offer stand in the queue all along.
+- `full`: time and events. The same walk and wait, with the boats passing and the people in front crossing.
+The three sources of sunk cost each have their own comparison: time (`quiet` against `bus`), events (`full` against
+`quiet`, at equal time) and waste (`back` against `here`). `fullnw` and `buswait` stay in the code (older data, the demo
+menu) but are no longer assigned. A day row records `sunk_level` (0, 1, 2). Groups are of six; the Seeds sheet must be
+cleared before launch (its columns changed). Checked: the versions stay in sync (20/20), the detour is the same (60/60),
+replays are exact (500/500), `quiet` starts and reaches the offer with `full`, with no boat and nobody crossing before it.
+
 **The design at launch (2026-11-26).** The detour opens when one reaches the line at the drawbridge. The boats leave a
 stone port at the river's mouth on a timetable (shown on the right, a fixed minute ahead), falling from the offer along
 the curve of 13 November 2026; each boat leaves a little early or late, on its own draw, never touching its neighbours, so

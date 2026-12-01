@@ -2153,19 +2153,28 @@ function keyChanges(D, a, b){ let n = 0, prev = null;
 //   the walk back     gate 'back': the detour's entrance bW blocks back along the lane; 'here': at one's place in the queue,
 //                     its road as much longer (the same whole detour)
 // From the offer on the eight are the same: the boats after it, their dice, the people in front, the detour's length.
-// dayFor(D, version): the day as that version lives it (the boats before the offer gone when the wait is off)
+// (2026-12-01, the user: THE LADDER, six versions in place of the eight) three levels of what lies behind the participant at the
+// offer, each with the walk back or not ('back' / 'here'):
+//   'bus'    nothing: brought by bus to one's place as the offer comes
+//   'quiet'  time only: the walk and the wait of 'full', as long, but the port shut until the offer: no boat passes, nobody
+//            crosses; the people in front at the offer stand in the queue all along
+//   'full'   time and events: the same walk and wait, with the boats passing and the people in front crossing
+// 'fullnw' and 'buswait' stay in the code (older data, demo) but are no longer assigned.
+// dayFor(D, version): the day as that version lives it (the boats before the offer gone when the wait is off, or quiet)
 const WAIT_OFF = { fullnw: true, bus: true };
 function dayFor(D, version){
-  if (D.tStart == null || !WAIT_OFF[version]) return D;
+  if (D.tStart == null || !(WAIT_OFF[version] || version === 'quiet')) return D;
   const boats = D.boats.filter(b => b.t > D.tU).map((b, k) => Object.assign({}, b, { k })), opens = boats.filter(b => b.open && !b.last).map(b => b.t);
-  const place = D.gate.back.place;
-  return Object.assign({}, D, { boats, opens, queue: D.queueOffer, queueArr: D.queueOffer, crossedBefore: 0, sixWalk: 0, crossedWaiting: 0, boatsWalking: 0, boatsWaiting: 0,
-    waitBlocks: 0, waitQueue: 0, tStart: D.tU - place * CFG.stepT, waitOff: true });
+  const place = D.gate.back.place, quiet = version === 'quiet';
+  return Object.assign({}, D, { boats, opens, queue: D.queueOffer, queueArr: D.queueOffer, crossedBefore: 0, sixWalk: 0, crossedWaiting: 0, boatsWalking: 0, boatsWaiting: 0 },
+    quiet ? { quiet: true } : { waitBlocks: 0, waitQueue: 0, tStart: D.tU - place * CFG.stepT, waitOff: true });
 }
 // what a version shows and where it starts
 function viewOf(D, version, gate, open, bridges){
   // (2026-11-26, the queue design's eight versions: 'fullnw' is walked as 'full', from its own later start, D.tStart of dayFor)
   if (version === 'fullnw') return Object.assign(viewOf(D, 'full', gate, open, bridges), { version: 'fullnw' });
+  // (2026-12-01, THE LADDER) 'quiet' is walked and waited as 'full', from the same start, on the day without the boats before the offer
+  if (version === 'quiet') return Object.assign(viewOf(D, 'full', gate, open, bridges), { version: 'quiet' });
   if (gate === 'here' && D.gate && D.gate.here){ const v = viewOf(D, version, 'back', open, bridges), g = D.gate.here; return Object.assign(v, { gate: 'here', gateKey: 'here', gateIdx: g.idx, spec: open ? g.spec : null, back: 0 }); }
   // The history (2026-11-15; designDay, THE SIXTEEN VERSIONS): where the river's clock starts, and whether a bus takes one
   // to the queue. The detour always opens at one's place in the queue (place). 'trunc' (the builds before) = 'arrive'.
@@ -2187,7 +2196,8 @@ function viewOf(D, version, gate, open, bridges){
   // waits on the bus, at its stop, from the start of the day, and it drives one to that place as the detour opens (one
   // left on the road would walk on to the queue, and stand elsewhere at the offer).
   // (2026-11-18, the user) the bus lets one off a block before the place of the offer, to get ready for it
-  const busTo = Math.max(1, place - 1), slack = (CFG.slackPerKey || 0) * (keyChanges(D, bus ? busTo : place, D.L - D.queue) + (bus ? 1 : 0));
+  // (2026-12-01, the user: that was left over from an earlier version) the bus lets one off at one's place, the last free place in the queue
+  const busTo = Math.max(1, place), slack = (CFG.slackPerKey || 0) * (keyChanges(D, bus ? busTo : place, D.L - D.queue) + (bus ? 1 : 0));
   if (!bus) t0 = Math.max(0, t0 - slack);
   if (bus){ let to = busTo, tA = tOff - (place - busTo) * CFG.stepT - slack;
     if (waited && D.when !== 'walking'){ to = D.L - D.queue; for (let k = 0; k < 3; k++){ tA = (to - 1) * CFG.busTicks * 0.025; to = D.L - queueAt(D, tA); } }

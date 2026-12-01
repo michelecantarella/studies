@@ -75,7 +75,7 @@ var DAY_HEADER = [
   'checksum',
   // ── the design when the detour opens (follows from the seed; for convenience) ──
   'offer_when', 'opens_at_s', 'in_front_at_offer', 'blocks_to_queue_at_offer', 'back_blocks', 'entrance_blocks','detour_blocks',
-  'switch_walk', 'switch_wait', 'switch_walkback', 'walk_to_queue_blocks', 'crossed_before_offer',
+  'switch_walk', 'switch_wait', 'switch_walkback', 'sunk_level', 'walk_to_queue_blocks', 'crossed_before_offer',
   'fair', 'geo', 'quad', 'never_switch', 'bridge_sooner',
   'last_updated_iso',
   // (2026-11-30) checks against AI agents: keys sent by a script; key presses (or swipes) and the gaps between them; the input used
@@ -94,7 +94,9 @@ var VERSIONS_ = [];
 // (2026-11-26, the queue design: eight versions, three switches) the walk and the wait with the people crossing: full (walked,
 // waited), fullnw (walked, no wait: the port shut until the offer), buswait (by bus, waited), bus (by bus, no wait) x the walk
 // back: back (the entrance back along the lane) or here (at one's place in the queue, the same whole detour); one bridge
-['full', 'fullnw', 'buswait', 'bus'].forEach(function(h) { ['back', 'here'].forEach(function(g) { ['one'].forEach(function(b) { VERSIONS_.push(h + '_' + g + '_' + b); }); }); });
+// (2026-12-01, THE LADDER: six versions) bus (nothing), quiet (walked and waited, no boat before the offer), full (walked and
+// waited, the boats passing and the people crossing) x the walk back; one bridge. The Seeds sheet must be cleared (new columns)
+['full', 'quiet', 'bus'].forEach(function(h) { ['back', 'here'].forEach(function(g) { ['one'].forEach(function(b) { VERSIONS_.push(h + '_' + g + '_' + b); }); }); });
 var SEED_HEADER = ['seed_id', 'alt_type', 'study_id', 'created_at', 'created_by'];
 VERSIONS_.forEach(function(v) { SEED_HEADER.push(v + '_status', v + '_pid', v + '_at'); });
 var SEED_CLAIM_HOURS = 3;
