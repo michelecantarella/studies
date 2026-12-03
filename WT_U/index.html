@@ -49,6 +49,7 @@ details summary{list-style:none}
 .panel-cap{font-family:var(--mono);font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);margin-bottom:.35rem;line-height:1.25}
 .panel-val{font-family:var(--mono);font-weight:600;line-height:1;font-size:1.9rem}
 .panel-sub{font-family:var(--mono);font-size:.58rem;color:var(--ink2);margin-top:.35rem;line-height:1.3}
+.panel-boats{font-family:var(--mono);font-size:.62rem;font-weight:600;color:var(--ink2);margin-top:.4rem;line-height:1.2;white-space:nowrap}
 .grn{color:var(--grn)}
 .panel canvas{display:block;margin:0 auto}
 #stage{position:relative;border:2.5px solid var(--ink);border-radius:14px;box-shadow:0 4px 0 rgba(26,26,24,.16);overflow:hidden;background:#8ecb6c;flex:none}
@@ -81,6 +82,7 @@ body.touch .panel{padding:2px 8px;border-width:2px;border-radius:9px;box-shadow:
 body.touch .panel-cap{margin:0;font-size:.5rem;letter-spacing:.08em}
 body.touch .panel-val{font-size:.95rem}
 body.touch .panel-sub{display:none}
+body.touch .panel-boats{margin:0;font-size:.5rem}
 body.touch #die-goal{width:48px!important;height:24px!important}
 body.touch #p-goal{font-size:.9rem!important}
 body.touch #stage{border-width:2px;border-radius:9px;box-shadow:none}
@@ -202,7 +204,8 @@ body.touch .over p{font-size:.85rem}
   <div class="col">
     <div class="panel" id="pn-day"><div class="panel-cap">Day</div><div class="panel-val" id="p-day">–</div></div>
     <div class="panel" id="pn-pay"><div class="panel-cap">Pay</div><div class="panel-val grn" id="p-pay">–</div></div>
-    <div class="panel" id="pn-time"><div class="panel-cap">Time</div><div class="panel-val" id="p-time">0:00</div></div>
+    <!-- (2026-12-02, the user: "boats passed" under the timer, so that every version shows all the information) -->
+    <div class="panel" id="pn-time"><div class="panel-cap">Timer</div><div class="panel-val" id="p-time">0:00</div><div class="panel-boats" id="p-boats">0 boats passed</div></div>
     <!-- (2026-11-25, the user: the winning die on the left, the timetable on the right) -->
     <div class="panel" id="pn-goal"><div class="panel-cap">Bridge comes down on</div><canvas id="die-goal" width="224" height="112" style="width:112px;height:56px"></canvas><div class="panel-val" id="p-goal" style="font-size:1.35rem;white-space:nowrap" hidden></div><div class="panel-sub" id="p-goal-sub">for 3 seconds</div></div>
     <!-- 2026-11-12: the give-up button is off for now (the user); remove `hidden` to bring it back -->
@@ -281,7 +284,8 @@ body.touch .over p{font-size:.85rem}
   <label>day <input id="dbg-seed" type="number" value="1" style="width:4.5em;font:11px var(--mono)"></label>
   <!-- (2026-11-26: the eight versions: walk × wait with people × walk back) -->
   <!-- (2026-11-26, the user: one menu for each sunk cost) the version is made of the walk and the wait -->
-  <select id="dbg-level" style="font:11px var(--mono)"><option value="full">waiting with progress</option><option value="quiet">pure waiting</option><option value="bus">nothing (bus)</option></select>
+  <select id="dbg-wait" style="font:11px var(--mono)"><option value="wait">walked + waited</option><option value="bus">by bus</option></select>
+  <select id="dbg-prog" style="font:11px var(--mono)"><option value="prog">progress</option><option value="none">no progress</option></select>
   <select id="dbg-gate" style="font:11px var(--mono)"><option value="back">walk back</option><option value="here">no walk back</option></select>
   <select id="dbg-type" style="font:11px var(--mono)"><option value="">detour as drawn</option><option value="low">shorter</option><option value="fair">fair</option><option value="high">longer</option></select>
   <button onclick="debugPlay_()">Play</button>
@@ -2372,6 +2376,9 @@ function keyChanges(D, a, b){ let n = 0, prev = null;
 //            crosses; the people in front at the offer stand in the queue all along
 //   'full'   time and events: the same walk and wait, with the boats passing and the people in front crossing
 // 'fullnw' and 'buswait' stay in the code (older data, demo) but are no longer assigned.
+// (2026-12-02, the user: 2 x 2 x 2) a fourth history, 'busprog': by bus, with the time running fast during the ride, so that the
+// progress (the people crossing, with the boats and rolls that made it) is seen without waiting. The wait (full, quiet against
+// bus, busprog) and the progress (full, busprog against quiet, bus) are crossed, and crossed with the walk back: eight versions.
 // dayFor(D, version): the day as that version lives it (the boats before the offer gone when the wait is off, or quiet)
 const WAIT_OFF = { fullnw: true, bus: true };
 function dayFor(D, version){
@@ -2379,7 +2386,7 @@ function dayFor(D, version){
   const boats = D.boats.filter(b => b.t > D.tU).map((b, k) => Object.assign({}, b, { k })), opens = boats.filter(b => b.open && !b.last).map(b => b.t);
   const place = D.gate.back.place, quiet = version === 'quiet';
   return Object.assign({}, D, { boats, opens, queue: D.queueOffer, queueArr: D.queueOffer, crossedBefore: 0, sixWalk: 0, crossedWaiting: 0, boatsWalking: 0, boatsWaiting: 0 },
-    quiet ? { quiet: true } : { waitBlocks: 0, waitQueue: 0, tStart: D.tU - place * CFG.stepT, waitOff: true });
+    quiet ? { quiet: true } : { waitBlocks: 0, waitQueue: 0, tStart: D.tU - place * CFG.stepT, tStart0: D.tStart, waitOff: true });
 }
 // what a version shows and where it starts
 function viewOf(D, version, gate, open, bridges){
@@ -2387,10 +2394,18 @@ function viewOf(D, version, gate, open, bridges){
   if (version === 'fullnw') return Object.assign(viewOf(D, 'full', gate, open, bridges), { version: 'fullnw' });
   // (2026-12-01, THE LADDER) 'quiet' is walked and waited as 'full', from the same start, on the day without the boats before the offer
   if (version === 'quiet') return Object.assign(viewOf(D, 'full', gate, open, bridges), { version: 'quiet' });
+  // (2026-12-02, THE FAST BUS) 'busprog': by bus to one's place, but the river's clock starts with the walker's (D.tStart) and
+  // runs fast during the ride up to the offer: the people in front at the start cross on the way, as in 'full'
+  // (2026-12-02, the user: the mirror versions) 'bus' rides the same way, from the same start, on the day without the boats before
+  // the offer (its D.tStart0), as 'quiet' mirrors 'full': the river runs fast and nothing happens. 'busplain': the bus as it was
+  // (the river still during the ride), for the days without a start (the tutorial) and as the base of the two
+  if (version === 'busprog' || version === 'bus'){ const v = viewOf(D, 'busplain', gate, open, bridges), t0 = D.tStart0 != null ? D.tStart0 : D.tStart;
+    if (D.tStart == null || t0 == null) return Object.assign(v, { version });
+    return Object.assign(v, { version, tOffset: t0, hideBefore: version === 'busprog' ? t0 - 0.05 : -1, bus: Object.assign({}, v.bus, { frozen: false, wait: 0, fast: { tEnd: v.bus.arriveT } }) }); }
   if (gate === 'here' && D.gate && D.gate.here){ const v = viewOf(D, version, 'back', open, bridges), g = D.gate.here; return Object.assign(v, { gate: 'here', gateKey: 'here', gateIdx: g.idx, spec: open ? g.spec : null, back: 0 }); }
   // The history (2026-11-15; designDay, THE SIXTEEN VERSIONS): where the river's clock starts, and whether a bus takes one
   // to the queue. The detour always opens at one's place in the queue (place). 'trunc' (the builds before) = 'arrive'.
-  const v = version === 'trunc' ? 'arrive' : version, bus = v === 'bus' || v === 'buswait', waited = v === 'buswait';
+  const v = version === 'trunc' ? 'arrive' : version, bus = v === 'bus' || v === 'buswait' || v === 'busplain', waited = v === 'buswait';
   const gk = gate === 'front' || gate === 'mid' ? gate : 'back', g = D.gate[gk] || D.gate.back, place = g.place != null ? g.place : D.dIdx, twoB = !!D.b2 && bridges !== 'one';   // (open: the lab's picture at the offer)
   // (2026-11-16, PROXIMITY) gate 'front': one stands 2d blocks short of the place of the offer, walking: on foot the day
   // starts later, walking straight from home to be there at tU
@@ -2425,7 +2440,9 @@ function viewOf(D, version, gate, open, bridges){
   return { version: v, gate: gk, gateKey: gk, gateIdx: g.idx, spec: open ? g.spec : null, back: g.back, openAtStart: false, place, byPlace: g.tU != null && !D.tutorial && D.tStart == null, tOffer: tOff,   // (the queue design: the offer at its moment of the river, tU, wherever one stands)
     bus: bv || (D.tutorial && D.bus ? D.bus : null),   // the bus: boarded on lane tile 'at', it waits 'wait' ticks, then drives to tile 'to'
     cutFrom: 0, startIdx: 0, b2: !!D.b2 && bridges !== 'one', bridges: D.b2 && bridges !== 'one' ? 'two' : 'one',   // 'one': the second bridge and its road are not there
-    tOffset: t0, slack, hideBefore: v === 'full' || (v === 'buswait' && D.tStart != null) ? -1 : t0 - 0.05 };
+    // (2026-12-02, the user: a day began with a person already crossing) walked with the progress, nothing before the walker's start
+    // is shown: the boats and the people who crossed before it are gone, as they are for the others
+    tOffset: t0, slack, hideBefore: v === 'full' ? (D.tStart != null && !D.waitOff && !D.quiet ? D.tStart - 0.05 : -1) : v === 'buswait' && D.tStart != null ? -1 : t0 - 0.05 };
 }
 // the bridge is down (for whoever is first in line): 3 s after each 6, and for good after the last boat
 const bridgeDownAt = (D, t) => t >= D.lastT || (D.rail ? D.rail.allSix : D.opens).some(o => o <= t && t < o + CFG.windowT);   // (the railway: down at every 6, used or lost)
@@ -2468,6 +2485,15 @@ function people(D, t, hideBefore){
       out.push({ x, y, k, moving: false, standing: true }); }
     else { const f = (t - c) / step, i = Math.floor(f); if (i >= route.length - 1) continue;   // crossing, then on to work
       const a = route[i], b = route[i + 1], g = f - i; out.push({ x: a[0] + (b[0] - a[0]) * g, y: a[1] + (b[1] - a[1]) * g, k, moving: true, phase: g, standing: false }); } }
+  return out;
+}
+// (2026-12-02, the user: THE OFFICE BUBBLE) the people who have reached work by river time t, in the order they arrived: each
+// walks from the bridge to the door along the route of people(), and leaves the map at the door (hidden: those who crossed
+// before hideBefore). The railway and the station are not covered (no longer used).
+function arrivedAt(D, t, hideBefore){
+  if (D.station || D.rail) return [];
+  const steps = 3 + (D.workDoor.x - (D.R + 2) + 1) + 1 - 1, out = [];
+  for (let k = 0; k < D.queue; k++){ const c = crossT(D, k); if (c <= hideBefore) continue; if (t >= c + steps * CFG.stepT) out.push(k); }
   return out;
 }
 // (2026-11-19, THE RAILWAY) the people: standing at the barrier in their order until the train has passed, then all
@@ -2587,7 +2613,7 @@ function placeHouse(D, G, at){
   return null;
 }
 
-return { dayFor, boardAt, b2Gate, homeBox, CFG, pDie, realized, stayPlan, rngOf, key, designDay, tutorialDay, prospect, viewOf, queueAt2, myWindowAt2, bridgeDownAt2, people2, buildGraph, detourPath, dist, noBridge, doorKey, edgeKey, afterSteps, tailSteps,
+return { arrivedAt, dayFor, boardAt, b2Gate, homeBox, CFG, pDie, realized, stayPlan, rngOf, key, designDay, tutorialDay, prospect, viewOf, queueAt2, myWindowAt2, bridgeDownAt2, people2, buildGraph, detourPath, dist, noBridge, doorKey, edgeKey, afterSteps, tailSteps,
   stayCost, altFixed, stayCostPos, altPos, perfectPos, stayFacts, neutralPrice, beliefAt, riverView, gOf, BUS_GAIN, bridgeDownAt, queueAt, laneAt, headAt, myWindowAt, people, riverAt, boatSpeed, placeHouse };
 })();
 if (typeof module !== 'undefined') module.exports = WTU;
@@ -2614,6 +2640,7 @@ if (typeof module !== 'undefined') module.exports = WTU;
 const WTUSim = (() => {
 const { CFG, key, buildGraph, dist, noBridge, doorKey, edgeKey, bridgeDownAt, queueAt, myWindowAt, queueAt2, myWindowAt2, bridgeDownAt2, detourPath } = WTU;
 const TICK = 0.025, STEP = Math.round(CFG.stepT / TICK), BUS = CFG.busTicks || 4;
+const TUT_FAST = 12;   // (2026-12-02) the tutorial's bus: the water runs this many times faster during the ride, about as in the fast bus
 const DIRS = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };
 
 // view: WTU.viewOf(D, version, gate, false), plus hold: true for the tutorial
@@ -2761,6 +2788,17 @@ function tick(S){
   // (2026-11-24, the user: "let time run by itself again") CFG.worldByMoves false: the river's clock runs on every tick from
   // the first key (not during the bus's ride, busHold); true: only during one's moves (2026-11-20)
   S.n++; if (!S.hold && !S.busHold && (CFG.worldByMoves ? busy : S.keyed) && !frozen) S.rn++;
+  // (2026-12-02, the user: THE FAST BUS, 'busprog') during the ride the river's clock runs fast, from the day's start to the
+  // moment of the offer, so that one arrives at one's place as the offer comes having seen the boats, the rolls and the people
+  // crossing on the way; the ride itself lasts as long as the ordinary bus's
+  // (2026-12-02, the user: "let time run, with the waves") the water runs as fast as the river's clock during the fast ride:
+  // S.wx, the water's extra ticks beyond the real ones, S.wr the extra of the last tick (for the drawing between ticks); in
+  // the tutorial, where the river is held until the drawbridge, the water alone runs fast during the bus's ride
+  S.wr = 0;
+  if (S.bus && S.bus.state === 1 && S.V.bus.fast){ const b = S.V.bus, dur = (b.to - b.at) * BUS + (b.wait || 0), f = dur > 0 ? Math.min(1, (S.n - S.bus.boardN) / dur) : 1, rn0 = S.rn;
+    S.rn = (b.fast.tEnd - S.V.tOffset) / TICK * f; S.wr = Math.max(0, S.rn - rn0 - 1); }
+  else if (S.hold && S.bus && S.bus.state === 1) S.wr = TUT_FAST - 1;
+  S.wx = (S.wx || 0) + S.wr;
   if (busy) S.mn = (S.mn || 0) + 1;   // (the ticks of one's moves: the water flows with them, also while the river's clock is held, in the tutorial)
   if (frozen){ S.fzLeft--; S.fzDone++; }
   if (!busy){ S.idleN++; if (S.unlocked) S.idleAfterOfferN++; }
@@ -3468,7 +3506,7 @@ function prepare(D, view, G, T){
   const over = []; for (const n of G.N.values()) if (n.l === 1 && t0.has(n.x + ',' + n.y) && !D.water.has(n.x + ',' + n.y)) over.push([n.x, n.y]);
   let stoneY = null; for (const n of G.N.values()) if (n.l === 1 && n.x === D.R) stoneY = n.y;
   const gate2 = WTU.b2Gate(D, Object.assign({}, view, { spec: (D.gate[view.gateKey || view.gate] || {}).spec }));
-  return { cv, T, D, G, view, over, stoneY, homeB, tall, gate2, trk, waves: Array.from({ length: Math.round(D.riverLen / 1.7) }, (_, i) => ({ s: i * 1.7 + hash(D, i, 3, 21), o: (hash(D, i, 5, 22) - .5) * 1.1 })) };
+  return { cv, T, D, G, view, over, stoneY, homeB, tall, gate2, trk, bubble: bubbleSpot(D, G), waves: Array.from({ length: Math.round(D.riverLen / 1.7) }, (_, i) => ({ s: i * 1.7 + hash(D, i, 3, 21), o: (hash(D, i, 5, 22) - .5) * 1.1 })) };
 }
 function overpass(c, x, y, T){
   const x0 = (x + .14) * T, w = T * .72, y0 = (y - .42) * T, h = T * 1.84;
@@ -3685,7 +3723,7 @@ function frame(c, sc, st){
     // (2026-11-17, the user: the walker hidden by the bus at its stop) until one has boarded, one is drawn in front of the bus
     const waitingBus = [st.bus, st.dbus].filter(b => b && !b.riding), plBase = pl ? Math.max(pl.y + .75, ...waitingBus.map(b => b.y + .9 + .01)) : 0;
     if (pl) movers.push({ me: true, x0: pl.x + .2, x1: pl.x + .8, y0: pl.y - .1, y1: pl.y + .8, base: plBase, draw: () => { if (behindHouse) c.globalAlpha = .4; person(c, (pl.x + .5) * T, (pl.y + .45) * T, T, pl); c.globalAlpha = 1; } });
-    for (const b of [st.bus, st.dbus]) if (b) movers.push({ x0: b.x - .6, x1: b.x + 1.6, y0: b.y - 1, y1: b.y + .95, base: b.y + .9, draw: () => bus(c, b, T, wt) });
+    for (const b of [st.bus, st.dbus]) if (b) movers.push({ x0: b.x - .6, x1: b.x + 1.6, y0: b.y - 1, y1: b.y + .95, base: b.y + .9, draw: () => bus(c, b, T, st.bt != null ? st.bt : wt) });   // (st.bt: the real time, so that the bus does not shake while the water runs fast)
     for (const q of trainItems) movers.push(q);
     const plants = sc.tall.map(p => ({ p, x0: p.x - wR(p), x1: p.x + wR(p), y0: top(p), y1: p.y + .15, base: p.y }))
       .filter(o => !houses.some(h => o.base < h.base && o.x1 > h.x0 && o.x0 < h.x1 && o.y1 > h.y0 && o.y0 < h.y1));   // (a plant behind a house stays in the ground picture)
@@ -3710,6 +3748,8 @@ function frame(c, sc, st){
     for (const b of D.b2.boats){ if (t >= b.t - 0.7 && t < b.t) r2 = b; else if (t >= b.t && t < b.t + 1.7) s2 = b; }
     if (r2) dice(c, (D.R + 1) * T, (D.b2.Y2 - 1.25) * T, T * 1.1, rollingFaces(), 'roll');
     else if (s2) dice(c, (D.R + 1) * T, (D.b2.Y2 - 1.25) * T, T * 1.1, s2.roll, s2.open ? 'win' : 'lose'); }
+  // (2026-12-02) the people who have reached work, in the office bubble (over everything on the map)
+  if (!st.noBubble) officeBubble(c, D, sc.bubble, WTU.arrivedAt(D, t, view.hideBefore), T);
   // marks (lab)
   if (st.marks){ const mk = (p, col, txt) => { c.fillStyle = col; ell(c, (p[0] + .5) * T, (p[1] + .5) * T, T * .46, T * .46); c.fill(); c.fillStyle = '#fff'; c.font = `700 ${Math.round(T * .6)}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, (p[0] + .5) * T, (p[1] + .55) * T); c.textBaseline = 'alphabetic'; };
     if (st.marks.start) mk(D.path[view.startIdx], '#d35400', 'S'); }
@@ -3720,10 +3760,73 @@ function snapshot(c, D, view, T, t, extra){
   frame(c, sc, Object.assign({ t, down: WTU.bridgeDownAt(D, t) ? 1 : 0, unlocked: !!view.spec, player: null, buoy: null }, extra || {}));
   return sc;
 }
+// (2026-12-02, the user: THE OFFICE BUBBLE) the people who have reached work, shown in a speech bubble pointing at the office,
+// in the colours of a yard (sand, a dashed brown border, the tail dashed too). It appears with the first person and grows with
+// them, up to six a row. Its side (below, above, right or left of the office) and its shift are chosen once for the day, for
+// a bubble of two full rows, so that it never covers the road (at any size) and covers as little water as possible; it
+// then grows from there.
+// Sizes in tiles: a person reaches from 0.485 above its centre (the head) to 0.39 below (the shadow), 0.24 to each side, so
+// the margins are measured from these edges and are the same on all four sides.
+const BUB = { cell: .62, row: 1.0, up: .485, down: .39, half: .24, pad: .3, tail: .5, tw: .28, r: .32, per: 6 };
+function bubbleSize(n){ const cols = Math.min(n, BUB.per), rows = Math.ceil(n / BUB.per);
+  return { cols, rows, w: (cols - 1) * BUB.cell + 2 * BUB.half + 2 * BUB.pad, h: (rows - 1) * BUB.row + BUB.up + BUB.down + 2 * BUB.pad }; }
+// the box of the bubble (tiles) for n people at a spot: { x0, y0, x1, y1, tip: [x, y], side }
+// (2026-12-02, the user: with one person the tail ran over the rounded corners) the corners' radius and the tail's half
+// width shrink with a small bubble, so that the tail always leaves from the straight part of its side, and the shift
+// chosen for the day is cut down to what the side allows
+function bubbleBox(spot, n){ const { w, h } = bubbleSize(n), [ax, ay] = spot.anchor, s = spot.side, horiz = s === 'below' || s === 'above', span = horiz ? w : h;
+  const r = Math.min(BUB.r, w / 4, h / 4), tw = Math.max(.08, Math.min(BUB.tw, (span - 2 * r) / 2 - .06)), lim = Math.max(0, span / 2 - r - tw - .04), sh = Math.max(-lim, Math.min(lim, spot.shift)); let x0, y0;
+  if (s === 'below'){ x0 = ax + sh - w / 2; y0 = ay + BUB.tail; }
+  else if (s === 'above'){ x0 = ax + sh - w / 2; y0 = ay - BUB.tail - h; }
+  else if (s === 'right'){ x0 = ax + BUB.tail; y0 = ay + sh - h / 2; }
+  else { x0 = ax - BUB.tail - w; y0 = ay + sh - h / 2; }
+  return { x0, y0, x1: x0 + w, y1: y0 + h, tip: [ax, ay], side: s, r, tw }; }
+function bubbleSpot(D, G){
+  if (!D.work || !D.water) return null;
+  const b = D.work, roads = new Set(); if (G) for (const n of G.N.values()) roads.add(n.x + ',' + n.y);
+  const anchors = { below: [b.x + 1.5, b.y + 2.05], above: [b.x + 1.5, b.y - .15], right: [b.x + 3.05, b.y + 1], left: [b.x - .05, b.y + 1] };
+  const pref = { below: 0, above: .02, right: .04, left: .06 }, ref = bubbleSize(BUB.per * 2);
+  let best = null;
+  for (const side of ['below', 'above', 'right', 'left']) for (const shift of [0, -.5, .5, -1, 1, -1.5, 1.5, -2, 2]){
+    const sp = { side, anchor: anchors[side], shift }, bx = bubbleBox(sp, BUB.per * 2), span = side === 'below' || side === 'above' ? ref.w : ref.h;
+    // the tail must leave the box through its side, away from the corners
+    if (Math.abs(shift) > span / 2 - BUB.r - BUB.tw - .1) continue;
+    let wet = 0, out = 0, n = 0, roadMax = 0;
+    for (let y = bx.y0 + .125; y < bx.y1; y += .25) for (let x = bx.x0 + .125; x < bx.x1; x += .25){ n++; const k = Math.floor(x) + ',' + Math.floor(y);
+      if (x < 0 || y < 0 || x > D.W || y > D.H) out++; else if (D.water.has(k)) wet++; }
+    // (2026-12-02, the user: "the bubble must not cover the road") the road is checked for every size the bubble takes as it
+    // grows (it grows from the tail, so a small bubble sits where the big one does not), and weighs far more than water:
+    // among the spots that leave the road free, the one with the least water
+    for (const m of [1, 2, 3, 4, 5, 6, 9, 12]){ const bm = bubbleBox(sp, m); let rd = 0, nm = 0;
+      for (let y = bm.y0 + .125; y < bm.y1; y += .25) for (let x = bm.x0 + .125; x < bm.x1; x += .25){ nm++; if (roads.has(Math.floor(x) + ',' + Math.floor(y))) rd++; }
+      roadMax = Math.max(roadMax, rd / nm); }
+    const score = (wet + 3 * out) / n + 20 * roadMax + pref[side] + .01 * Math.abs(shift);
+    if (!best || score < best.score) best = Object.assign(sp, { score }); }
+  return best; }
+function officeBubble(c, D, spot, ks, T){
+  if (!spot || !ks.length) return;
+  const n = ks.length, bx = bubbleBox(spot, n), X0 = bx.x0 * T, Y0 = bx.y0 * T, X1 = bx.x1 * T, Y1 = bx.y1 * T, r = bx.r * T, tw = bx.tw * T;
+  const [tx, ty] = [bx.tip[0] * T, bx.tip[1] * T], s = bx.side;
+  // one path: the rounded box with the tail on its side, so that the dashed border runs round the tail too
+  const path = () => { c.beginPath(); c.moveTo(X0 + r, Y0);
+    if (s === 'below'){ c.lineTo(tx - tw, Y0); c.lineTo(tx, ty); c.lineTo(tx + tw, Y0); }
+    c.lineTo(X1 - r, Y0); c.arcTo(X1, Y0, X1, Y0 + r, r);
+    if (s === 'left'){ c.lineTo(X1, ty - tw); c.lineTo(tx, ty); c.lineTo(X1, ty + tw); }
+    c.lineTo(X1, Y1 - r); c.arcTo(X1, Y1, X1 - r, Y1, r);
+    if (s === 'above'){ c.lineTo(tx + tw, Y1); c.lineTo(tx, ty); c.lineTo(tx - tw, Y1); }
+    c.lineTo(X0 + r, Y1); c.arcTo(X0, Y1, X0, Y1 - r, r);
+    if (s === 'right'){ c.lineTo(X0, ty + tw); c.lineTo(tx, ty); c.lineTo(X0, ty - tw); }
+    c.lineTo(X0, Y0 + r); c.arcTo(X0, Y0, X0 + r, Y0, r); c.closePath(); };
+  c.save(); c.shadowColor = 'rgba(0,0,0,.25)'; c.shadowBlur = T * .22; c.shadowOffsetY = T * .07; c.fillStyle = '#efe3c6'; path(); c.fill(); c.restore();
+  c.save(); c.strokeStyle = '#8a6a3a'; c.lineWidth = Math.max(1.5, T * .08); c.lineJoin = 'round'; c.setLineDash([T * .2, T * .09]); path(); c.stroke(); c.restore();
+  const cx = (X0 + X1) / 2;
+  for (let i = 0; i < n; i++){ const rr = Math.floor(i / BUB.per), k = i % BUB.per, inRow = Math.min(BUB.per, n - rr * BUB.per), k0 = ks[i];
+    const x = cx + (k - (inRow - 1) / 2) * BUB.cell * T, y = Y0 + (BUB.pad + BUB.up + rr * BUB.row) * T;
+    person(c, x, y, T, { col: CROWD[k0 % CROWD.length], skin: SKIN[(k0 * 3 + (D.seed || 0)) % SKIN.length] }); } }
 // (2026-11-26, the user: "the lab's white ghosts are hard to see, do better") one of the people in the queue, the k-th, in its
 // own clothes and skin as in the game, faded (alpha): for the lab, the people who crossed before the offer
 function ghostPerson(c, x, y, T, k, seed, alpha){ c.save(); c.globalAlpha = alpha == null ? .5 : alpha; person(c, x, y, T, { col: CROWD[k % CROWD.length], skin: SKIN[(k * 3 + (seed || 0)) % SKIN.length] }); c.restore(); }
-return { prepare, frame, snapshot, die, dice, rollingFaces, winFaces, COL, busDraw: bus, stopAt, ghostPerson };
+return { prepare, frame, snapshot, die, dice, rollingFaces, winFaces, COL, busDraw: bus, stopAt, ghostPerson, officeBubble, bubbleSpot, bubbleBox };
 })();
 
 </script>
@@ -3764,7 +3867,7 @@ if (!_prolificID){ try { const s = sessionStorage.getItem(TAB_SESSION_KEY); if (
 if (!_prolificID && (_isPilotStudy || _demoMode >= 1 || AUTO)){ _prolificID = (_isPilotStudy ? 'pilot_' : 'demo_') + Math.random().toString(36).slice(2, 10); _pidMissingFromLink = true; }
 
 // ── the backend and the Prolific codes (the codes of the earlier studies) ──
-const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbzyuceku_tBrH03mftwfWIuJFUKXDiu3kfl4so2A9wv65sQLzhK7lcjQDbelLb5bo7H/exec';   // WT_U: the Apps Script deployment of backend.txt, bound to a NEW spreadsheet
+const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbzacWBAi6OsM7hv8K4gtQaSLspq1FaF9kG3oet0uKvg703jV_gde7iohg6GKkE9gss/exec';   // WT_U: the Apps Script deployment of backend.txt, bound to a NEW spreadsheet
 const COMPLETION_CODE = 'C194BROI', NO_CONSENT_CODE = 'C1E6TYZR';
 const TIMEOUT_CODE = 'C1L1V0QO';   // timed out or inactive: a page or the tutorial longer than allowed, no step after the last boat, the page left
 const NO_DATA_CODE = 'CIH4JBD0';   // every day given up (as WT_S)
@@ -4154,7 +4257,7 @@ function render(){
   const movingNow = CFG.worldByMoves ? !!(S.from || S.wmv != null || Sim.riding(S)) : S.keyed && !Sim.riding(S), tRiver = Sim.riverT(S) + (S.hold || S.busHold || S.fzLeft > 0 || !movingNow ? 0 : alpha * TICK),
     tTrain = tRiver + ((S.fzDone || 0) + (S.fzLeft > 0 && movingNow ? alpha : 0)) * TICK;  // (2026-11-20, the user) everything in the world moves with one's moves; the rings of the detour's opening are a
   // signal, not the world: they run on the real clock (pulse)
-  WTUDraw.frame(cx, RUN.SC, { markAligned: _demoMode >= 1 && $('dbg-mark') && $('dbg-mark').checked, t: tRiver, tt: tTrain, tdown: RUN.td || 0, bus: Sim.busAt(S, alpha), dbus: Sim.detourBusAt(S, alpha), wt: CFG.worldByMoves ? ((S.mn || 0) + (S.from || S.wmv != null || Sim.riding(S) ? alpha : 0)) * TICK : (S.n + alpha) * TICK, down: RUN.down, down2: RUN.down2, unlocked: S.unlocked, buoy, noBoats: S.hold,
+  WTUDraw.frame(cx, RUN.SC, { markAligned: _demoMode >= 1 && $('dbg-mark') && $('dbg-mark').checked, t: tRiver, tt: tTrain, tdown: RUN.td || 0, bus: Sim.busAt(S, alpha), dbus: Sim.detourBusAt(S, alpha), wt: (CFG.worldByMoves ? ((S.mn || 0) + (S.from || S.wmv != null || Sim.riding(S) ? alpha : 0)) * TICK : (S.n + alpha) * TICK) + ((S.wx || 0) + (RUN.paused ? 0 : alpha * (S.wr || 0))) * TICK, bt: (S.n + alpha) * TICK, down: RUN.down, down2: RUN.down2, unlocked: S.unlocked, buoy, noBoats: S.hold,
     pulse: RUN.unlockN == null ? null : (S.n - RUN.unlockN) * TICK, flag: fl == null ? null : D.path[fl], highlight: !!(TUT && TUT.highlight), player: Sim.playerAt(S, alpha) });
 }
 let shownVals = {};
@@ -4168,6 +4271,10 @@ function hud(){
   // (2026-11-24, the user: "the counter from when one starts moving again, not from the start of the day") on screen only; the
   // data keep the time from the map's appearing
   const secs = S.firstKeyN == null ? 0 : (S.n - S.firstKeyN) * TICK; setTxt('p-time', Math.floor(secs / 60) + ':' + String(Math.floor(secs % 60)).padStart(2, '0'));
+  // (2026-12-02, the user) the boats that have passed the drawbridge today, as seen: what happened before one's start is not
+  // shown (hideBefore), so it is not counted; in the fast bus ride the count runs fast with the river
+  { const hb = V.hideBefore == null ? -1 : V.hideBefore; let nb = 0; for (const b of D.boats) if (b.t <= t && b.t > hb) nb++;
+    setTxt('p-boats', nb + (nb === 1 ? ' boat passed' : ' boats passed')); }
   if (TUT) keysHint_();
   // (2026-11-25, THE TIMETABLE) the next boats on their timetable (when each would reach the drawbridge without a wait at the
   // traffic light), those not yet at the light: a dot each on a vertical line from now to the last one, its seconds below
@@ -4233,9 +4340,10 @@ function logRun_(outcome){
     // (2026-11-16 evening: each version's offer has its own place and moment, D.gate[...]: walking straight)
     offer_when: D.when, opens_at_s: +(S.V.tOffer != null ? S.V.tOffer : D.tU).toFixed(2), in_front_at_offer: D.gate[S.V.gate].inFront != null ? D.gate[S.V.gate].inFront : D.ahead, blocks_to_queue_at_offer: D.gate[S.V.gate].walkLeft != null ? D.gate[S.V.gate].walkLeft : (D.walkLeft || 0), wait_blocks_design: D.waitBlocks || 0, back_blocks: S.V.back, entrance_blocks: D.prox == null ? null : D.prox,
     // (2026-11-26, the eight versions) the three switches as this version had them, and what lay behind it
-    // (2026-12-01, THE LADDER) sunk_level: 0 nothing (bus), 1 time only (quiet), 2 time and events (full); null for the older versions
-    sunk_level: { bus: 0, quiet: 1, full: 2 }[S.V.version] != null ? { bus: 0, quiet: 1, full: 2 }[S.V.version] : null,
-    switch_walk: /^bus/.test(S.V.version) ? 0 : 1, switch_wait: D.waitOff ? 0 : 1, switch_walkback: S.V.gate === 'here' ? 0 : 1, walk_to_queue_blocks: D.gate.back.place, crossed_before_offer: D.crossedBefore || 0, ...(() => { const g = D.gate[S.V.gate].A != null ? D.gate[S.V.gate] : D;   // (2026-11-17: each version's detour priced at its own offer)
+    // (2026-12-02, 2 x 2 x 2) switch_wait: walked and waited (full, quiet); switch_progress: the people in front seen crossing
+    // before the offer (full, busprog); for the older versions as before
+    switch_progress: { full: 1, busprog: 1, quiet: 0, bus: 0 }[S.V.version] != null ? { full: 1, busprog: 1, quiet: 0, bus: 0 }[S.V.version] : null,
+    switch_walk: /^bus/.test(S.V.version) ? 0 : 1, switch_wait: S.V.version === 'busprog' ? 0 : D.waitOff ? 0 : 1, switch_walkback: S.V.gate === 'here' ? 0 : 1, walk_to_queue_blocks: D.gate.back.place, crossed_before_offer: D.opens.filter(o => o > S.V.hideBefore && o <= D.tU + 1e-6).length, boats_passed_before_offer: D.boats.filter(b => b.t > S.V.hideBefore && b.t <= D.tU + 1e-6).length, ...(() => { const g = D.gate[S.V.gate].A != null ? D.gate[S.V.gate] : D;   // (2026-11-17: each version's detour priced at its own offer)
       return { detour_blocks: g.A, fair: +g.fair.toFixed(2), geo: +g.geo.toFixed(2), quad: +g.quad.toFixed(2), never_switch: +g.facts.never_switch.toFixed(1), bridge_sooner: +g.facts.bridge_sooner.toFixed(3) }; })() });
   SESSION.log.push(rec); return rec;
 }
@@ -4301,7 +4409,7 @@ function tutorialStep(){   // every frame, while the game runs
     // (2026-11-26: the port and the timetable of the queue design, told before the days)
     card(`<h2>The drawbridge</h2><p>The bridge is <b>up</b> while the fishing boats come home.</p>${D.portTravel != null ? `<p>The boats come from the small stone <b>port</b> at the river's mouth.</p>` : ''}`, () => {
       panels_(['pn-goal'], false); flash_(['pn-goal'], true);
-      card(`<h2>The drawbridge</h2><p>A die is rolled for <b>each boat</b> that passes. If you roll <b>${win}</b>, the bridge <b>comes down</b>. This button marks your <b>target roll</b>.</p>`, () => {
+      card(`<h2>The drawbridge</h2><p>A die is rolled for <b>each boat</b> that passes. If you roll <b>${win}</b>, the bridge <b>comes down</b>. This button marks your <b>target roll</b>.</p><p>Under the timer, you can see how many <b>boats have passed</b> today.</p>`, () => {
         flash_(['pn-goal'], false);
         card(`<h2>The drawbridge</h2><p>The bridge stays down just long enough for <b>one person</b> to cross. You <b>cannot skip the queue</b>. Today, there’s only <b>1 other person</b> in the line.</p>`, () => {
           // (2026-11-20, the user: the world moves only with one's moves, as in Baba Is You; explained at the bridge)
@@ -4358,7 +4466,9 @@ function basePlan_(seed0){ const r = WTU.rngOf(seed0 ^ 0x5bd1e995), I = (a, b) =
   // or off) and the walk back (the entrance back along the lane, or at one's place): the eight shuffled, five of them played
   // (2026-12-01, the user: THE LADDER, six versions) nothing (bus), time only (quiet: walked and waited, no boat before the offer),
   // time and events (full) × the walk back or not: the six shuffled, five of them played. (The name EIGHT is kept.)
-  const EIGHT = [['full', 'back'], ['full', 'here'], ['quiet', 'back'], ['quiet', 'here'], ['bus', 'back'], ['bus', 'here']];
+  // (2026-12-02, the user: 2 x 2 x 2) the wait × the progress × the walk back: busprog (by bus, the time running fast during the
+  // ride: the progress seen without waiting) added, eight versions again
+  const EIGHT = [['full', 'back'], ['full', 'here'], ['quiet', 'back'], ['quiet', 'here'], ['busprog', 'back'], ['busprog', 'here'], ['bus', 'back'], ['bus', 'here']];
   const four = CFG.design === 'queue' ? EIGHT : [['full', 'front'], ['full', 'back'], ['bus', 'front'], ['bus', 'back']], vs = CFG.design === 'queue' ? sh(EIGHT.slice()).slice(0, CFG.days) : sh(four.concat([four[I(0, 3)]]));
   return { versions: vs.map(([h, g]) => [h, g, 'one']), types: sh(['low', 'fair', 'high', CFG.altTypes[I(0, 2)], CFG.altTypes[I(0, 2)]]) }; }
 const designOK_ = (seed, type) => { try { designDay(seed, type); return true; } catch (e) { return false; } };
@@ -4391,7 +4501,7 @@ function startDay(live){
   const seed = seedOf_(p, attempt), D = WTU.dayFor(designDay(seed, p.type), p.version), view = viewOf(D, p.version, p.gate, false, p.bridges);
   const meta = { kind: 'day', day, attempt, seed, version: p.version, gate: p.gate, type: p.type, role: attempt > 1 ? 'redo' : p.role, pay: SESSION.rewardSplit[d] };
   // (2026-11-17) demo mode: the bar shows the day being played and its version, so that "Play this day" changes only what one changes
-  if (_demoMode >= 1){ $('dbg-seed').value = seed; $('dbg-level').value = ['full', 'quiet', 'bus'].includes(p.version) ? p.version : 'full'; $('dbg-gate').value = p.gate; $('dbg-type').value = p.type; }
+  if (_demoMode >= 1){ $('dbg-seed').value = seed; $('dbg-wait').value = p.version === 'bus' || p.version === 'busprog' ? 'bus' : 'wait'; $('dbg-prog').value = p.version === 'full' || p.version === 'busprog' ? 'prog' : 'none'; $('dbg-gate').value = p.gate; $('dbg-type').value = p.type; }
   let S = null;
   if (live){ S = Sim.replay(D, view, live.inputs, live.n); if (S.held.length) Sim.input(S, 'x'); }
   newRun(D, view, meta, S); tip(null);
@@ -4494,8 +4604,8 @@ function debugPlay_(){
     SESSION.attempts[SESSION.dayIdx + 1] = att; SESSION.dayOpen = null; showScreen('game'); startDay(null); })();
 }
 // the version from the two menus of the walk and the wait: full (walked, waited), fullnw (walked, no wait), buswait, bus
-// (2026-12-01, THE LADDER) one menu with the three levels: waiting with progress (full), pure waiting (quiet), nothing (bus)
-function debugVersion_(){ return $('dbg-level').value; }
+// (2026-12-02, 2 x 2 x 2) three menus: the wait, the progress (here) and the walk back (dbg-gate)
+function debugVersion_(){ const w = $('dbg-wait').value === 'wait', p = $('dbg-prog').value === 'prog'; return w ? (p ? 'full' : 'quiet') : (p ? 'busprog' : 'bus'); }
 function debugPause_(){ if (!RUN) return; if (RUN.paused === 'demo') resumeRun(); else if (!RUN.paused) pauseRun('demo'); debugPauseLabel_(); }
 function debugPauseLabel_(){ $('dbg-pause').textContent = RUN && RUN.paused === 'demo' ? 'Resume' : 'Pause'; }
 function debugDownload_(){ const d = buildFullData_(); saveFile_('wt_u_' + String(_prolificID || 'demo').replace(/[^A-Za-z0-9_.-]/g, '_') + '_' + new Date().toISOString().replace(/[:.]/g, '-') + '.json', JSON.stringify(d, null, 1)); }

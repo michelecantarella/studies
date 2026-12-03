@@ -2164,6 +2164,9 @@ function keyChanges(D, a, b){ let n = 0, prev = null;
 //            crosses; the people in front at the offer stand in the queue all along
 //   'full'   time and events: the same walk and wait, with the boats passing and the people in front crossing
 // 'fullnw' and 'buswait' stay in the code (older data, demo) but are no longer assigned.
+// (2026-12-02, the user: 2 x 2 x 2) a fourth history, 'busprog': by bus, with the time running fast during the ride, so that the
+// progress (the people crossing, with the boats and rolls that made it) is seen without waiting. The wait (full, quiet against
+// bus, busprog) and the progress (full, busprog against quiet, bus) are crossed, and crossed with the walk back: eight versions.
 // dayFor(D, version): the day as that version lives it (the boats before the offer gone when the wait is off, or quiet)
 const WAIT_OFF = { fullnw: true, bus: true };
 function dayFor(D, version){
@@ -2171,7 +2174,7 @@ function dayFor(D, version){
   const boats = D.boats.filter(b => b.t > D.tU).map((b, k) => Object.assign({}, b, { k })), opens = boats.filter(b => b.open && !b.last).map(b => b.t);
   const place = D.gate.back.place, quiet = version === 'quiet';
   return Object.assign({}, D, { boats, opens, queue: D.queueOffer, queueArr: D.queueOffer, crossedBefore: 0, sixWalk: 0, crossedWaiting: 0, boatsWalking: 0, boatsWaiting: 0 },
-    quiet ? { quiet: true } : { waitBlocks: 0, waitQueue: 0, tStart: D.tU - place * CFG.stepT, waitOff: true });
+    quiet ? { quiet: true } : { waitBlocks: 0, waitQueue: 0, tStart: D.tU - place * CFG.stepT, tStart0: D.tStart, waitOff: true });
 }
 // what a version shows and where it starts
 function viewOf(D, version, gate, open, bridges){
@@ -2179,10 +2182,18 @@ function viewOf(D, version, gate, open, bridges){
   if (version === 'fullnw') return Object.assign(viewOf(D, 'full', gate, open, bridges), { version: 'fullnw' });
   // (2026-12-01, THE LADDER) 'quiet' is walked and waited as 'full', from the same start, on the day without the boats before the offer
   if (version === 'quiet') return Object.assign(viewOf(D, 'full', gate, open, bridges), { version: 'quiet' });
+  // (2026-12-02, THE FAST BUS) 'busprog': by bus to one's place, but the river's clock starts with the walker's (D.tStart) and
+  // runs fast during the ride up to the offer: the people in front at the start cross on the way, as in 'full'
+  // (2026-12-02, the user: the mirror versions) 'bus' rides the same way, from the same start, on the day without the boats before
+  // the offer (its D.tStart0), as 'quiet' mirrors 'full': the river runs fast and nothing happens. 'busplain': the bus as it was
+  // (the river still during the ride), for the days without a start (the tutorial) and as the base of the two
+  if (version === 'busprog' || version === 'bus'){ const v = viewOf(D, 'busplain', gate, open, bridges), t0 = D.tStart0 != null ? D.tStart0 : D.tStart;
+    if (D.tStart == null || t0 == null) return Object.assign(v, { version });
+    return Object.assign(v, { version, tOffset: t0, hideBefore: version === 'busprog' ? t0 - 0.05 : -1, bus: Object.assign({}, v.bus, { frozen: false, wait: 0, fast: { tEnd: v.bus.arriveT } }) }); }
   if (gate === 'here' && D.gate && D.gate.here){ const v = viewOf(D, version, 'back', open, bridges), g = D.gate.here; return Object.assign(v, { gate: 'here', gateKey: 'here', gateIdx: g.idx, spec: open ? g.spec : null, back: 0 }); }
   // The history (2026-11-15; designDay, THE SIXTEEN VERSIONS): where the river's clock starts, and whether a bus takes one
   // to the queue. The detour always opens at one's place in the queue (place). 'trunc' (the builds before) = 'arrive'.
-  const v = version === 'trunc' ? 'arrive' : version, bus = v === 'bus' || v === 'buswait', waited = v === 'buswait';
+  const v = version === 'trunc' ? 'arrive' : version, bus = v === 'bus' || v === 'buswait' || v === 'busplain', waited = v === 'buswait';
   const gk = gate === 'front' || gate === 'mid' ? gate : 'back', g = D.gate[gk] || D.gate.back, place = g.place != null ? g.place : D.dIdx, twoB = !!D.b2 && bridges !== 'one';   // (open: the lab's picture at the offer)
   // (2026-11-16, PROXIMITY) gate 'front': one stands 2d blocks short of the place of the offer, walking: on foot the day
   // starts later, walking straight from home to be there at tU
@@ -2217,7 +2228,9 @@ function viewOf(D, version, gate, open, bridges){
   return { version: v, gate: gk, gateKey: gk, gateIdx: g.idx, spec: open ? g.spec : null, back: g.back, openAtStart: false, place, byPlace: g.tU != null && !D.tutorial && D.tStart == null, tOffer: tOff,   // (the queue design: the offer at its moment of the river, tU, wherever one stands)
     bus: bv || (D.tutorial && D.bus ? D.bus : null),   // the bus: boarded on lane tile 'at', it waits 'wait' ticks, then drives to tile 'to'
     cutFrom: 0, startIdx: 0, b2: !!D.b2 && bridges !== 'one', bridges: D.b2 && bridges !== 'one' ? 'two' : 'one',   // 'one': the second bridge and its road are not there
-    tOffset: t0, slack, hideBefore: v === 'full' || (v === 'buswait' && D.tStart != null) ? -1 : t0 - 0.05 };
+    // (2026-12-02, the user: a day began with a person already crossing) walked with the progress, nothing before the walker's start
+    // is shown: the boats and the people who crossed before it are gone, as they are for the others
+    tOffset: t0, slack, hideBefore: v === 'full' ? (D.tStart != null && !D.waitOff && !D.quiet ? D.tStart - 0.05 : -1) : v === 'buswait' && D.tStart != null ? -1 : t0 - 0.05 };
 }
 // the bridge is down (for whoever is first in line): 3 s after each 6, and for good after the last boat
 const bridgeDownAt = (D, t) => t >= D.lastT || (D.rail ? D.rail.allSix : D.opens).some(o => o <= t && t < o + CFG.windowT);   // (the railway: down at every 6, used or lost)
@@ -2260,6 +2273,15 @@ function people(D, t, hideBefore){
       out.push({ x, y, k, moving: false, standing: true }); }
     else { const f = (t - c) / step, i = Math.floor(f); if (i >= route.length - 1) continue;   // crossing, then on to work
       const a = route[i], b = route[i + 1], g = f - i; out.push({ x: a[0] + (b[0] - a[0]) * g, y: a[1] + (b[1] - a[1]) * g, k, moving: true, phase: g, standing: false }); } }
+  return out;
+}
+// (2026-12-02, the user: THE OFFICE BUBBLE) the people who have reached work by river time t, in the order they arrived: each
+// walks from the bridge to the door along the route of people(), and leaves the map at the door (hidden: those who crossed
+// before hideBefore). The railway and the station are not covered (no longer used).
+function arrivedAt(D, t, hideBefore){
+  if (D.station || D.rail) return [];
+  const steps = 3 + (D.workDoor.x - (D.R + 2) + 1) + 1 - 1, out = [];
+  for (let k = 0; k < D.queue; k++){ const c = crossT(D, k); if (c <= hideBefore) continue; if (t >= c + steps * CFG.stepT) out.push(k); }
   return out;
 }
 // (2026-11-19, THE RAILWAY) the people: standing at the barrier in their order until the train has passed, then all
@@ -2379,7 +2401,7 @@ function placeHouse(D, G, at){
   return null;
 }
 
-return { dayFor, boardAt, b2Gate, homeBox, CFG, pDie, realized, stayPlan, rngOf, key, designDay, tutorialDay, prospect, viewOf, queueAt2, myWindowAt2, bridgeDownAt2, people2, buildGraph, detourPath, dist, noBridge, doorKey, edgeKey, afterSteps, tailSteps,
+return { arrivedAt, dayFor, boardAt, b2Gate, homeBox, CFG, pDie, realized, stayPlan, rngOf, key, designDay, tutorialDay, prospect, viewOf, queueAt2, myWindowAt2, bridgeDownAt2, people2, buildGraph, detourPath, dist, noBridge, doorKey, edgeKey, afterSteps, tailSteps,
   stayCost, altFixed, stayCostPos, altPos, perfectPos, stayFacts, neutralPrice, beliefAt, riverView, gOf, BUS_GAIN, bridgeDownAt, queueAt, laneAt, headAt, myWindowAt, people, riverAt, boatSpeed, placeHouse };
 })();
 if (typeof module !== 'undefined') module.exports = WTU;
@@ -2985,7 +3007,7 @@ function prepare(D, view, G, T){
   const over = []; for (const n of G.N.values()) if (n.l === 1 && t0.has(n.x + ',' + n.y) && !D.water.has(n.x + ',' + n.y)) over.push([n.x, n.y]);
   let stoneY = null; for (const n of G.N.values()) if (n.l === 1 && n.x === D.R) stoneY = n.y;
   const gate2 = WTU.b2Gate(D, Object.assign({}, view, { spec: (D.gate[view.gateKey || view.gate] || {}).spec }));
-  return { cv, T, D, G, view, over, stoneY, homeB, tall, gate2, trk, waves: Array.from({ length: Math.round(D.riverLen / 1.7) }, (_, i) => ({ s: i * 1.7 + hash(D, i, 3, 21), o: (hash(D, i, 5, 22) - .5) * 1.1 })) };
+  return { cv, T, D, G, view, over, stoneY, homeB, tall, gate2, trk, bubble: bubbleSpot(D, G), waves: Array.from({ length: Math.round(D.riverLen / 1.7) }, (_, i) => ({ s: i * 1.7 + hash(D, i, 3, 21), o: (hash(D, i, 5, 22) - .5) * 1.1 })) };
 }
 function overpass(c, x, y, T){
   const x0 = (x + .14) * T, w = T * .72, y0 = (y - .42) * T, h = T * 1.84;
@@ -3202,7 +3224,7 @@ function frame(c, sc, st){
     // (2026-11-17, the user: the walker hidden by the bus at its stop) until one has boarded, one is drawn in front of the bus
     const waitingBus = [st.bus, st.dbus].filter(b => b && !b.riding), plBase = pl ? Math.max(pl.y + .75, ...waitingBus.map(b => b.y + .9 + .01)) : 0;
     if (pl) movers.push({ me: true, x0: pl.x + .2, x1: pl.x + .8, y0: pl.y - .1, y1: pl.y + .8, base: plBase, draw: () => { if (behindHouse) c.globalAlpha = .4; person(c, (pl.x + .5) * T, (pl.y + .45) * T, T, pl); c.globalAlpha = 1; } });
-    for (const b of [st.bus, st.dbus]) if (b) movers.push({ x0: b.x - .6, x1: b.x + 1.6, y0: b.y - 1, y1: b.y + .95, base: b.y + .9, draw: () => bus(c, b, T, wt) });
+    for (const b of [st.bus, st.dbus]) if (b) movers.push({ x0: b.x - .6, x1: b.x + 1.6, y0: b.y - 1, y1: b.y + .95, base: b.y + .9, draw: () => bus(c, b, T, st.bt != null ? st.bt : wt) });   // (st.bt: the real time, so that the bus does not shake while the water runs fast)
     for (const q of trainItems) movers.push(q);
     const plants = sc.tall.map(p => ({ p, x0: p.x - wR(p), x1: p.x + wR(p), y0: top(p), y1: p.y + .15, base: p.y }))
       .filter(o => !houses.some(h => o.base < h.base && o.x1 > h.x0 && o.x0 < h.x1 && o.y1 > h.y0 && o.y0 < h.y1));   // (a plant behind a house stays in the ground picture)
@@ -3227,6 +3249,8 @@ function frame(c, sc, st){
     for (const b of D.b2.boats){ if (t >= b.t - 0.7 && t < b.t) r2 = b; else if (t >= b.t && t < b.t + 1.7) s2 = b; }
     if (r2) dice(c, (D.R + 1) * T, (D.b2.Y2 - 1.25) * T, T * 1.1, rollingFaces(), 'roll');
     else if (s2) dice(c, (D.R + 1) * T, (D.b2.Y2 - 1.25) * T, T * 1.1, s2.roll, s2.open ? 'win' : 'lose'); }
+  // (2026-12-02) the people who have reached work, in the office bubble (over everything on the map)
+  if (!st.noBubble) officeBubble(c, D, sc.bubble, WTU.arrivedAt(D, t, view.hideBefore), T);
   // marks (lab)
   if (st.marks){ const mk = (p, col, txt) => { c.fillStyle = col; ell(c, (p[0] + .5) * T, (p[1] + .5) * T, T * .46, T * .46); c.fill(); c.fillStyle = '#fff'; c.font = `700 ${Math.round(T * .6)}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, (p[0] + .5) * T, (p[1] + .55) * T); c.textBaseline = 'alphabetic'; };
     if (st.marks.start) mk(D.path[view.startIdx], '#d35400', 'S'); }
@@ -3237,10 +3261,73 @@ function snapshot(c, D, view, T, t, extra){
   frame(c, sc, Object.assign({ t, down: WTU.bridgeDownAt(D, t) ? 1 : 0, unlocked: !!view.spec, player: null, buoy: null }, extra || {}));
   return sc;
 }
+// (2026-12-02, the user: THE OFFICE BUBBLE) the people who have reached work, shown in a speech bubble pointing at the office,
+// in the colours of a yard (sand, a dashed brown border, the tail dashed too). It appears with the first person and grows with
+// them, up to six a row. Its side (below, above, right or left of the office) and its shift are chosen once for the day, for
+// a bubble of two full rows, so that it never covers the road (at any size) and covers as little water as possible; it
+// then grows from there.
+// Sizes in tiles: a person reaches from 0.485 above its centre (the head) to 0.39 below (the shadow), 0.24 to each side, so
+// the margins are measured from these edges and are the same on all four sides.
+const BUB = { cell: .62, row: 1.0, up: .485, down: .39, half: .24, pad: .3, tail: .5, tw: .28, r: .32, per: 6 };
+function bubbleSize(n){ const cols = Math.min(n, BUB.per), rows = Math.ceil(n / BUB.per);
+  return { cols, rows, w: (cols - 1) * BUB.cell + 2 * BUB.half + 2 * BUB.pad, h: (rows - 1) * BUB.row + BUB.up + BUB.down + 2 * BUB.pad }; }
+// the box of the bubble (tiles) for n people at a spot: { x0, y0, x1, y1, tip: [x, y], side }
+// (2026-12-02, the user: with one person the tail ran over the rounded corners) the corners' radius and the tail's half
+// width shrink with a small bubble, so that the tail always leaves from the straight part of its side, and the shift
+// chosen for the day is cut down to what the side allows
+function bubbleBox(spot, n){ const { w, h } = bubbleSize(n), [ax, ay] = spot.anchor, s = spot.side, horiz = s === 'below' || s === 'above', span = horiz ? w : h;
+  const r = Math.min(BUB.r, w / 4, h / 4), tw = Math.max(.08, Math.min(BUB.tw, (span - 2 * r) / 2 - .06)), lim = Math.max(0, span / 2 - r - tw - .04), sh = Math.max(-lim, Math.min(lim, spot.shift)); let x0, y0;
+  if (s === 'below'){ x0 = ax + sh - w / 2; y0 = ay + BUB.tail; }
+  else if (s === 'above'){ x0 = ax + sh - w / 2; y0 = ay - BUB.tail - h; }
+  else if (s === 'right'){ x0 = ax + BUB.tail; y0 = ay + sh - h / 2; }
+  else { x0 = ax - BUB.tail - w; y0 = ay + sh - h / 2; }
+  return { x0, y0, x1: x0 + w, y1: y0 + h, tip: [ax, ay], side: s, r, tw }; }
+function bubbleSpot(D, G){
+  if (!D.work || !D.water) return null;
+  const b = D.work, roads = new Set(); if (G) for (const n of G.N.values()) roads.add(n.x + ',' + n.y);
+  const anchors = { below: [b.x + 1.5, b.y + 2.05], above: [b.x + 1.5, b.y - .15], right: [b.x + 3.05, b.y + 1], left: [b.x - .05, b.y + 1] };
+  const pref = { below: 0, above: .02, right: .04, left: .06 }, ref = bubbleSize(BUB.per * 2);
+  let best = null;
+  for (const side of ['below', 'above', 'right', 'left']) for (const shift of [0, -.5, .5, -1, 1, -1.5, 1.5, -2, 2]){
+    const sp = { side, anchor: anchors[side], shift }, bx = bubbleBox(sp, BUB.per * 2), span = side === 'below' || side === 'above' ? ref.w : ref.h;
+    // the tail must leave the box through its side, away from the corners
+    if (Math.abs(shift) > span / 2 - BUB.r - BUB.tw - .1) continue;
+    let wet = 0, out = 0, n = 0, roadMax = 0;
+    for (let y = bx.y0 + .125; y < bx.y1; y += .25) for (let x = bx.x0 + .125; x < bx.x1; x += .25){ n++; const k = Math.floor(x) + ',' + Math.floor(y);
+      if (x < 0 || y < 0 || x > D.W || y > D.H) out++; else if (D.water.has(k)) wet++; }
+    // (2026-12-02, the user: "the bubble must not cover the road") the road is checked for every size the bubble takes as it
+    // grows (it grows from the tail, so a small bubble sits where the big one does not), and weighs far more than water:
+    // among the spots that leave the road free, the one with the least water
+    for (const m of [1, 2, 3, 4, 5, 6, 9, 12]){ const bm = bubbleBox(sp, m); let rd = 0, nm = 0;
+      for (let y = bm.y0 + .125; y < bm.y1; y += .25) for (let x = bm.x0 + .125; x < bm.x1; x += .25){ nm++; if (roads.has(Math.floor(x) + ',' + Math.floor(y))) rd++; }
+      roadMax = Math.max(roadMax, rd / nm); }
+    const score = (wet + 3 * out) / n + 20 * roadMax + pref[side] + .01 * Math.abs(shift);
+    if (!best || score < best.score) best = Object.assign(sp, { score }); }
+  return best; }
+function officeBubble(c, D, spot, ks, T){
+  if (!spot || !ks.length) return;
+  const n = ks.length, bx = bubbleBox(spot, n), X0 = bx.x0 * T, Y0 = bx.y0 * T, X1 = bx.x1 * T, Y1 = bx.y1 * T, r = bx.r * T, tw = bx.tw * T;
+  const [tx, ty] = [bx.tip[0] * T, bx.tip[1] * T], s = bx.side;
+  // one path: the rounded box with the tail on its side, so that the dashed border runs round the tail too
+  const path = () => { c.beginPath(); c.moveTo(X0 + r, Y0);
+    if (s === 'below'){ c.lineTo(tx - tw, Y0); c.lineTo(tx, ty); c.lineTo(tx + tw, Y0); }
+    c.lineTo(X1 - r, Y0); c.arcTo(X1, Y0, X1, Y0 + r, r);
+    if (s === 'left'){ c.lineTo(X1, ty - tw); c.lineTo(tx, ty); c.lineTo(X1, ty + tw); }
+    c.lineTo(X1, Y1 - r); c.arcTo(X1, Y1, X1 - r, Y1, r);
+    if (s === 'above'){ c.lineTo(tx + tw, Y1); c.lineTo(tx, ty); c.lineTo(tx - tw, Y1); }
+    c.lineTo(X0 + r, Y1); c.arcTo(X0, Y1, X0, Y1 - r, r);
+    if (s === 'right'){ c.lineTo(X0, ty + tw); c.lineTo(tx, ty); c.lineTo(X0, ty - tw); }
+    c.lineTo(X0, Y0 + r); c.arcTo(X0, Y0, X0 + r, Y0, r); c.closePath(); };
+  c.save(); c.shadowColor = 'rgba(0,0,0,.25)'; c.shadowBlur = T * .22; c.shadowOffsetY = T * .07; c.fillStyle = '#efe3c6'; path(); c.fill(); c.restore();
+  c.save(); c.strokeStyle = '#8a6a3a'; c.lineWidth = Math.max(1.5, T * .08); c.lineJoin = 'round'; c.setLineDash([T * .2, T * .09]); path(); c.stroke(); c.restore();
+  const cx = (X0 + X1) / 2;
+  for (let i = 0; i < n; i++){ const rr = Math.floor(i / BUB.per), k = i % BUB.per, inRow = Math.min(BUB.per, n - rr * BUB.per), k0 = ks[i];
+    const x = cx + (k - (inRow - 1) / 2) * BUB.cell * T, y = Y0 + (BUB.pad + BUB.up + rr * BUB.row) * T;
+    person(c, x, y, T, { col: CROWD[k0 % CROWD.length], skin: SKIN[(k0 * 3 + (D.seed || 0)) % SKIN.length] }); } }
 // (2026-11-26, the user: "the lab's white ghosts are hard to see, do better") one of the people in the queue, the k-th, in its
 // own clothes and skin as in the game, faded (alpha): for the lab, the people who crossed before the offer
 function ghostPerson(c, x, y, T, k, seed, alpha){ c.save(); c.globalAlpha = alpha == null ? .5 : alpha; person(c, x, y, T, { col: CROWD[k % CROWD.length], skin: SKIN[(k * 3 + (seed || 0)) % SKIN.length] }); c.restore(); }
-return { prepare, frame, snapshot, die, dice, rollingFaces, winFaces, COL, busDraw: bus, stopAt, ghostPerson };
+return { prepare, frame, snapshot, die, dice, rollingFaces, winFaces, COL, busDraw: bus, stopAt, ghostPerson, officeBubble, bubbleSpot, bubbleBox };
 })();
 
 </script>
@@ -3265,6 +3352,7 @@ return { prepare, frame, snapshot, die, dice, rollingFaces, winFaces, COL, busDr
 const WTUSim = (() => {
 const { CFG, key, buildGraph, dist, noBridge, doorKey, edgeKey, bridgeDownAt, queueAt, myWindowAt, queueAt2, myWindowAt2, bridgeDownAt2, detourPath } = WTU;
 const TICK = 0.025, STEP = Math.round(CFG.stepT / TICK), BUS = CFG.busTicks || 4;
+const TUT_FAST = 12;   // (2026-12-02) the tutorial's bus: the water runs this many times faster during the ride, about as in the fast bus
 const DIRS = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };
 
 // view: WTU.viewOf(D, version, gate, false), plus hold: true for the tutorial
@@ -3412,6 +3500,17 @@ function tick(S){
   // (2026-11-24, the user: "let time run by itself again") CFG.worldByMoves false: the river's clock runs on every tick from
   // the first key (not during the bus's ride, busHold); true: only during one's moves (2026-11-20)
   S.n++; if (!S.hold && !S.busHold && (CFG.worldByMoves ? busy : S.keyed) && !frozen) S.rn++;
+  // (2026-12-02, the user: THE FAST BUS, 'busprog') during the ride the river's clock runs fast, from the day's start to the
+  // moment of the offer, so that one arrives at one's place as the offer comes having seen the boats, the rolls and the people
+  // crossing on the way; the ride itself lasts as long as the ordinary bus's
+  // (2026-12-02, the user: "let time run, with the waves") the water runs as fast as the river's clock during the fast ride:
+  // S.wx, the water's extra ticks beyond the real ones, S.wr the extra of the last tick (for the drawing between ticks); in
+  // the tutorial, where the river is held until the drawbridge, the water alone runs fast during the bus's ride
+  S.wr = 0;
+  if (S.bus && S.bus.state === 1 && S.V.bus.fast){ const b = S.V.bus, dur = (b.to - b.at) * BUS + (b.wait || 0), f = dur > 0 ? Math.min(1, (S.n - S.bus.boardN) / dur) : 1, rn0 = S.rn;
+    S.rn = (b.fast.tEnd - S.V.tOffset) / TICK * f; S.wr = Math.max(0, S.rn - rn0 - 1); }
+  else if (S.hold && S.bus && S.bus.state === 1) S.wr = TUT_FAST - 1;
+  S.wx = (S.wx || 0) + S.wr;
   if (busy) S.mn = (S.mn || 0) + 1;   // (the ticks of one's moves: the water flows with them, also while the river's clock is held, in the tutorial)
   if (frozen){ S.fzLeft--; S.fzDone++; }
   if (!busy){ S.idleN++; if (S.unlocked) S.idleAfterOfferN++; }
@@ -3612,7 +3711,8 @@ function prospectHTML(D){
 }
 // (2026-11-26: the eight versions: the walk × the wait with the people crossing, below × the walk back, in COLS)
 // (2026-12-01, the user: THE LADDER, six versions) time and events, time only, nothing × the walk back
-const HIST = [['full', 'waiting with progress (walked and waited, boats passing, people crossing)'], ['quiet', 'pure waiting (walked and waited, no boats)'], ['bus', 'nothing (by bus)']];
+// (2026-12-02, 2 x 2 x 2) the wait × the progress (busprog: by bus, the time running fast during the ride)
+const HIST = [['full', 'wait and progress (walked and waited, boats passing, people crossing)'], ['quiet', 'wait, no progress (walked and waited, no boats)'], ['busprog', 'progress, no wait (by bus, the day running fast during the ride)'], ['bus', 'nothing (by bus)']];
 // (2026-11-20) the two places of the offer (the one at the entrance dropped), one bridge
 // (2026-11-24, the queue design) one place of the offer: the end of the queue
 const COLS = [['back', 'one'], ['here', 'one']], GNAME = { back: 'walk back', here: 'no walk back' };
@@ -3659,7 +3759,7 @@ function dayCard(D){
     else seg(0, view.place, '#6b3d12', 2, [3, 3]);
     // (2026-11-25, the user: "in the walked version, the people who crossed during the walk, behind in the line, in a better
     // way than an outline") one faint ghost of a person for each who crossed before the offer, in the line behind the player
-    if ((h === 'full' || h === 'buswait') && D.crossedBefore){ const k = D.crossedBefore;
+    if ((h === 'full' || h === 'buswait') && D.crossedBefore){ const k = D.opens.filter(o => o > view.hideBefore && o <= D.tU + 1e-6).length;
       // (2026-11-26, the user: "white ghosts, you could do better") each in its own clothes, as in the game, faded
       for (let i = 0; i < k; i++){ const q = D.path[Math.max(0, view.place - 1 - i)];
         WTUDraw.ghostPerson(cx, (q[0] + .5) * T, (q[1] + .45) * T, T, i, D.seed, .5); } } });

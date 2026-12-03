@@ -2081,6 +2081,9 @@ function keyChanges(D, a, b){ let n = 0, prev = null;
 //            crosses; the people in front at the offer stand in the queue all along
 //   'full'   time and events: the same walk and wait, with the boats passing and the people in front crossing
 // 'fullnw' and 'buswait' stay in the code (older data, demo) but are no longer assigned.
+// (2026-12-02, the user: 2 x 2 x 2) a fourth history, 'busprog': by bus, with the time running fast during the ride, so that the
+// progress (the people crossing, with the boats and rolls that made it) is seen without waiting. The wait (full, quiet against
+// bus, busprog) and the progress (full, busprog against quiet, bus) are crossed, and crossed with the walk back: eight versions.
 // dayFor(D, version): the day as that version lives it (the boats before the offer gone when the wait is off, or quiet)
 const WAIT_OFF = { fullnw: true, bus: true };
 function dayFor(D, version){
@@ -2088,7 +2091,7 @@ function dayFor(D, version){
   const boats = D.boats.filter(b => b.t > D.tU).map((b, k) => Object.assign({}, b, { k })), opens = boats.filter(b => b.open && !b.last).map(b => b.t);
   const place = D.gate.back.place, quiet = version === 'quiet';
   return Object.assign({}, D, { boats, opens, queue: D.queueOffer, queueArr: D.queueOffer, crossedBefore: 0, sixWalk: 0, crossedWaiting: 0, boatsWalking: 0, boatsWaiting: 0 },
-    quiet ? { quiet: true } : { waitBlocks: 0, waitQueue: 0, tStart: D.tU - place * CFG.stepT, waitOff: true });
+    quiet ? { quiet: true } : { waitBlocks: 0, waitQueue: 0, tStart: D.tU - place * CFG.stepT, tStart0: D.tStart, waitOff: true });
 }
 // what a version shows and where it starts
 function viewOf(D, version, gate, open, bridges){
@@ -2096,10 +2099,18 @@ function viewOf(D, version, gate, open, bridges){
   if (version === 'fullnw') return Object.assign(viewOf(D, 'full', gate, open, bridges), { version: 'fullnw' });
   // (2026-12-01, THE LADDER) 'quiet' is walked and waited as 'full', from the same start, on the day without the boats before the offer
   if (version === 'quiet') return Object.assign(viewOf(D, 'full', gate, open, bridges), { version: 'quiet' });
+  // (2026-12-02, THE FAST BUS) 'busprog': by bus to one's place, but the river's clock starts with the walker's (D.tStart) and
+  // runs fast during the ride up to the offer: the people in front at the start cross on the way, as in 'full'
+  // (2026-12-02, the user: the mirror versions) 'bus' rides the same way, from the same start, on the day without the boats before
+  // the offer (its D.tStart0), as 'quiet' mirrors 'full': the river runs fast and nothing happens. 'busplain': the bus as it was
+  // (the river still during the ride), for the days without a start (the tutorial) and as the base of the two
+  if (version === 'busprog' || version === 'bus'){ const v = viewOf(D, 'busplain', gate, open, bridges), t0 = D.tStart0 != null ? D.tStart0 : D.tStart;
+    if (D.tStart == null || t0 == null) return Object.assign(v, { version });
+    return Object.assign(v, { version, tOffset: t0, hideBefore: version === 'busprog' ? t0 - 0.05 : -1, bus: Object.assign({}, v.bus, { frozen: false, wait: 0, fast: { tEnd: v.bus.arriveT } }) }); }
   if (gate === 'here' && D.gate && D.gate.here){ const v = viewOf(D, version, 'back', open, bridges), g = D.gate.here; return Object.assign(v, { gate: 'here', gateKey: 'here', gateIdx: g.idx, spec: open ? g.spec : null, back: 0 }); }
   // The history (2026-11-15; designDay, THE SIXTEEN VERSIONS): where the river's clock starts, and whether a bus takes one
   // to the queue. The detour always opens at one's place in the queue (place). 'trunc' (the builds before) = 'arrive'.
-  const v = version === 'trunc' ? 'arrive' : version, bus = v === 'bus' || v === 'buswait', waited = v === 'buswait';
+  const v = version === 'trunc' ? 'arrive' : version, bus = v === 'bus' || v === 'buswait' || v === 'busplain', waited = v === 'buswait';
   const gk = gate === 'front' || gate === 'mid' ? gate : 'back', g = D.gate[gk] || D.gate.back, place = g.place != null ? g.place : D.dIdx, twoB = !!D.b2 && bridges !== 'one';   // (open: the lab's picture at the offer)
   // (2026-11-16, PROXIMITY) gate 'front': one stands 2d blocks short of the place of the offer, walking: on foot the day
   // starts later, walking straight from home to be there at tU
@@ -2134,7 +2145,9 @@ function viewOf(D, version, gate, open, bridges){
   return { version: v, gate: gk, gateKey: gk, gateIdx: g.idx, spec: open ? g.spec : null, back: g.back, openAtStart: false, place, byPlace: g.tU != null && !D.tutorial && D.tStart == null, tOffer: tOff,   // (the queue design: the offer at its moment of the river, tU, wherever one stands)
     bus: bv || (D.tutorial && D.bus ? D.bus : null),   // the bus: boarded on lane tile 'at', it waits 'wait' ticks, then drives to tile 'to'
     cutFrom: 0, startIdx: 0, b2: !!D.b2 && bridges !== 'one', bridges: D.b2 && bridges !== 'one' ? 'two' : 'one',   // 'one': the second bridge and its road are not there
-    tOffset: t0, slack, hideBefore: v === 'full' || (v === 'buswait' && D.tStart != null) ? -1 : t0 - 0.05 };
+    // (2026-12-02, the user: a day began with a person already crossing) walked with the progress, nothing before the walker's start
+    // is shown: the boats and the people who crossed before it are gone, as they are for the others
+    tOffset: t0, slack, hideBefore: v === 'full' ? (D.tStart != null && !D.waitOff && !D.quiet ? D.tStart - 0.05 : -1) : v === 'buswait' && D.tStart != null ? -1 : t0 - 0.05 };
 }
 // the bridge is down (for whoever is first in line): 3 s after each 6, and for good after the last boat
 const bridgeDownAt = (D, t) => t >= D.lastT || (D.rail ? D.rail.allSix : D.opens).some(o => o <= t && t < o + CFG.windowT);   // (the railway: down at every 6, used or lost)
@@ -2177,6 +2190,15 @@ function people(D, t, hideBefore){
       out.push({ x, y, k, moving: false, standing: true }); }
     else { const f = (t - c) / step, i = Math.floor(f); if (i >= route.length - 1) continue;   // crossing, then on to work
       const a = route[i], b = route[i + 1], g = f - i; out.push({ x: a[0] + (b[0] - a[0]) * g, y: a[1] + (b[1] - a[1]) * g, k, moving: true, phase: g, standing: false }); } }
+  return out;
+}
+// (2026-12-02, the user: THE OFFICE BUBBLE) the people who have reached work by river time t, in the order they arrived: each
+// walks from the bridge to the door along the route of people(), and leaves the map at the door (hidden: those who crossed
+// before hideBefore). The railway and the station are not covered (no longer used).
+function arrivedAt(D, t, hideBefore){
+  if (D.station || D.rail) return [];
+  const steps = 3 + (D.workDoor.x - (D.R + 2) + 1) + 1 - 1, out = [];
+  for (let k = 0; k < D.queue; k++){ const c = crossT(D, k); if (c <= hideBefore) continue; if (t >= c + steps * CFG.stepT) out.push(k); }
   return out;
 }
 // (2026-11-19, THE RAILWAY) the people: standing at the barrier in their order until the train has passed, then all
@@ -2296,7 +2318,7 @@ function placeHouse(D, G, at){
   return null;
 }
 
-return { dayFor, boardAt, b2Gate, homeBox, CFG, pDie, realized, stayPlan, rngOf, key, designDay, tutorialDay, prospect, viewOf, queueAt2, myWindowAt2, bridgeDownAt2, people2, buildGraph, detourPath, dist, noBridge, doorKey, edgeKey, afterSteps, tailSteps,
+return { arrivedAt, dayFor, boardAt, b2Gate, homeBox, CFG, pDie, realized, stayPlan, rngOf, key, designDay, tutorialDay, prospect, viewOf, queueAt2, myWindowAt2, bridgeDownAt2, people2, buildGraph, detourPath, dist, noBridge, doorKey, edgeKey, afterSteps, tailSteps,
   stayCost, altFixed, stayCostPos, altPos, perfectPos, stayFacts, neutralPrice, beliefAt, riverView, gOf, BUS_GAIN, bridgeDownAt, queueAt, laneAt, headAt, myWindowAt, people, riverAt, boatSpeed, placeHouse };
 })();
 if (typeof module !== 'undefined') module.exports = WTU;

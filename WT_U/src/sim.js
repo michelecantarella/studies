@@ -18,6 +18,7 @@
 const WTUSim = (() => {
 const { CFG, key, buildGraph, dist, noBridge, doorKey, edgeKey, bridgeDownAt, queueAt, myWindowAt, queueAt2, myWindowAt2, bridgeDownAt2, detourPath } = WTU;
 const TICK = 0.025, STEP = Math.round(CFG.stepT / TICK), BUS = CFG.busTicks || 4;
+const TUT_FAST = 12;   // (2026-12-02) the tutorial's bus: the water runs this many times faster during the ride, about as in the fast bus
 const DIRS = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };
 
 // view: WTU.viewOf(D, version, gate, false), plus hold: true for the tutorial
@@ -165,6 +166,17 @@ function tick(S){
   // (2026-11-24, the user: "let time run by itself again") CFG.worldByMoves false: the river's clock runs on every tick from
   // the first key (not during the bus's ride, busHold); true: only during one's moves (2026-11-20)
   S.n++; if (!S.hold && !S.busHold && (CFG.worldByMoves ? busy : S.keyed) && !frozen) S.rn++;
+  // (2026-12-02, the user: THE FAST BUS, 'busprog') during the ride the river's clock runs fast, from the day's start to the
+  // moment of the offer, so that one arrives at one's place as the offer comes having seen the boats, the rolls and the people
+  // crossing on the way; the ride itself lasts as long as the ordinary bus's
+  // (2026-12-02, the user: "let time run, with the waves") the water runs as fast as the river's clock during the fast ride:
+  // S.wx, the water's extra ticks beyond the real ones, S.wr the extra of the last tick (for the drawing between ticks); in
+  // the tutorial, where the river is held until the drawbridge, the water alone runs fast during the bus's ride
+  S.wr = 0;
+  if (S.bus && S.bus.state === 1 && S.V.bus.fast){ const b = S.V.bus, dur = (b.to - b.at) * BUS + (b.wait || 0), f = dur > 0 ? Math.min(1, (S.n - S.bus.boardN) / dur) : 1, rn0 = S.rn;
+    S.rn = (b.fast.tEnd - S.V.tOffset) / TICK * f; S.wr = Math.max(0, S.rn - rn0 - 1); }
+  else if (S.hold && S.bus && S.bus.state === 1) S.wr = TUT_FAST - 1;
+  S.wx = (S.wx || 0) + S.wr;
   if (busy) S.mn = (S.mn || 0) + 1;   // (the ticks of one's moves: the water flows with them, also while the river's clock is held, in the tutorial)
   if (frozen){ S.fzLeft--; S.fzDone++; }
   if (!busy){ S.idleN++; if (S.unlocked) S.idleAfterOfferN++; }

@@ -4,19 +4,22 @@ A game version of the study, seen from above: every day you walk from home to wo
 or by a detour. Since 2026-11-12 the whole study: consent, survey (income in bands), an interactive tutorial, five
 days, inactivity checks, saving (backend.txt, to be deployed: `BACKEND_URL` in index.html is still empty).
 
-**The ladder (2026-12-01, build WT_U-5).** Six versions in place of the eight below: three levels of what lies behind the
-participant at the offer, each with the walk back or not (`gate` `back` / `here`).
-- `bus`: nothing. Brought by bus to one's place as the offer comes. The bus now lets one off at one's place, the last free
-  place in the queue (it used to stop a block before, a leftover of an earlier build).
-- `quiet`: time only. The walk and the wait of `full`, from the same start and as long, but the port shut until the offer
-  (`WTU.dayFor`): no boat passes, nobody crosses; the people in front at the offer stand in the queue all along.
-- `full`: time and events. The same walk and wait, with the boats passing and the people in front crossing.
-The three sources of sunk cost each have their own comparison: time (`quiet` against `bus`), events (`full` against
-`quiet`, at equal time) and waste (`back` against `here`). `fullnw` and `buswait` stay in the code (older data, the demo
-menu) but are no longer assigned. A day row records `sunk_level` (0, 1, 2). Groups are of six; the Seeds sheet must be
-cleared before launch (its columns changed). Checked: the versions stay in sync (20/20), the detour is the same (60/60),
-replays are exact (500/500), `quiet` starts and reaches the offer with `full`, with no boat and nobody crossing before it.
-
+**2 x 2 x 2 (2026-12-02, build WT_U-5).** Eight versions: the wait x the progress x the walk back (`gate` `back` / `here`).
+- `full`: walked from home and waited in the queue, with the boats passing and the people in front crossing (wait, progress).
+- `quiet`: the same walk and wait, from the same start and as long, with the port shut until the offer: no boat passes,
+  nobody crosses (wait, no progress).
+- `busprog`: by bus to one's place, but the river's clock starts with the walker's (`D.tStart`) and runs fast during the
+  ride (`view.bus.fast`, `sim.js` tick), so that the same boats, rolls and people crossing are seen in the few seconds of the
+  ride, arriving as the offer comes (progress, no wait). The ride lasts as long as the ordinary bus's.
+- `bus`: the mirror of `busprog`, as `quiet` is of `full`: the same fast ride from the same start (`D.tStart0`), on the day without the boats before the offer, so that nothing happens on the way (nothing). `busplain` is the bus as it was (the river still), for the tutorial. The bus now lets one off at
+  one's place, the last free place in the queue (it used to stop a block before).
+The three sources of sunk cost: pure waiting, progress (goal gradient, completion; with the boats seen, as the dice are never
+altered) and waste (the walk back). The office bubble (`WTUDraw.officeBubble`, `WTU.arrivedAt`): the people who have reached
+work, in a speech bubble pointing at the office, from the first arrival, growing with them; its side is chosen once per day so
+that it never covers the road, at any size from 1 to 12 people, and then covers as little water as possible (0 of 300 maps
+cover the road; 160 did before). A day row records `switch_wait` and `switch_progress`. `fullnw` and `buswait` stay in the
+code (older data) but are no longer assigned. Nothing before the walker's start is shown (`hideBefore` = `D.tStart` with the progress), and `crossed_before_offer` counts only the people seen crossing. The demo bar has three menus: the wait, the progress, the walk back. Groups are of eight; the Seeds sheet must be cleared before launch. Checked:
+sync 20/20, the same detour 60/60, replays exact 600/600; `busprog` rides as long as `bus` and arrives at the offer.
 **The design at launch (2026-11-26).** The detour opens when one reaches the line at the drawbridge. The boats leave a
 stone port at the river's mouth on a timetable (shown on the right, a fixed minute ahead), falling from the offer along
 the curve of 13 November 2026; each boat leaves a little early or late, on its own draw, never touching its neighbours, so
@@ -47,6 +50,15 @@ every simulated run replayed exactly).
 (Before the S curve: `Q.peopleFirst` with `crossBefore`, the offer at the kPre-th 6, and the `preRamp` variants; all still in the code, off.)
 
 **The Arrivals panel** (90 s) shows the boats' timetabled arrivals at the port.
+
+**Boats passed** (2026-12-02): under the timer, the number of boats that have passed the drawbridge since one's start
+(those before `hideBefore` are not shown, so not counted). It runs fast during the bus ride with progress and stays at
+0 until the offer in the bus without it. Said in the tutorial on the drawbridge card. The replay shows the same counter.
+Nothing new is recorded: it follows from the day and the river's time.
+
+**The water on the fast ride** (2026-12-02): the waves run as fast as the river's clock during the bus ride (both bus
+versions), and ×12 during the tutorial's bus, where the river is still held: time is seen to run, nothing is said
+(`S.wx`, `S.wr` in sim.js; the bus's bobbing stays on the real clock).
 
 Simulated over 300 days, all of these hold:
 - no day fails;

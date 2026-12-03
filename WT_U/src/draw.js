@@ -597,7 +597,7 @@ function prepare(D, view, G, T){
   const over = []; for (const n of G.N.values()) if (n.l === 1 && t0.has(n.x + ',' + n.y) && !D.water.has(n.x + ',' + n.y)) over.push([n.x, n.y]);
   let stoneY = null; for (const n of G.N.values()) if (n.l === 1 && n.x === D.R) stoneY = n.y;
   const gate2 = WTU.b2Gate(D, Object.assign({}, view, { spec: (D.gate[view.gateKey || view.gate] || {}).spec }));
-  return { cv, T, D, G, view, over, stoneY, homeB, tall, gate2, trk, waves: Array.from({ length: Math.round(D.riverLen / 1.7) }, (_, i) => ({ s: i * 1.7 + hash(D, i, 3, 21), o: (hash(D, i, 5, 22) - .5) * 1.1 })) };
+  return { cv, T, D, G, view, over, stoneY, homeB, tall, gate2, trk, bubble: bubbleSpot(D, G), waves: Array.from({ length: Math.round(D.riverLen / 1.7) }, (_, i) => ({ s: i * 1.7 + hash(D, i, 3, 21), o: (hash(D, i, 5, 22) - .5) * 1.1 })) };
 }
 function overpass(c, x, y, T){
   const x0 = (x + .14) * T, w = T * .72, y0 = (y - .42) * T, h = T * 1.84;
@@ -814,7 +814,7 @@ function frame(c, sc, st){
     // (2026-11-17, the user: the walker hidden by the bus at its stop) until one has boarded, one is drawn in front of the bus
     const waitingBus = [st.bus, st.dbus].filter(b => b && !b.riding), plBase = pl ? Math.max(pl.y + .75, ...waitingBus.map(b => b.y + .9 + .01)) : 0;
     if (pl) movers.push({ me: true, x0: pl.x + .2, x1: pl.x + .8, y0: pl.y - .1, y1: pl.y + .8, base: plBase, draw: () => { if (behindHouse) c.globalAlpha = .4; person(c, (pl.x + .5) * T, (pl.y + .45) * T, T, pl); c.globalAlpha = 1; } });
-    for (const b of [st.bus, st.dbus]) if (b) movers.push({ x0: b.x - .6, x1: b.x + 1.6, y0: b.y - 1, y1: b.y + .95, base: b.y + .9, draw: () => bus(c, b, T, wt) });
+    for (const b of [st.bus, st.dbus]) if (b) movers.push({ x0: b.x - .6, x1: b.x + 1.6, y0: b.y - 1, y1: b.y + .95, base: b.y + .9, draw: () => bus(c, b, T, st.bt != null ? st.bt : wt) });   // (st.bt: the real time, so that the bus does not shake while the water runs fast)
     for (const q of trainItems) movers.push(q);
     const plants = sc.tall.map(p => ({ p, x0: p.x - wR(p), x1: p.x + wR(p), y0: top(p), y1: p.y + .15, base: p.y }))
       .filter(o => !houses.some(h => o.base < h.base && o.x1 > h.x0 && o.x0 < h.x1 && o.y1 > h.y0 && o.y0 < h.y1));   // (a plant behind a house stays in the ground picture)
@@ -839,6 +839,8 @@ function frame(c, sc, st){
     for (const b of D.b2.boats){ if (t >= b.t - 0.7 && t < b.t) r2 = b; else if (t >= b.t && t < b.t + 1.7) s2 = b; }
     if (r2) dice(c, (D.R + 1) * T, (D.b2.Y2 - 1.25) * T, T * 1.1, rollingFaces(), 'roll');
     else if (s2) dice(c, (D.R + 1) * T, (D.b2.Y2 - 1.25) * T, T * 1.1, s2.roll, s2.open ? 'win' : 'lose'); }
+  // (2026-12-02) the people who have reached work, in the office bubble (over everything on the map)
+  if (!st.noBubble) officeBubble(c, D, sc.bubble, WTU.arrivedAt(D, t, view.hideBefore), T);
   // marks (lab)
   if (st.marks){ const mk = (p, col, txt) => { c.fillStyle = col; ell(c, (p[0] + .5) * T, (p[1] + .5) * T, T * .46, T * .46); c.fill(); c.fillStyle = '#fff'; c.font = `700 ${Math.round(T * .6)}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, (p[0] + .5) * T, (p[1] + .55) * T); c.textBaseline = 'alphabetic'; };
     if (st.marks.start) mk(D.path[view.startIdx], '#d35400', 'S'); }
@@ -849,8 +851,71 @@ function snapshot(c, D, view, T, t, extra){
   frame(c, sc, Object.assign({ t, down: WTU.bridgeDownAt(D, t) ? 1 : 0, unlocked: !!view.spec, player: null, buoy: null }, extra || {}));
   return sc;
 }
+// (2026-12-02, the user: THE OFFICE BUBBLE) the people who have reached work, shown in a speech bubble pointing at the office,
+// in the colours of a yard (sand, a dashed brown border, the tail dashed too). It appears with the first person and grows with
+// them, up to six a row. Its side (below, above, right or left of the office) and its shift are chosen once for the day, for
+// a bubble of two full rows, so that it never covers the road (at any size) and covers as little water as possible; it
+// then grows from there.
+// Sizes in tiles: a person reaches from 0.485 above its centre (the head) to 0.39 below (the shadow), 0.24 to each side, so
+// the margins are measured from these edges and are the same on all four sides.
+const BUB = { cell: .62, row: 1.0, up: .485, down: .39, half: .24, pad: .3, tail: .5, tw: .28, r: .32, per: 6 };
+function bubbleSize(n){ const cols = Math.min(n, BUB.per), rows = Math.ceil(n / BUB.per);
+  return { cols, rows, w: (cols - 1) * BUB.cell + 2 * BUB.half + 2 * BUB.pad, h: (rows - 1) * BUB.row + BUB.up + BUB.down + 2 * BUB.pad }; }
+// the box of the bubble (tiles) for n people at a spot: { x0, y0, x1, y1, tip: [x, y], side }
+// (2026-12-02, the user: with one person the tail ran over the rounded corners) the corners' radius and the tail's half
+// width shrink with a small bubble, so that the tail always leaves from the straight part of its side, and the shift
+// chosen for the day is cut down to what the side allows
+function bubbleBox(spot, n){ const { w, h } = bubbleSize(n), [ax, ay] = spot.anchor, s = spot.side, horiz = s === 'below' || s === 'above', span = horiz ? w : h;
+  const r = Math.min(BUB.r, w / 4, h / 4), tw = Math.max(.08, Math.min(BUB.tw, (span - 2 * r) / 2 - .06)), lim = Math.max(0, span / 2 - r - tw - .04), sh = Math.max(-lim, Math.min(lim, spot.shift)); let x0, y0;
+  if (s === 'below'){ x0 = ax + sh - w / 2; y0 = ay + BUB.tail; }
+  else if (s === 'above'){ x0 = ax + sh - w / 2; y0 = ay - BUB.tail - h; }
+  else if (s === 'right'){ x0 = ax + BUB.tail; y0 = ay + sh - h / 2; }
+  else { x0 = ax - BUB.tail - w; y0 = ay + sh - h / 2; }
+  return { x0, y0, x1: x0 + w, y1: y0 + h, tip: [ax, ay], side: s, r, tw }; }
+function bubbleSpot(D, G){
+  if (!D.work || !D.water) return null;
+  const b = D.work, roads = new Set(); if (G) for (const n of G.N.values()) roads.add(n.x + ',' + n.y);
+  const anchors = { below: [b.x + 1.5, b.y + 2.05], above: [b.x + 1.5, b.y - .15], right: [b.x + 3.05, b.y + 1], left: [b.x - .05, b.y + 1] };
+  const pref = { below: 0, above: .02, right: .04, left: .06 }, ref = bubbleSize(BUB.per * 2);
+  let best = null;
+  for (const side of ['below', 'above', 'right', 'left']) for (const shift of [0, -.5, .5, -1, 1, -1.5, 1.5, -2, 2]){
+    const sp = { side, anchor: anchors[side], shift }, bx = bubbleBox(sp, BUB.per * 2), span = side === 'below' || side === 'above' ? ref.w : ref.h;
+    // the tail must leave the box through its side, away from the corners
+    if (Math.abs(shift) > span / 2 - BUB.r - BUB.tw - .1) continue;
+    let wet = 0, out = 0, n = 0, roadMax = 0;
+    for (let y = bx.y0 + .125; y < bx.y1; y += .25) for (let x = bx.x0 + .125; x < bx.x1; x += .25){ n++; const k = Math.floor(x) + ',' + Math.floor(y);
+      if (x < 0 || y < 0 || x > D.W || y > D.H) out++; else if (D.water.has(k)) wet++; }
+    // (2026-12-02, the user: "the bubble must not cover the road") the road is checked for every size the bubble takes as it
+    // grows (it grows from the tail, so a small bubble sits where the big one does not), and weighs far more than water:
+    // among the spots that leave the road free, the one with the least water
+    for (const m of [1, 2, 3, 4, 5, 6, 9, 12]){ const bm = bubbleBox(sp, m); let rd = 0, nm = 0;
+      for (let y = bm.y0 + .125; y < bm.y1; y += .25) for (let x = bm.x0 + .125; x < bm.x1; x += .25){ nm++; if (roads.has(Math.floor(x) + ',' + Math.floor(y))) rd++; }
+      roadMax = Math.max(roadMax, rd / nm); }
+    const score = (wet + 3 * out) / n + 20 * roadMax + pref[side] + .01 * Math.abs(shift);
+    if (!best || score < best.score) best = Object.assign(sp, { score }); }
+  return best; }
+function officeBubble(c, D, spot, ks, T){
+  if (!spot || !ks.length) return;
+  const n = ks.length, bx = bubbleBox(spot, n), X0 = bx.x0 * T, Y0 = bx.y0 * T, X1 = bx.x1 * T, Y1 = bx.y1 * T, r = bx.r * T, tw = bx.tw * T;
+  const [tx, ty] = [bx.tip[0] * T, bx.tip[1] * T], s = bx.side;
+  // one path: the rounded box with the tail on its side, so that the dashed border runs round the tail too
+  const path = () => { c.beginPath(); c.moveTo(X0 + r, Y0);
+    if (s === 'below'){ c.lineTo(tx - tw, Y0); c.lineTo(tx, ty); c.lineTo(tx + tw, Y0); }
+    c.lineTo(X1 - r, Y0); c.arcTo(X1, Y0, X1, Y0 + r, r);
+    if (s === 'left'){ c.lineTo(X1, ty - tw); c.lineTo(tx, ty); c.lineTo(X1, ty + tw); }
+    c.lineTo(X1, Y1 - r); c.arcTo(X1, Y1, X1 - r, Y1, r);
+    if (s === 'above'){ c.lineTo(tx + tw, Y1); c.lineTo(tx, ty); c.lineTo(tx - tw, Y1); }
+    c.lineTo(X0 + r, Y1); c.arcTo(X0, Y1, X0, Y1 - r, r);
+    if (s === 'right'){ c.lineTo(X0, ty + tw); c.lineTo(tx, ty); c.lineTo(X0, ty - tw); }
+    c.lineTo(X0, Y0 + r); c.arcTo(X0, Y0, X0 + r, Y0, r); c.closePath(); };
+  c.save(); c.shadowColor = 'rgba(0,0,0,.25)'; c.shadowBlur = T * .22; c.shadowOffsetY = T * .07; c.fillStyle = '#efe3c6'; path(); c.fill(); c.restore();
+  c.save(); c.strokeStyle = '#8a6a3a'; c.lineWidth = Math.max(1.5, T * .08); c.lineJoin = 'round'; c.setLineDash([T * .2, T * .09]); path(); c.stroke(); c.restore();
+  const cx = (X0 + X1) / 2;
+  for (let i = 0; i < n; i++){ const rr = Math.floor(i / BUB.per), k = i % BUB.per, inRow = Math.min(BUB.per, n - rr * BUB.per), k0 = ks[i];
+    const x = cx + (k - (inRow - 1) / 2) * BUB.cell * T, y = Y0 + (BUB.pad + BUB.up + rr * BUB.row) * T;
+    person(c, x, y, T, { col: CROWD[k0 % CROWD.length], skin: SKIN[(k0 * 3 + (D.seed || 0)) % SKIN.length] }); } }
 // (2026-11-26, the user: "the lab's white ghosts are hard to see, do better") one of the people in the queue, the k-th, in its
 // own clothes and skin as in the game, faded (alpha): for the lab, the people who crossed before the offer
 function ghostPerson(c, x, y, T, k, seed, alpha){ c.save(); c.globalAlpha = alpha == null ? .5 : alpha; person(c, x, y, T, { col: CROWD[k % CROWD.length], skin: SKIN[(k * 3 + (seed || 0)) % SKIN.length] }); c.restore(); }
-return { prepare, frame, snapshot, die, dice, rollingFaces, winFaces, COL, busDraw: bus, stopAt, ghostPerson };
+return { prepare, frame, snapshot, die, dice, rollingFaces, winFaces, COL, busDraw: bus, stopAt, ghostPerson, officeBubble, bubbleSpot, bubbleBox };
 })();
