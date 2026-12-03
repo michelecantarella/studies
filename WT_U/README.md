@@ -51,6 +51,30 @@ every simulated run replayed exactly).
 
 **The Arrivals panel** (90 s) shows the boats' timetabled arrivals at the port.
 
+**Backend under load** (2026-12-03): a load test of 50 participants at once (scratchpad `loadtest.js`, pids
+`LOADTEST_*`, study_id `pilot`) saved 49 of 864 progress writes and completed 15 of 50: every request held the one script
+lock ~3 s (whole-column reads of Days, Meta and Seeds; single-cell writes), and `waitLock` threw "Lock timeout" as an HTML
+page. Now: rows found with the sheet's TextFinder; the Meta row read once per request; Days rows written in one block;
+Seeds read only on a claim, cells of a version written together; headers checked every 10 min (cache); the lookup without
+the lock; a lock not obtained in 20 s answers `{ busy: true }`. The page tries again on `busy` (30 s timeout, random growing
+waits; claim 6 tries, completion 8, about three minutes). Checked on an in-memory mock of Sheets (scratchpad `mockbackend.js`).
+
+**Fill mode** (2026-12-03): script property `FILL_ONLY` = 1 (no new deployment). A page claims with `flex: true`; in fill
+mode the backend chooses the five versions among the open places (`seedClaimFill_`: designs with most places taken first,
+in each the scarcest open version; the one-design-per-pair rule), the page takes them and fills the rest with new designs.
+`?action=pool` gives `open_total`, `participants_fit`, `fill_mode`. Simulated on 2000 (scratchpad `fillsim.js`): days in
+designs complete in all eight versions 96.0% without it, 99.4% switched on 100 from the end (98.8% at 75, 99.0–99.2% at
+150–400). Early exits release their unplayed claims at once (`release` with the exit's save).
+
+**Reinvite** (2026-12-03): a session sent again with `&reinvite=1` keeps the days played; for the others the page sends
+`seedClaim` with `release` (its old claims, opened again only if still its own) and claims the days not begun again from the
+pool, in the same versions and types, under the rule that no two people share more than one design (`replanRest_`). A day
+begun and cut is redone as before, on a design of its own outside the pool. Checked on the Sheets mock (`reinvite_test.js`).
+
+**Backups** (2026-12-03): when the final save fails, the participant can download or copy an encrypted backup (same key
+and envelope as WT_F). `tools/decrypt_backups.R [IN_DIR] [OUT_XLSX]` decrypts them and writes the Meta and Days sheets
+with the backend's columns. The private key stays in `DATA/WastedTime/keys`, never in the study folder.
+
 **Boats passed** (2026-12-02): under the timer, the number of boats that have passed the drawbridge since one's start
 (those before `hideBefore` are not shown, so not counted). It runs fast during the bus ride with progress and stays at
 0 until the offer in the bus without it. Said in the tutorial on the drawbridge card. The replay shows the same counter.

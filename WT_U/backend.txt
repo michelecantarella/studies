@@ -23,9 +23,11 @@
  *
  * GET  ?action=lookup&pid=XXX   → { found, study_complete, resume_snapshot }
  * GET  ?action=pool             → versions still waiting to be played
- * POST { action:'progress', pid, study_id, session_id, study_level, days, snapshot } → { ok }  (non-blocking)
+ * POST { action:'progress', pid, study_id, session_id, study_level, days, snapshot, release? } → { ok }  (non-blocking;
+ *      release: on an early exit, the claims of the days not played, opened again if still this pid's)
  * POST { action:'complete', pid, study_id, session_id, study_level, days }           → { ok }  (blocking, idempotent)
- * POST { action:'seedClaim', pid, study_id, slots:[{version}] }  → { ok, seeds:[{seed_id, alt_type, version} | null] }
+ * POST { action:'seedClaim', pid, study_id, slots:[{version}], release?:[{seed_id, version}] }  → { ok, released, seeds:[{seed_id, alt_type, version} | null] }
+ *      (release: a reinvited session's old claims of the days it has not played, opened again if still its own)
  * POST { action:'seedAdd',   pid, study_id, seeds:[{seed_id, alt_type, version}] } → { ok }
  */
 
@@ -103,13 +105,23 @@ VERSIONS_.forEach(function(v) { SEED_HEADER.push(v + '_status', v + '_pid', v + 
 var SEED_CLAIM_HOURS = 3;
 
 // ── Sheet helpers ────────────────────────────────────────────────
+// (2026-12-03, the load test: 50 at once saved little) the header is checked once every ten minutes per sheet, not on
+// every request (the check is remembered in the script's cache)
 function ensureSheet_(name, header) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet(), sheet = ss.getSheetByName(name);
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sheet = ss.getSheetByName(name), cache = CacheService.getScriptCache(), ck = 'hdr_' + name + '_' + header.length;
+  if (sheet && cache.get(ck) === '1') return sheet;
   if (!sheet) sheet = ss.insertSheet(name);
   var current = sheet.getLastColumn() > 0 ? sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), header.length)).getValues()[0] : [];
   var matches = current.length >= header.length && header.every(function(h, i) { return current[i] === h; });
   if (!matches) { sheet.getRange(1, 1, 1, header.length).setValues([header]); sheet.setFrozenRows(1); }
+  cache.put(ck, '1', 600);
   return sheet;
+}
+// the rows (from 2) whose first column is this pid: found by the sheet's own search, not by reading the whole column
+function rowsOfPid_(sheet, pid) {
+  var last = sheet.getLastRow(); if (last < 2) return [];
+  return sheet.getRange(2, 1, last - 1, 1).createTextFinder(String(pid)).matchEntireCell(true).matchCase(true).findAll()
+    .map(function(r) { return r.getRow(); });
 }
 // A cell holds at most 50,000 characters (Excel opens 32,767): long texts are split over several columns.
 var CELL_MAX = 30000;
@@ -127,23 +139,22 @@ function cellValue_(v) {
   }
   return v;
 }
-function writeRow_(sheet, rowIndex, isNew, updates, header) {
-  var row = isNew ? new Array(header.length).fill('') : sheet.getRange(rowIndex, 1, 1, header.length).getValues()[0];
+// existing: the row's values when the caller has already read them (then not read again)
+function writeRow_(sheet, rowIndex, isNew, updates, header, existing) {
+  var row = isNew ? new Array(header.length).fill('') : (existing ? existing.slice() : sheet.getRange(rowIndex, 1, 1, header.length).getValues()[0]);
   while (row.length < header.length) row.push('');
   updates.forEach(function(p) { var c = header.indexOf(p[0]); if (c !== -1) row[c] = cellValue_(p[1]); });
   sheet.getRange(rowIndex, 1, 1, header.length).setValues([row]);
 }
-function findMetaRow_(sheet, pid) {
-  var last = sheet.getLastRow(); if (last < 2) return null;
-  var data = sheet.getRange(2, 1, last - 1, 1).getValues();
-  for (var i = 0; i < data.length; i++) if (String(data[i][0]) === String(pid)) return i + 2;
-  return null;
-}
+function findMetaRow_(sheet, pid) { var r = rowsOfPid_(sheet, pid); return r.length ? r[0] : null; }
+// the Meta row of a pid and its values, read once per request: { row, values } or null
+function metaRowOf_(sheet, pid) { var r = findMetaRow_(sheet, pid); return r ? { row: r, values: sheet.getRange(r, 1, 1, META_HEADER.length).getValues()[0] } : null; }
 
 // ── Meta ─────────────────────────────────────────────────────────
-function upsertMeta_(sheet, pid, study_id, session_id, sl, snapshot, now, setComplete) {
-  var rowIndex = findMetaRow_(sheet, pid), isNew = !rowIndex;
-  if (isNew) rowIndex = sheet.getLastRow() + 1;
+function upsertMeta_(sheet, pid, study_id, session_id, sl, snapshot, now, setComplete, found) {
+  // (2026-12-03) found: the row already read by the caller (metaRowOf_), so that it is searched and read once
+  if (found === undefined) found = metaRowOf_(sheet, pid);
+  var isNew = !found, rowIndex = isNew ? sheet.getLastRow() + 1 : found.row;
   var updates = [['prolific_pid', pid], ['study_id', study_id || ''], ['session_id', session_id || ''], ['last_updated_iso', now]];
   META_HEADER.forEach(function(col) {
     if (['prolific_pid', 'study_id', 'session_id', 'last_updated_iso', 'study_complete_at', 'consent_at', 'reload_log_json'].indexOf(col) >= 0 || SNAP_COLS_.indexOf(col) >= 0) return;
@@ -153,19 +164,19 @@ function upsertMeta_(sheet, pid, study_id, session_id, sl, snapshot, now, setCom
   if (setComplete) updates.push(['study_complete_at', now]);
   var parts = splitCell_(setComplete ? '' : JSON.stringify(snapshot || {}), SNAP_COLS_.length);
   SNAP_COLS_.forEach(function(c, k) { updates.push([c, parts[k]]); });
-  var existing = isNew ? null : sheet.getRange(rowIndex, 1, 1, META_HEADER.length).getValues()[0];
+  var existing = isNew ? null : found.values;
   if (sl.consent_at && !(existing && existing[META_HEADER.indexOf('consent_at')])) updates.push(['consent_at', sl.consent_at]);
   // a write never blanks a value already stored (only the snapshot may be cleared, on completion)
   if (existing) updates = updates.filter(function(p) {
     if (SNAP_COLS_.indexOf(p[0]) >= 0) return true;
     return !(p[1] === '' || p[1] === null || p[1] === undefined || p[1] === '[]' || p[1] === '{}');
   });
-  writeRow_(sheet, rowIndex, isNew, updates, META_HEADER);
+  writeRow_(sheet, rowIndex, isNew, updates, META_HEADER, existing);
 }
 // a progress write is ignored when the study is already complete, or comes from a stale page (fewer days done than stored)
-function staleProgress_(sheet, pid, sl) {
-  var rowIndex = findMetaRow_(sheet, pid); if (!rowIndex) return false;
-  var row = sheet.getRange(rowIndex, 1, 1, META_HEADER.length).getValues()[0];
+function staleProgress_(found, sl) {
+  if (!found) return false;
+  var row = found.values;
   if (row[META_HEADER.indexOf('study_complete_at')]) return true;
   return sl.days_done != null && Number(sl.days_done) < Number(row[META_HEADER.indexOf('days_done')] || 0);
 }
@@ -173,27 +184,32 @@ function staleProgress_(sheet, pid, sl) {
 // ── Days ─────────────────────────────────────────────────────────
 function upsertDayRows_(sheet, pid, study_id, session_id, demo_mode, days, now) {
   if (!days || !days.length) return;
-  var cPid = DAY_HEADER.indexOf('prolific_pid'), cDay = DAY_HEADER.indexOf('day'), cAtt = DAY_HEADER.indexOf('attempt'), cLatest = DAY_HEADER.indexOf('is_latest_attempt');
-  var last = sheet.getLastRow(), map = {};   // day → { attempt → row }
-  if (last >= 2) { var data = sheet.getRange(2, 1, last - 1, Math.max(cPid, cDay, cAtt) + 1).getValues();
-    for (var i = 0; i < data.length; i++) { if (String(data[i][cPid]) !== String(pid)) continue; var k = String(data[i][cDay]); (map[k] = map[k] || {})[Number(data[i][cAtt]) || 1] = i + 2; } }
-  var touched = {};
+  // (2026-12-03, the load test) the pid's rows found by the sheet's search and read in one block (the first columns, up to
+  // is_latest_attempt); the new rows written together in one block; is_latest_attempt set in the rows as they are written,
+  // and only an older attempt that stops being the latest is touched apart (a reload: rare)
+  var cPid = DAY_HEADER.indexOf('prolific_pid'), cDay = DAY_HEADER.indexOf('day'), cAtt = DAY_HEADER.indexOf('attempt'), cLatest = DAY_HEADER.indexOf('is_latest_attempt'), nC = Math.max(cPid, cDay, cAtt, cLatest) + 1;
+  var map = {}, latestNow = {}, rows = rowsOfPid_(sheet, pid);   // map: day → { attempt → row }; latestNow: row → is_latest as stored
+  if (rows.length) { var r0 = Math.min.apply(null, rows), r1 = Math.max.apply(null, rows), data = sheet.getRange(r0, 1, r1 - r0 + 1, nC).getValues();
+    rows.forEach(function(r) { var v = data[r - r0]; if (String(v[cPid]) !== String(pid)) return; var k = String(v[cDay]); (map[k] = map[k] || {})[Number(v[cAtt]) || 1] = r; latestNow[r] = v[cLatest]; }); }
+  var mx = {}; days.forEach(function(d) { var k = String(d.day), att = Number(d.attempt) || 1; mx[k] = Math.max(mx[k] || 0, att); });
+  Object.keys(map).forEach(function(k) { Object.keys(map[k]).forEach(function(a) { mx[k] = Math.max(mx[k] || 0, Number(a)); }); });
+  var fresh = [], next = sheet.getLastRow() + 1;
   days.forEach(function(d) {
     var k = String(d.day), att = Number(d.attempt) || 1; map[k] = map[k] || {};
-    var rowIndex = map[k][att], isNew = !rowIndex; if (isNew) rowIndex = sheet.getLastRow() + 1;
-    var updates = [['prolific_pid', pid], ['study_id', study_id || ''], ['session_id', session_id || ''], ['demo_mode', demo_mode != null ? demo_mode : ''], ['attempt', att], ['last_updated_iso', now]];
+    var rowIndex = map[k][att], isNew = !rowIndex;
+    var updates = [['prolific_pid', pid], ['study_id', study_id || ''], ['session_id', session_id || ''], ['demo_mode', demo_mode != null ? demo_mode : ''], ['attempt', att], ['last_updated_iso', now], ['is_latest_attempt', att === mx[k] ? 1 : 0]];
     DAY_HEADER.forEach(function(col) {
       if (['prolific_pid', 'study_id', 'session_id', 'demo_mode', 'attempt', 'is_latest_attempt', 'last_updated_iso'].indexOf(col) >= 0 || INPUT_COLS_.indexOf(col) >= 0) return;
       if (Object.prototype.hasOwnProperty.call(d, col)) updates.push([col, d[col]]);
     });
     if (Object.prototype.hasOwnProperty.call(d, 'inputs')) { var parts = splitCell_(String(d.inputs || ''), INPUT_COLS_.length); INPUT_COLS_.forEach(function(c, j) { updates.push([c, parts[j]]); }); }
-    writeRow_(sheet, rowIndex, isNew, updates, DAY_HEADER);
-    map[k][att] = rowIndex; touched[k] = true;
+    if (isNew){ var row = new Array(DAY_HEADER.length).fill(''); updates.forEach(function(p) { var c = DAY_HEADER.indexOf(p[0]); if (c !== -1) row[c] = cellValue_(p[1]); }); fresh.push(row); map[k][att] = next++; }
+    else { writeRow_(sheet, rowIndex, false, updates, DAY_HEADER); latestNow[rowIndex] = att === mx[k] ? 1 : 0; }
   });
-  Object.keys(touched).forEach(function(k) {
-    var atts = Object.keys(map[k]).map(Number), mx = Math.max.apply(null, atts);
-    atts.forEach(function(a) { var cell = sheet.getRange(map[k][a], cLatest + 1), want = a === mx ? 1 : 0; if (cell.getValue() !== want) cell.setValue(want); });
-  });
+  if (fresh.length) sheet.getRange(sheet.getLastRow() + 1, 1, fresh.length, DAY_HEADER.length).setValues(fresh);
+  // an older attempt of a day that has a newer one now: its is_latest_attempt to 0
+  Object.keys(map).forEach(function(k) { Object.keys(map[k]).forEach(function(a) { var r = map[k][a];
+    if (Number(a) !== mx[k] && latestNow[r] !== undefined && latestNow[r] !== 0 && latestNow[r] !== '0') sheet.getRange(r, cLatest + 1).setValue(0); }); });
 }
 
 // ── The pool of designs ──────────────────────────────────────────
@@ -201,7 +217,13 @@ function seedRows_(sheet) {
   var last = sheet.getLastRow(); if (last < 2) return [];
   return sheet.getRange(2, 1, last - 1, SEED_HEADER.length).getValues().map(function(r, i) { var o = { _row: i + 2 }; SEED_HEADER.forEach(function(h, j) { o[h] = r[j]; }); return o; });
 }
-function seedSet_(sheet, row, fields) { Object.keys(fields).forEach(function(k) { var c = SEED_HEADER.indexOf(k); if (c >= 0) sheet.getRange(row, c + 1).setValue(fields[k]); }); }
+// (2026-12-03) the fields of one version (status, pid, at: three columns side by side) written in one call
+function seedSet_(sheet, row, fields) {
+  var cs = Object.keys(fields).map(function(k) { return SEED_HEADER.indexOf(k); }).filter(function(c) { return c >= 0; }); if (!cs.length) return;
+  var c0 = Math.min.apply(null, cs), c1 = Math.max.apply(null, cs), cur = c1 - c0 + 1 === cs.length ? new Array(cs.length).fill('') : sheet.getRange(row, c0 + 1, 1, c1 - c0 + 1).getValues()[0];
+  Object.keys(fields).forEach(function(k) { var c = SEED_HEADER.indexOf(k); if (c >= 0) cur[c - c0] = fields[k]; });
+  sheet.getRange(row, c0 + 1, 1, c1 - c0 + 1).setValues([cur]);
+}
 function seedOpen_(r, v, nowMs) {
   var st = r[v + '_status']; if (st === 'open') return true;
   if (st === 'claimed') { var t = Date.parse(r[v + '_at']); return !(t > 0) || nowMs - t > SEED_CLAIM_HOURS * 3600 * 1000; }
@@ -235,25 +257,72 @@ function seedClaim_(pid, slots, now, study_id) {
   });
   return out;
 }
+// (2026-12-03, the user: "a clean-up mode, so that the designs left are played instead of new ones") THE FILL MODE, on when the
+// script property FILL_ONLY is '1' (Apps Script: Project settings → Script properties; no new deployment needed). A page that
+// asks with flex: true is then given n versions of the backend's choosing instead of its own draw: designs with the most
+// versions done first, in each the version still open that is scarcest over the pool, n different versions on n different
+// designs, under the same rule (no one shared on two designs). Fewer than n when nothing else fits: the page adds new designs
+function fillMode_() { try { return PropertiesService.getScriptProperties().getProperty('FILL_ONLY') === '1'; } catch (err) { return false; } }
+function seedClaimFill_(pid, n, now, study_id) {
+  var pilot = isPilotStudy_(study_id), sheet = ensureSheet_(SEED_SHEET, SEED_HEADER), rows = seedRows_(sheet), nowMs = Date.parse(now), out = [], usedV = {}, partners = {};
+  var others = function(r) { return VERSIONS_.map(function(v) { return String(r[v + '_pid'] || ''); }).filter(function(p) { return p && p !== String(pid); }); };
+  var mine = function(r) { return VERSIONS_.some(function(v) { return String(r[v + '_pid']) === String(pid); }); };
+  rows.forEach(function(r) { if (mine(r)) others(r).forEach(function(p) { partners[p] = true; }); });
+  var openN = {}; VERSIONS_.forEach(function(v) { openN[v] = 0; });
+  var cand = rows.filter(function(r) { return isPilotStudy_(r.study_id) === pilot && !mine(r); });
+  cand.forEach(function(r) { VERSIONS_.forEach(function(v) { if (seedOpen_(r, v, nowMs)) openN[v]++; }); });
+  cand.forEach(function(r) { r._done = VERSIONS_.filter(function(w) { return r[w + '_status'] === 'done'; }).length; r._busy = VERSIONS_.filter(function(w) { return !seedOpen_(r, w, nowMs); }).length; });
+  cand.sort(function(a, b) { return (b._busy - a._busy) || (b._done - a._done) || ((Date.parse(a.created_at) || 0) - (Date.parse(b.created_at) || 0)); });
+  for (var i = 0; i < cand.length && out.length < n; i++) {
+    var r = cand[i]; if (others(r).some(function(p) { return partners[p]; })) continue;
+    var vs = VERSIONS_.filter(function(v) { return !usedV[v] && seedOpen_(r, v, nowMs); }); if (!vs.length) continue;
+    vs.sort(function(a, b) { return openN[a] - openN[b]; });
+    var v = vs[0]; usedV[v] = true; openN[v]--; others(r).forEach(function(p) { partners[p] = true; });
+    var f = {}; f[v + '_status'] = 'claimed'; f[v + '_pid'] = pid; f[v + '_at'] = now; seedSet_(sheet, r._row, f);
+    out.push({ seed_id: r.seed_id, alt_type: r.alt_type, version: v });
+  }
+  return out;
+}
 function seedAdd_(pid, study_id, seeds, now) {
-  var sheet = ensureSheet_(SEED_SHEET, SEED_HEADER);
+  var sheet = ensureSheet_(SEED_SHEET, SEED_HEADER), rows = [];
   (seeds || []).forEach(function(s) {
     var row = new Array(SEED_HEADER.length).fill(''), put = function(k, v) { row[SEED_HEADER.indexOf(k)] = v; };
     put('seed_id', s.seed_id); put('alt_type', s.alt_type); put('study_id', study_id || ''); put('created_at', now); put('created_by', pid);
     VERSIONS_.forEach(function(v) { if (v === s.version) { put(v + '_status', 'claimed'); put(v + '_pid', pid); put(v + '_at', now); } else put(v + '_status', 'open'); });
-    sheet.appendRow(row);
+    rows.push(row);
   });
+  // (2026-12-03) the new designs written in one call
+  if (rows.length) sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, SEED_HEADER.length).setValues(rows);
 }
 // the days saved also mark their design's version done, in the same write (days played to the end: arrived or given up)
 function markSeedsDone_(pid, days, now) {
   var todo = (days || []).filter(function(d) { return d && Number(d.day) > 0 && (d.seed_role === 'pair' || d.seed_role === 'new') && (d.outcome === 'arrived' || d.outcome === 'gave_up'); });
   if (!todo.length) return;
-  var sheet = ensureSheet_(SEED_SHEET, SEED_HEADER), byId = {}; seedRows_(sheet).forEach(function(r) { byId[String(r.seed_id)] = r; });
+  // (2026-12-03, the load test: every save read the whole pool) each design's row found by the sheet's search on its seed,
+  // and only its three cells of this version read and written
+  var sheet = ensureSheet_(SEED_SHEET, SEED_HEADER), last = sheet.getLastRow(); if (last < 2) return;
+  var ids = sheet.getRange(2, 1, last - 1, 1);
   todo.forEach(function(d) {
-    var r = byId[String(d.seed)], v = d.version + '_' + d.gate + '_' + (+d.bridges === 1 ? 'one' : 'two'); if (!r || VERSIONS_.indexOf(v) < 0) return;
-    if (r[v + '_status'] === 'done' && String(r[v + '_pid']) === String(pid)) return;
-    var f = {}; f[v + '_status'] = 'done'; f[v + '_pid'] = pid; f[v + '_at'] = now; seedSet_(sheet, r._row, f);
+    var v = d.version + '_' + d.gate + '_' + (+d.bridges === 1 ? 'one' : 'two'); if (VERSIONS_.indexOf(v) < 0) return;
+    var hit = ids.createTextFinder(String(d.seed)).matchEntireCell(true).findNext(); if (!hit) return;
+    var row = hit.getRow(), c0 = SEED_HEADER.indexOf(v + '_status'), cur = sheet.getRange(row, c0 + 1, 1, 3).getValues()[0];
+    if (cur[0] === 'done' && String(cur[1]) === String(pid)) return;
+    sheet.getRange(row, c0 + 1, 1, 3).setValues([['done', pid, now]]);
   });
+}
+// (2026-12-03, the user: a session sent again with &reinvite=1 gets new designs for the days it has not played) its old
+// claims are opened again, only where still claimed by this pid (a claim that expired and went to someone else is left alone)
+function seedRelease_(pid, release) {
+  var sheet = ensureSheet_(SEED_SHEET, SEED_HEADER), last = sheet.getLastRow(); if (last < 2 || !release || !release.length) return 0;
+  var ids = sheet.getRange(2, 1, last - 1, 1), n = 0;
+  release.forEach(function(x) {
+    var v = x && x.version; if (VERSIONS_.indexOf(v) < 0) return;
+    var hit = ids.createTextFinder(String(x.seed_id)).matchEntireCell(true).findNext(); if (!hit) return;
+    var row = hit.getRow(), c0 = SEED_HEADER.indexOf(v + '_status'), cur = sheet.getRange(row, c0 + 1, 1, 3).getValues()[0];
+    if (cur[0] !== 'claimed' || String(cur[1]) !== String(pid)) return;
+    sheet.getRange(row, c0 + 1, 1, 3).setValues([['open', '', '']]); n++;
+  });
+  return n;
 }
 function seedPoolStatus_(now) {
   var rows = seedRows_(ensureSheet_(SEED_SHEET, SEED_HEADER)), nowMs = Date.parse(now), out = { designs: 0, complete: 0, open: {} };
@@ -261,13 +330,15 @@ function seedPoolStatus_(now) {
   rows.forEach(function(r) { if (isPilotStudy_(r.study_id)) return; out.designs++;
     if (VERSIONS_.every(function(v) { return r[v + '_status'] === 'done'; })) out.complete++;
     VERSIONS_.forEach(function(v) { if (seedOpen_(r, v, nowMs)) out.open[v]++; }); });
+  // (2026-12-03) for the fill mode: whether it is on, the open places in all, and how many participants they could take (five each)
+  out.fill_mode = fillMode_(); out.open_total = VERSIONS_.reduce(function(a, v) { return a + out.open[v]; }, 0); out.participants_fit = Math.floor(out.open_total / 5);
   return out;
 }
 
 // ── HTTP handlers ────────────────────────────────────────────────
+// (2026-12-03, the load test) the lookup only reads: no lock (it waited behind every write when many started together)
 function doGet(e) {
-  var lock = LockService.getScriptLock(); lock.waitLock(10000);
-  try {
+  {
     var action = e.parameter.action;
     if (action === 'pool') return jsonOut_(seedPoolStatus_(new Date().toISOString()));
     if (action !== 'lookup') return jsonOut_({ error: 'unknown action' });
@@ -278,38 +349,44 @@ function doGet(e) {
     var complete = !!get('study_complete_at'), snap = null;
     if (!complete) { try { var raw = SNAP_COLS_.map(function(c) { return get(c) || ''; }).join(''); if (raw) snap = JSON.parse(raw); } catch (err) {} }
     return jsonOut_({ found: true, study_complete: complete, resume_snapshot: snap });
-  } finally { lock.releaseLock(); }
+  }
 }
+// the lock, waited for up to ms: true when held. (2026-12-03, the load test) waitLock threw after its wait, and the page got
+// an HTML error; now the request answers { ok: false, busy: true } and the page tries again
+function getLock_(lock, ms) { try { return lock.tryLock(ms); } catch (err) { return false; } }
 function doPost(e) {
   var body = JSON.parse(e.postData.contents), pid = body.pid;
   if (!pid) return jsonOut_({ ok: false, error: 'missing pid' });
   var now = new Date().toISOString(), sl = body.study_level || {}, days = body.days || [], study_id = body.study_id || '', session_id = body.session_id || '';
   if (body.action === 'seedClaim' || body.action === 'seedAdd') {
-    var lockS = LockService.getScriptLock(); lockS.waitLock(10000);
+    var lockS = LockService.getScriptLock(); if (!getLock_(lockS, 20000)) return jsonOut_({ ok: false, busy: true });
     try {
-      if (body.action === 'seedClaim') return jsonOut_({ ok: true, seeds: seedClaim_(pid, body.slots, now, study_id) });
+      if (body.action === 'seedClaim') { var released = seedRelease_(pid, body.release);
+        if (body.flex && fillMode_()) return jsonOut_({ ok: true, released: released, fill: true, seeds: seedClaimFill_(pid, (body.slots || []).length, now, study_id) });
+        return jsonOut_({ ok: true, released: released, seeds: seedClaim_(pid, body.slots, now, study_id) }); }
       seedAdd_(pid, study_id, body.seeds, now); return jsonOut_({ ok: true });
     } catch (err) { return jsonOut_({ ok: false, error: String(err) }); } finally { lockS.releaseLock(); }
   }
   if (body.action === 'progress') {
-    var lock = LockService.getScriptLock(); if (!lock.tryLock(1000)) return jsonOut_({ ok: true, skipped: true });
+    var lock = LockService.getScriptLock(); if (!getLock_(lock, 2000)) return jsonOut_({ ok: true, skipped: true });
     try {
-      var meta = ensureSheet_(META_SHEET, META_HEADER);
-      if (staleProgress_(meta, pid, sl)) return jsonOut_({ ok: true, ignored: true });
-      upsertDayRows_(ensureSheet_(DAY_SHEET, DAY_HEADER), pid, study_id, session_id, sl.demo_mode, days, now);   // the days first: a failure writing Meta cannot lose them
+      var meta = ensureSheet_(META_SHEET, META_HEADER), found = metaRowOf_(meta, pid);   // the Meta row searched and read once
+      if (staleProgress_(found, sl)) return jsonOut_({ ok: true, ignored: true });
+      if (days.length) upsertDayRows_(ensureSheet_(DAY_SHEET, DAY_HEADER), pid, study_id, session_id, sl.demo_mode, days, now);   // the days first: a failure writing Meta cannot lose them
       markSeedsDone_(pid, days, now);
-      upsertMeta_(meta, pid, study_id, session_id, sl, body.snapshot, now, false);
+      if (body.release) seedRelease_(pid, body.release);   // (2026-12-03) an early exit: the days not played opened again at once
+      upsertMeta_(meta, pid, study_id, session_id, sl, body.snapshot, now, false, found);
       return jsonOut_({ ok: true });
     } catch (err) { return jsonOut_({ ok: false, error: String(err) }); } finally { lock.releaseLock(); }
   }
   if (body.action === 'complete') {
-    var lock2 = LockService.getScriptLock(); lock2.waitLock(10000);
+    var lock2 = LockService.getScriptLock(); if (!getLock_(lock2, 20000)) return jsonOut_({ ok: false, busy: true });
     try {
-      var meta2 = ensureSheet_(META_SHEET, META_HEADER), ex = findMetaRow_(meta2, pid);
-      if (ex && meta2.getRange(ex, 1, 1, META_HEADER.length).getValues()[0][META_HEADER.indexOf('study_complete_at')]) return jsonOut_({ ok: true, already_complete: true });
-      upsertDayRows_(ensureSheet_(DAY_SHEET, DAY_HEADER), pid, study_id, session_id, sl.demo_mode, days, now);
+      var meta2 = ensureSheet_(META_SHEET, META_HEADER), found2 = metaRowOf_(meta2, pid);
+      if (found2 && found2.values[META_HEADER.indexOf('study_complete_at')]) return jsonOut_({ ok: true, already_complete: true });
+      if (days.length) upsertDayRows_(ensureSheet_(DAY_SHEET, DAY_HEADER), pid, study_id, session_id, sl.demo_mode, days, now);
       markSeedsDone_(pid, days, now);
-      upsertMeta_(meta2, pid, study_id, session_id, sl, null, now, true);
+      upsertMeta_(meta2, pid, study_id, session_id, sl, null, now, true, found2);
       return jsonOut_({ ok: true });
     } catch (err) { return jsonOut_({ ok: false, error: String(err) }); } finally { lock2.releaseLock(); }
   }

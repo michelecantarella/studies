@@ -3759,7 +3759,8 @@ function dayCard(D){
     else seg(0, view.place, '#6b3d12', 2, [3, 3]);
     // (2026-11-25, the user: "in the walked version, the people who crossed during the walk, behind in the line, in a better
     // way than an outline") one faint ghost of a person for each who crossed before the offer, in the line behind the player
-    if ((h === 'full' || h === 'buswait') && D.crossedBefore){ const k = D.opens.filter(o => o > view.hideBefore && o <= D.tU + 1e-6).length;
+    // (2026-12-03, the user: the transparent people removed from the lab; the bubble at the office shows who crossed)
+    if (false && (h === 'full' || h === 'buswait') && D.crossedBefore){ const k = D.opens.filter(o => o > view.hideBefore && o <= D.tU + 1e-6).length;
       // (2026-11-26, the user: "white ghosts, you could do better") each in its own clothes, as in the game, faded
       for (let i = 0; i < k; i++){ const q = D.path[Math.max(0, view.place - 1 - i)];
         WTUDraw.ghostPerson(cx, (q[0] + .5) * T, (q[1] + .45) * T, T, i, D.seed, .5); } } });

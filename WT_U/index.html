@@ -3867,7 +3867,7 @@ if (!_prolificID){ try { const s = sessionStorage.getItem(TAB_SESSION_KEY); if (
 if (!_prolificID && (_isPilotStudy || _demoMode >= 1 || AUTO)){ _prolificID = (_isPilotStudy ? 'pilot_' : 'demo_') + Math.random().toString(36).slice(2, 10); _pidMissingFromLink = true; }
 
 // ── the backend and the Prolific codes (the codes of the earlier studies) ──
-const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbzacWBAi6OsM7hv8K4gtQaSLspq1FaF9kG3oet0uKvg703jV_gde7iohg6GKkE9gss/exec';   // WT_U: the Apps Script deployment of backend.txt, bound to a NEW spreadsheet
+const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbzsol5MvO7bn2D5uEIDjJBuw2TboQYljVU8ENWVrZd2UteKbyLx40MGk0EvAFGhAhNm/exec';   // WT_U: the Apps Script deployment of backend.txt, bound to a NEW spreadsheet
 const COMPLETION_CODE = 'C194BROI', NO_CONSENT_CODE = 'C1E6TYZR';
 const TIMEOUT_CODE = 'C1L1V0QO';   // timed out or inactive: a page or the tutorial longer than allowed, no step after the last boat, the page left
 const NO_DATA_CODE = 'CIH4JBD0';   // every day given up (as WT_S)
@@ -3953,10 +3953,13 @@ function buildFullData_(pendingOnly){
   return { study_level, days };
 }
 async function fetchT_(url, opts, ms){ const c = new AbortController(), id = setTimeout(() => c.abort(), ms); try { return await fetch(url, Object.assign({}, opts, { signal: c.signal })); } finally { clearTimeout(id); } }
+// (2026-12-03, the load test: 50 at once) the backend answers { busy: true } when its lock stays taken (20 s): tried again,
+// as a failed request; the waits grow and are drawn at random, so that pages that failed together do not all come back together;
+// the timeout (30 s) is longer than the backend's wait for its lock
 async function postJson_(payload, attempts, ms){
   for (let a = 1; a <= (attempts || 1); a++){
-    try { const r = await fetchT_(BACKEND_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) }, ms || 12000); if (r.ok) return await r.json(); } catch (e) {}
-    if (a < (attempts || 1)) await new Promise(r => setTimeout(r, Math.min(900 * a, 5000))); }
+    try { const r = await fetchT_(BACKEND_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) }, ms || 30000); if (r.ok){ const js = await r.json(); if (!(js && js.busy)) return js; } } catch (e) {}
+    if (a < (attempts || 1)) await new Promise(r => setTimeout(r, Math.min(1500 * a, 10000) * (0.5 + Math.random()))); }
   return null;
 }
 async function lookupBackend_(pid){ const r = await fetchT_(BACKEND_URL + '?action=lookup&pid=' + encodeURIComponent(pid), { method: 'GET', cache: 'no-store' }, 12000); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
@@ -4038,7 +4041,11 @@ async function exitStudy_(reason){
   showExitScreen_(true);
   _lastSnapJson = null; const snap = buildSnapshot_();
   try { localStorage.setItem(LS('resume'), JSON.stringify(snap)); } catch (e) {}
-  if (saving_() && _prolificID) await Promise.race([postJson_(progressPayload_(snap), 1, 5000), new Promise(r => setTimeout(r, 5000))]);
+  // (2026-12-03, the user: "were they not released when that person is kicked?") they were not: they waited for the claim to
+  // expire (3 h). The days not played (the one cut included) are released now, with the last save; if that save is skipped
+  // the expiry still applies
+  const rel = (SESSION.plan || []).slice(SESSION.dayIdx).filter(p => p.role === 'pair' || p.role === 'new').map(p => ({ seed_id: p.seed, version: p.version + '_' + p.gate + '_' + p.bridges }));
+  if (saving_() && _prolificID) await Promise.race([postJson_(Object.assign(progressPayload_(snap), rel.length ? { release: rel } : {}), 1, 5000), new Promise(r => setTimeout(r, 5000))]);
   exitGo_();
 }
 function showExitScreen_(redirecting){
@@ -4470,20 +4477,45 @@ function basePlan_(seed0){ const r = WTU.rngOf(seed0 ^ 0x5bd1e995), I = (a, b) =
   // ride: the progress seen without waiting) added, eight versions again
   const EIGHT = [['full', 'back'], ['full', 'here'], ['quiet', 'back'], ['quiet', 'here'], ['busprog', 'back'], ['busprog', 'here'], ['bus', 'back'], ['bus', 'here']];
   const four = CFG.design === 'queue' ? EIGHT : [['full', 'front'], ['full', 'back'], ['bus', 'front'], ['bus', 'back']], vs = CFG.design === 'queue' ? sh(EIGHT.slice()).slice(0, CFG.days) : sh(four.concat([four[I(0, 3)]]));
-  return { versions: vs.map(([h, g]) => [h, g, 'one']), types: sh(['low', 'fair', 'high', CFG.altTypes[I(0, 2)], CFG.altTypes[I(0, 2)]]) }; }
+  return { versions: vs.map(([h, g]) => [h, g, 'one']), all: EIGHT.map(([h, g]) => [h, g, 'one']), types: sh(['low', 'fair', 'high', CFG.altTypes[I(0, 2)], CFG.altTypes[I(0, 2)]]) }; }
 const designOK_ = (seed, type) => { try { designDay(seed, type); return true; } catch (e) { return false; } };
 async function preparePlan_(){
   if (SESSION.plan) return; const base = basePlan_(SESSION.seed), pooled = saving_() && FORCE_SEED == null && !!_prolificID;
   let got = [];
-  if (pooled){ const js = await postJson_({ action: 'seedClaim', pid: _prolificID, study_id: _studyID, slots: base.versions.map(([v, g, b]) => ({ version: v + '_' + g + '_' + b })) }, 2); got = (js && js.ok && js.seeds) || []; }
+  if (pooled){ const js = await postJson_({ action: 'seedClaim', pid: _prolificID, study_id: _studyID, flex: true, slots: base.versions.map(([v, g, b]) => ({ version: v + '_' + g + '_' + b })) }, 6); got = (js && js.ok && js.seeds) || [];
+    // (2026-12-03, THE FILL MODE) the backend chose the versions (open places of the pool): those days take its versions; the
+    // days it could not fill take versions of the eight not given, in the order drawn; the five then shuffled together
+    if (js && js.ok && js.fill){ const as = got.filter(Boolean).map(c => c.version.split('_')), key = x => x[0] + '_' + x[1];
+      const rest = base.versions.concat(base.all).filter(x => !as.some(a => key(a) === key(x))).filter((x, i, arr) => arr.findIndex(y => key(y) === key(x)) === i).slice(0, CFG.days - as.length);
+      const days = as.map((a, i) => ({ ver: a, c: got.filter(Boolean)[i] })).concat(rest.map(x => ({ ver: x, c: null }))), order = days.map((_, i) => i);
+      for (let i = order.length - 1; i > 0; i--){ const k = Math.floor(Math.random() * (i + 1)); [order[i], order[k]] = [order[k], order[i]]; }
+      base.versions = order.map(i => days[i].ver); got = order.map(i => days[i].c); } }
   const plan = [], add = [];
   for (let d = 0; d < CFG.days; d++){ const [v, g, b] = base.versions[d], c = got[d];
     if (c && designOK_(+c.seed_id, c.alt_type)){ plan.push({ seed: +c.seed_id, type: c.alt_type, version: FORCE_V || v, gate: FORCE_G || g, bridges: FORCE_B || b, role: 'pair' }); continue; }
     let seed = FORCE_SEED != null ? FORCE_SEED + 7919 * d : (Math.random() * 2 ** 31) | 0; const type = FORCE_T || base.types[d];
     while (!designOK_(seed, type)) seed = (seed + 1) | 0;
     plan.push({ seed, type, version: FORCE_V || v, gate: FORCE_G || g, bridges: FORCE_B || b, role: pooled ? 'new' : 'solo' }); if (pooled) add.push({ seed_id: seed, alt_type: type, version: v + '_' + g + '_' + b }); }
-  if (add.length) await postJson_({ action: 'seedAdd', pid: _prolificID, study_id: _studyID, seeds: add }, 2);
+  if (add.length) await postJson_({ action: 'seedAdd', pid: _prolificID, study_id: _studyID, seeds: add }, 6);
   SESSION.plan = plan; saveProgress(false);
+}
+// (2026-12-03, the user) a session sent again (&reinvite=1): its claims may have expired and gone to someone else, so the days
+// not yet played get new designs. The old claims of the days not played are released (the backend opens them again only if
+// still this pid's); the days not yet begun are claimed again from the pool, in the same versions and types, under the same
+// rule (no one shared on two designs, the days played counting); a slot left empty gets a new design, added to the pool.
+// A day begun and cut is not claimed again: it is redrawn as a redo (startDay), outside the pool
+async function replanRest_(){
+  const pooled = saving_() && FORCE_SEED == null && !!_prolificID, from = SESSION.dayIdx; if (!pooled || !SESSION.plan || from >= CFG.days) return;
+  const key = p => p.version + '_' + p.gate + '_' + p.bridges, begun = !!SESSION.dayOpen && String(SESSION.dayOpen).split(':')[0] === String(from + 1);
+  const release = SESSION.plan.slice(from).filter(p => p.role === 'pair' || p.role === 'new').map(p => ({ seed_id: p.seed, version: key(p) }));
+  const idx = []; for (let d = begun ? from + 1 : from; d < CFG.days; d++) idx.push(d);
+  const js = await postJson_({ action: 'seedClaim', pid: _prolificID, study_id: _studyID, slots: idx.map(d => ({ version: key(SESSION.plan[d]) })), release }, 6), got = (js && js.ok && js.seeds) || [], add = [];
+  idx.forEach((d, i) => { const p = SESSION.plan[d], c = got[i];
+    if (c && designOK_(+c.seed_id, c.alt_type)){ SESSION.plan[d] = Object.assign({}, p, { seed: +c.seed_id, type: c.alt_type, role: 'pair' }); return; }
+    let seed = (Math.random() * 2 ** 31) | 0; while (!designOK_(seed, p.type)) seed = (seed + 1) | 0;
+    SESSION.plan[d] = Object.assign({}, p, { seed, role: 'new' }); add.push({ seed_id: seed, alt_type: p.type, version: key(p) }); });
+  if (add.length) await postJson_({ action: 'seedAdd', pid: _prolificID, study_id: _studyID, seeds: add }, 6);
+  saveProgress(false);
 }
 async function startDays(){
   _deadline.between = null; SESSION.phase = 'days'; showScreen('game');
@@ -4544,7 +4576,7 @@ async function completeStudy_(){
   $('results-saving').hidden = false; $('results-saved').hidden = true; $('results-error').hidden = true;
   let ok = true;
   if (saving_()){ const pend = SESSION.log.filter(r => !r._synced), data = buildFullData_(true);
-    const js = await postJson_({ action: 'complete', pid: _prolificID, study_id: _studyID, session_id: _sessionID, study_level: data.study_level, days: data.days }, 8);
+    const js = await postJson_({ action: 'complete', pid: _prolificID, study_id: _studyID, session_id: _sessionID, study_level: data.study_level, days: data.days }, 8);   // (2026-12-03) each try waits up to 20 s for the backend's lock: about three minutes before the backup screen
     ok = !!(js && js.ok !== false); if (ok) pend.forEach(r => { r._synced = true; }); }
   $('results-saving').hidden = true;
   if (ok){ $('results-saved').hidden = false; try { localStorage.removeItem(LS('resume')); } catch (e) {} if (!_isAnyPilot) prolificRedirect_(); }
@@ -4617,7 +4649,8 @@ function newerSnapshot_(a, b){ if (!a || !b) return a || b || null; const rank =
 function applyResume_(snap, sameTab){
   for (const k of SNAP_KEYS) if (snap[k] !== undefined) SESSION[k] = snap[k];
   if (snap.consentAt){ SESSION.totalReloads++; SESSION.reloadLog.push({ at: new Date().toISOString(), phase: SESSION.phase, day: SESSION.dayIdx + 1, same_tab: sameTab ? 1 : 0 }); drawParticipant_(); }
-  if (SESSION.exitReason && SESSION.exitReason !== 'no_data' && !/_resumed$/.test(SESSION.exitReason)){ if (!_reinvite){ showExitScreen_(false); return; } SESSION.exitReason += '_resumed'; }   // an early exit stays, unless the link was sent again (&reinvite=1)
+  let replan = false;
+  if (SESSION.exitReason && SESSION.exitReason !== 'no_data' && !/_resumed$/.test(SESSION.exitReason)){ if (!_reinvite){ showExitScreen_(false); return; } SESSION.exitReason += '_resumed'; replan = true; }   // an early exit stays, unless the link was sent again (&reinvite=1): then the days not played get new designs (replanRest_)
   const ph = SESSION.phase;
   if (!SESSION.consentAt || ph === 'consent'){ showScreen(firstScreen_()); return; }
   if (ph === 'survey'){ showSurveyScreen_(); return; }
@@ -4627,6 +4660,7 @@ function applyResume_(snap, sameTab){
   let live = null; try { live = JSON.parse(localStorage.getItem(LS('live')) || 'null'); } catch (e) {}
   showScreen('game');
   (async () => { if (!SESSION.plan){ overlay('<h2>Preparing your week…</h2>'); await preparePlan_(); hideOv(); }
+    else if (replan){ overlay('<h2>Preparing your week…</h2>'); await replanRest_(); hideOv(); }
     const day = SESSION.dayIdx + 1, ok = live && live.day === day && live.attempt === (SESSION.attempts[day] || 1);
     startDay(ok ? live : null); })();
 }

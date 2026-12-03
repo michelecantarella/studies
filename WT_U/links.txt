@@ -23,15 +23,46 @@ questionario, tutorial o gioco in qualsiasi momento (e il questionario si può l
   per forzare il framing:  &frame=4   oppure   &frame=5
   per spegnere i timeout in qualsiasi link di prova:  &checks=0
   per vedere i numeri del disegno sotto la mappa:  &debug=1
-  per forzare un giorno:  &seed=N  &v=full|trunc  &gate=back|front  &alt=low|fair|high
+  per forzare un giorno:  &seed=N  &v=full|quiet|busprog|bus  &gate=back|here  &alt=low|fair|high
 
 Reinvito dopo un'uscita anticipata (tempo scaduto, inattività, pagina lasciata): stesso link con &reinvite=1
 (senza, chi riapre il link rivede la schermata di uscita)
 
+https://michelecantarella.github.io/studies/WT_U/?PROLIFIC_PID={{%PROLIFIC_PID%}}&STUDY_ID={{%STUDY_ID%}}&SESSION_ID={{%SESSION_ID%}}&reinvite=1
+
+  (2026-12-03) con il reinvito le giornate già giocate restano; quelle non giocate ricevono giornate nuove dal pool
+  (le vecchie prenotazioni vengono liberate, se sono ancora sue), sempre con la regola: due persone condividono al massimo
+  una giornata. La giornata interrotta a metà viene rifatta su un disegno suo, fuori dal pool.
+  Va usato con lo stesso PROLIFIC_PID (e nello stesso browser se possibile: altrimenti riparte dal backend).
+
+
+Stato del pool (quante giornate e quanti posti liberi per versione; solo lo studio vero, non i pilot):
+
+https://script.google.com/macros/s/AKfycbzacWBAi6OsM7hv8K4gtQaSLspq1FaF9kG3oet0uKvg703jV_gde7iohg6GKkE9gss/exec?action=pool
+
+  designs            giornate nel pool
+  complete           giornate giocate in tutte e otto le versioni
+  open               posti liberi per versione
+  open_total         posti liberi in tutto
+  participants_fit   quanti partecipanti ci starebbero (open_total / 5)
+  fill_mode          true se la modalità riempimento è accesa
+
+Modalità riempimento (fine raccolta: si giocano i posti rimasti invece di creare giornate nuove):
+  accendere: Apps Script → Impostazioni progetto (rotellina) → Proprietà script → aggiungi
+             proprietà  FILL_ONLY  valore  1   (niente nuovo deployment; vale dalla richiesta dopo)
+  spegnere:  stessa proprietà a 0, oppure cancellarla
+  quando:    circa 100-150 partecipanti dalla fine (posti rimasti su Prolific, contando chi sta giocando).
+             Simulazione su 2000 (2026-12-03): giornate giocate finite in giornate complete
+               mai accesa 96.0% · 50 dalla fine 97.9% · 75 98.8% · 100 99.4% · 150 99.2% · 200 99.0% · 400 99.2%
+             Regola equivalente: accenderla quando i posti rimasti su Prolific scendono sotto participants_fit + 20.
+             Accenderla prima non fa danni; troppo tardi (sotto 75) lascia più giornate incomplete.
+  cosa fa:   ogni nuovo partecipante riceve 5 versioni scelte dal backend fra i posti liberi (prima le giornate quasi
+             complete, e in ognuna la versione più rara), sempre con la regola: due persone al massimo una giornata in
+             comune. Solo se non resta nulla di adatto si crea una giornata nuova.
 
 STUDY_ID=pilot
 STUDY_ID=studentpilot
 
 Strumenti (stessa cartella):
-  lab.html      i giorni nelle quattro versioni, con il prospetto dell'effort atteso
+  lab.html      i giorni nelle otto versioni, con il prospetto dell'effort atteso
   replay.html   rivedere una giornata giocata, caricando la sua riga del foglio Days
