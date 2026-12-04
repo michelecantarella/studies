@@ -60,6 +60,16 @@ Modalità riempimento (fine raccolta: si giocano i posti rimasti invece di crear
              complete, e in ognuna la versione più rara), sempre con la regola: due persone al massimo una giornata in
              comune. Solo se non resta nulla di adatto si crea una giornata nuova.
 
+Codici anti-agente (2026-12-04, sera):
+  C1A22M9I  Failed AI Screener (request return)   index.html BOT_CODE
+            honeypot: lo studio si chiude subito. Meta, exit_reason: bot_canary, bot_human_question, bot_dot,
+            bot_webdriver, bot_untrusted.
+  C1PWEL3I  AI-flagged Response (manual review)    index.html FLAG_CODE
+            comportamento sospetto: nessuna espulsione, si gioca fino alla fine e si torna a Prolific con questo codice
+            al posto di C194BROI. Meta, ai_flags: missed_bridge (proprio 6 senza tasti entro 3,5 s, due volte),
+            long_stops (otto soste oltre 5 s a strada libera); missed_bridge_reach, long_stops, zero_ms_keys i conteggi.
+            Revisione: replay.html, filtrando per PID.
+
 STUDY_ID=pilot
 STUDY_ID=studentpilot
 

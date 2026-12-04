@@ -59,6 +59,35 @@ Seeds read only on a claim, cells of a version written together; headers checked
 the lock; a lock not obtained in 20 s answers `{ busy: true }`. The page tries again on `busy` (30 s timeout, random growing
 waits; claim 6 tries, completion 8, about three minutes). Checked on an in-memory mock of Sheets (scratchpad `mockbackend.js`).
 
+**Pay** (2026-12-04): fixed fee £1.50 (`SHOW_UP_FEE`; the median time 13.6 minutes, at least £6 an hour), bonus pool
+£0.75–1.25 (`REWARD`; was £1.25 and £1.00–1.25 for the first 85 participants). The pay level is a control in the analysis.
+
+**Checks against agents** (2026-12-04; revised the same evening). Two codes.
+*Honeypots, the study ends at once* (`botExit_`, code C1A22M9I `BOT_CODE`, "Failed AI Screener (request return)"):
+the hidden box (canary), a hidden question "Are you a human participant?", a faint instruction (text at 4.5% over white)
+with a 7-pixel dot on the tutorial's welcome card, `navigator.webdriver` (not in demo mode), a key with `isTrusted` false.
+Neutral screen; `exit_reason` `bot_<check>`.
+*Behaviour, nothing ends* (`flag_`, code C1PWEL3I `FLAG_CODE`, "AI-flagged Response (manual review)", given at the end in
+place of the completion code; Meta `ai_flags`, `ai_flagged_at`): one's own 6 with the bridge within 3 blocks and no key
+pressed within 3.5 s, twice (`missedBridgeCheck_`, `missed_bridge`; pilot people react in 0.6 s, at most 1.7 s; the agent of
+the hidden box 25–41 s; an AI agent playing from screenshots 12–30 s); eight stops over 5 s with the road free
+(`longStopCheck_`, `long_stops`: not walking or riding, not near a bridge (in its queue, or within 4 blocks behind its last person, or of the bridge when nobody waits), not between the
+offer and the first move after it, not paused; pilot people at most 4 in the study, median 0; the agent of the hidden box 55,
+the screenshot agent 11). Recorded only: keys let go within 10 ms (`zero_ms_keys`; until that evening the third ended the
+study: the agent 11% of its keys, people 0.2%), `clicks_jump`, `click_offset_mean`. Never in AUTO. Tried as an agent in headless Edge (scratchpad `honeytest.js`): every trap ends the study,
+a human-like run (held keys, a travelled click) does not. Two sessions played by an AI agent (Claude) from screenshots are saved
+for the paper in `replays/ai_agent_selfplay_2026-12-04/`: `checks_on/` (ended on day 3 by the missed bridge, under the rules
+of that afternoon) and `checks_off/` (tutorial and five days), each a JSON loadable in replay.html, with its screenshots.
+A day cut by an early exit is no longer logged again as 'abandoned' on the return (startDay); the backend keeps one row per day
+and attempt in a request (the one with more keys).
+
+**Launch incident** (2026-12-04): writes stopped at 10:16 UTC when the Days grid ran out of rows (setValues past the last row
+fails; appendRow used to grow the grid), and a Meta sheet cleared with its header got its first data row in row 1 while the
+header check was cached. The pages kept their data and resent it once rows were added by hand (no day lost: 76 of 84 confirmed
+complete in the 11:36 download; one participant has a stale duplicate Meta row, to delete). Fixed: `ensureRows_` grows the grid
+by 1000 before any new row; `ensureSheet_` reads the first cell every time and inserts a row above data instead of writing
+the header over it. Checked on the Sheets mock with a 20-row grid (scratchpad `gridtest.js`).
+
 **Fill mode** (2026-12-03): script property `FILL_ONLY` = 1 (no new deployment). A page claims with `flex: true`; in fill
 mode the backend chooses the five versions among the open places (`seedClaimFill_`: designs with most places taken first,
 in each the scarcest open version; the one-design-per-pair rule), the page takes them and fills the rest with new designs.

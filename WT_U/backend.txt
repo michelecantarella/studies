@@ -45,7 +45,7 @@ var META_HEADER = [
   'days_done', 'days_given_up', 'total_earnings', 'final_bonus',
   'training_attempts', 'training_secs',
   'reload_count', 'reload_log_json', 'page_leaves',
-  'exit_reason', 'exit_at',   // timeout_survey / timeout_tutorial / timeout_between / inactive_start / inactive_end / inactive_return / left_page_long|often (+ _resumed); no_data (every day given up)
+  'exit_reason', 'exit_at',   // timeout_survey / timeout_tutorial / timeout_between / inactive_start / inactive_end / inactive_return / left_page_long|often (+ _resumed); no_data (every day given up); bot_canary / bot_human_question / bot_dot / bot_zero_ms / bot_missed_bridge / bot_webdriver / bot_untrusted (2026-12-04: the checks against agents that end the study)
   // the survey of the earlier studies; the income in bands since WT_U
   'employment_status', 'labor_income_band', 'marstat', 'hh_others', 'family_contributors', 'education',
   'ends_meet_now', 'ends_meet_past', 'ends_meet_future', 'risk', 'patience',
@@ -53,7 +53,15 @@ var META_HEADER = [
   'device_type', 'browser', 'user_agent', 'pid_missing_from_link',
   'resume_snapshot_json', 'resume_snapshot_json_2', 'resume_snapshot_json_3', 'resume_snapshot_json_4',
   // (2026-11-30) checks against AI agents: a browser driven by automation; the hidden instruction for agents followed; keys not typed
-  'webdriver', 'canary_at', 'canary_text', 'untrusted_keys_total', 'screen_info', 'clicks', 'clicks_still'
+  'webdriver', 'canary_at', 'canary_text', 'untrusted_keys_total', 'screen_info', 'clicks', 'clicks_still',
+  // (2026-12-04) more checks: keys let go within 10 ms of being pressed (recorded only), clicks reached in one or two mouse
+  // moves, the mean distance of clicks from a button's centre (0 centre, 1 edge), the answer to the hidden question (ends the study)
+  'zero_ms_keys', 'clicks_jump', 'click_offset_mean', 'human_question',
+  // (2026-12-04) one's own 6 with the bridge within 3 blocks and no key pressed within 3.5 s (the second marks the participant)
+  'missed_bridge_reach',
+  // (2026-12-04 evening) the stops over 5 s with the road free (the eighth marks the participant); the marks (missed_bridge,
+  // long_stops) and when the first came: a marked participant is sent back with the code for manual review, C1PWEL3I
+  'long_stops', 'ai_flags', 'ai_flagged_at'
 ];
 
 var DAY_HEADER = [
@@ -109,11 +117,16 @@ var SEED_CLAIM_HOURS = 3;
 // every request (the check is remembered in the script's cache)
 function ensureSheet_(name, header) {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), sheet = ss.getSheetByName(name), cache = CacheService.getScriptCache(), ck = 'hdr_' + name + '_' + header.length;
-  if (sheet && cache.get(ck) === '1') return sheet;
+  // (2026-12-04, the user: "Meta has no columns") the cache alone let a sheet cleared by hand go without its header for up to ten
+  // minutes, and the first row of data took the header's place: the first cell is now read every time (one cheap read)
+  if (sheet && cache.get(ck) === '1' && sheet.getRange(1, 1).getValue() === header[0]) return sheet;
   if (!sheet) sheet = ss.insertSheet(name);
   var current = sheet.getLastColumn() > 0 ? sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), header.length)).getValues()[0] : [];
   var matches = current.length >= header.length && header.every(function(h, i) { return current[i] === h; });
-  if (!matches) { sheet.getRange(1, 1, 1, header.length).setValues([header]); sheet.setFrozenRows(1); }
+  // a first row that holds data, not a header (its first cell not the header's): a row is inserted above it for the header,
+  // so that no data is ever written over
+  if (!matches) { if (current.length && current[0] !== '' && current[0] !== header[0]) sheet.insertRowBefore(1);
+    sheet.getRange(1, 1, 1, header.length).setValues([header]); sheet.setFrozenRows(1); }
   cache.put(ck, '1', 600);
   return sheet;
 }
@@ -139,8 +152,14 @@ function cellValue_(v) {
   }
   return v;
 }
+// (2026-12-04, the launch: "Sheets blocked the answers, I had to add 1000 rows by hand") a range written past the sheet's last
+// row fails (appendRow grew the grid by itself; setValues does not): the grid is grown first, by 1000 rows or what is needed
+function ensureRows_(sheet, lastRowNeeded) {
+  var max = sheet.getMaxRows(); if (lastRowNeeded > max) sheet.insertRowsAfter(max, Math.max(1000, lastRowNeeded - max));
+}
 // existing: the row's values when the caller has already read them (then not read again)
 function writeRow_(sheet, rowIndex, isNew, updates, header, existing) {
+  if (isNew) ensureRows_(sheet, rowIndex);
   var row = isNew ? new Array(header.length).fill('') : (existing ? existing.slice() : sheet.getRange(rowIndex, 1, 1, header.length).getValues()[0]);
   while (row.length < header.length) row.push('');
   updates.forEach(function(p) { var c = header.indexOf(p[0]); if (c !== -1) row[c] = cellValue_(p[1]); });
@@ -187,6 +206,12 @@ function upsertDayRows_(sheet, pid, study_id, session_id, demo_mode, days, now) 
   // (2026-12-03, the load test) the pid's rows found by the sheet's search and read in one block (the first columns, up to
   // is_latest_attempt); the new rows written together in one block; is_latest_attempt set in the rows as they are written,
   // and only an older attempt that stops being the latest is touched apart (a reload: rare)
+  // (2026-12-04) two entries of the same day and attempt in one request (an early exit's row and the return's 'abandoned' row of
+  // older pages): the one with more keys saved is kept (the cut day's, not the empty 'abandoned'), the last on a tie, so that a
+  // day and attempt has one row
+  var keepOf = {}, nIn = function(d) { return String(d.inputs || '').length; };
+  days.forEach(function(d, i) { var k = String(d.day) + ':' + (Number(d.attempt) || 1), j = keepOf[k]; if (j === undefined || nIn(d) >= nIn(days[j])) keepOf[k] = i; });
+  days = days.filter(function(d, i) { return keepOf[String(d.day) + ':' + (Number(d.attempt) || 1)] === i; });
   var cPid = DAY_HEADER.indexOf('prolific_pid'), cDay = DAY_HEADER.indexOf('day'), cAtt = DAY_HEADER.indexOf('attempt'), cLatest = DAY_HEADER.indexOf('is_latest_attempt'), nC = Math.max(cPid, cDay, cAtt, cLatest) + 1;
   var map = {}, latestNow = {}, rows = rowsOfPid_(sheet, pid);   // map: day → { attempt → row }; latestNow: row → is_latest as stored
   if (rows.length) { var r0 = Math.min.apply(null, rows), r1 = Math.max.apply(null, rows), data = sheet.getRange(r0, 1, r1 - r0 + 1, nC).getValues();
@@ -206,7 +231,7 @@ function upsertDayRows_(sheet, pid, study_id, session_id, demo_mode, days, now) 
     if (isNew){ var row = new Array(DAY_HEADER.length).fill(''); updates.forEach(function(p) { var c = DAY_HEADER.indexOf(p[0]); if (c !== -1) row[c] = cellValue_(p[1]); }); fresh.push(row); map[k][att] = next++; }
     else { writeRow_(sheet, rowIndex, false, updates, DAY_HEADER); latestNow[rowIndex] = att === mx[k] ? 1 : 0; }
   });
-  if (fresh.length) sheet.getRange(sheet.getLastRow() + 1, 1, fresh.length, DAY_HEADER.length).setValues(fresh);
+  if (fresh.length){ var r0f = sheet.getLastRow() + 1; ensureRows_(sheet, r0f + fresh.length - 1); sheet.getRange(r0f, 1, fresh.length, DAY_HEADER.length).setValues(fresh); }
   // an older attempt of a day that has a newer one now: its is_latest_attempt to 0
   Object.keys(map).forEach(function(k) { Object.keys(map[k]).forEach(function(a) { var r = map[k][a];
     if (Number(a) !== mx[k] && latestNow[r] !== undefined && latestNow[r] !== 0 && latestNow[r] !== '0') sheet.getRange(r, cLatest + 1).setValue(0); }); });
@@ -292,7 +317,7 @@ function seedAdd_(pid, study_id, seeds, now) {
     rows.push(row);
   });
   // (2026-12-03) the new designs written in one call
-  if (rows.length) sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, SEED_HEADER.length).setValues(rows);
+  if (rows.length){ var r0s = sheet.getLastRow() + 1; ensureRows_(sheet, r0s + rows.length - 1); sheet.getRange(r0s, 1, rows.length, SEED_HEADER.length).setValues(rows); }
 }
 // the days saved also mark their design's version done, in the same write (days played to the end: arrived or given up)
 function markSeedsDone_(pid, days, now) {

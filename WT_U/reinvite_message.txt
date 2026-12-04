@@ -1,0 +1,64 @@
+MESSAGGIO AI PARTECIPANTI USCITI IN ANTICIPO (Prolific → Messages)
+====================================================================
+
+Subject: Your session ended early – you can still finish
+
+Hi,
+
+Thank you for taking part in our study. Your session ended early because the page was left or inactive for too long.
+
+If you would like to finish, you can continue from where you left off with this link:
+https://michelecantarella.github.io/studies/WT_U/?PROLIFIC_PID=PARTICIPANT_ID&reinvite=1
+
+Please use the same browser and device if possible. You do not need to submit a new code: we will approve your submission once the study is complete.
+
+Thank you,
+The research team
+
+
+LINK
+====
+
+https://michelecantarella.github.io/studies/WT_U/?PROLIFIC_PID=PARTICIPANT_ID&reinvite=1
+
+  Sostituire PARTICIPANT_ID con l'ID Prolific del partecipante (a mano: nei messaggi Prolific non sostituisce
+  {{%PROLIFIC_PID%}}). Lo study ID non serve: il gioco ritrova la sessione dall'ID del partecipante.
+  Facoltativo, se lo si vuole: &STUDY_ID=... (colonna study_id del foglio Meta, uguale per tutto lo studio).
+
+
+NOTE
+====
+
+- Il reinvito riprende la sessione: le giornate giocate restano; quelle non giocate ricevono giornate nuove dal
+  pool (due persone condividono al massimo una giornata); la giornata interrotta a metà viene rifatta su un
+  disegno suo.
+- Chi ha già inviato il codice di timeout (C1L1V0QO) non può inviarne un altro: quando ha finito, controllare
+  nel foglio Meta che days_done sia 5 e approvare a mano la submission esistente.
+- Pagamento (deciso): chi esce dopo almeno una giornata completa viene approvato e pagato (quota fissa + bonus
+  delle giornate completate, da total_earnings in Meta). Se non vuole continuare non deve fare nulla.
+  Variante della frase finale per chi non vuole continuare:
+    "If you would rather not continue, no action is needed: we will pay you for the part you completed."
+- Il motivo dell'uscita è nel foglio Meta: exit_reason (left_page_long, left_page_often, inactive_return,
+  inactive_move, inactive_end, timeout_tutorial, timeout_between, timeout_survey) ed exit_at.
+
+
+MESSAGGIO A CHI NON HA FORNITO DATI DELLO STUDIO (Prolific → Messages)
+=====================================================================
+
+Subject: Please return your submission
+
+Hello,
+
+Thank you for your interest in our study.
+
+As no study data was provided, we kindly ask you to return your submission on Prolific. If the submission is not returned, we will have to reject it.
+
+Thank you for your understanding,
+The research team
+
+
+
+  Per chi: ha dato il consenso ma non ha giocato nessuna giornata (days_done 0 in Meta, nessuna riga di giornata
+  in Days, a parte eventualmente il tutorial). Casi del 4/12: 6acce12bc62eecbf2f3efebe, 6714e43aad319e397aa86b47.
+  Nota: una submission "Timed out" non viene comunque pagata; Prolific può non permettere di rifiutarla. Il
+  messaggio serve soprattutto a chi ha inviato il codice di timeout (C1L1V0QO) senza dati di gioco.
