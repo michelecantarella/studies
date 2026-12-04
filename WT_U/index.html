@@ -3915,7 +3915,7 @@ function drawParticipant_(){
     SESSION.rewardPool = Math.round(pool * u * 100) / 100; SESSION.rewardSplit = units.map(x => Math.round(x * u * 100) / 100); }
 }
 const isBonusDay_ = day => SESSION.nFrame === 4 && day === CFG.days;
-const dayLabel_ = day => isBonusDay_(day) ? 'Bonus' : day + '/' + (SESSION.nFrame || CFG.days);
+const dayLabel_ = day => isBonusDay_(day) ? 'Overtime' : day + '/' + (SESSION.nFrame || CFG.days);
 function buildSnapshot_(){ const s = { v: 1, study: 'WT_U', savedAt: Date.now() }; for (const k of SNAP_KEYS) s[k] = SESSION[k]; return s; }
 let _lastSnapJson = null;
 function progressPayload_(snap){
@@ -4551,8 +4551,8 @@ function endDay(outcome){
   // the debrief (wording by the user, 2026-11-12); for one told four days, the fifth is announced here as overtime
   const nextDay = SESSION.dayIdx + 1, nextBonus = !lastDay && isBonusDay_(nextDay);
   const head = outcome === 'arrived' ? '<h2>You got to work!</h2><p>You earned <b>' + money_(rec.pay) + '</b>.</p>' : '<h2>Day given up</h2><p>You earned nothing today.</p>';
-  const next = lastDay ? '' : nextBonus ? '<p>You got called in for <b>overtime</b>. Ready for a <b>bonus day</b>?</p>' : `<p>The next day is day <b>${nextDay}</b> out of ${nDays_()}. Ready for the next day?</p>`;
-  const btn = lastDay ? 'Finish' : nextBonus ? 'Start the bonus day' : 'Next day';
+  const next = lastDay ? '' : nextBonus ? '<p>You got called in for <b>overtime</b>. Ready for one last day?</p>' : `<p>The next day is day <b>${nextDay}</b> out of ${nDays_()}. Ready for the next day?</p>`;
+  const btn = lastDay ? 'Finish' : nextBonus ? 'Start the overtime' : 'Next day';
   overlay(`<div class="cap">${isBonusDay_(rec.day) ? 'Bonus day' : 'Day ' + rec.day + ' of ' + nDays_()}</div>${head}${next}<button class="btn" id="go">${btn}</button>`, () => { $('go').onclick = () => {
     hideOv(); _deadline.between = null; RUN = null; startDay(); }; $('go').focus(); });
 }
