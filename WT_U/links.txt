@@ -62,12 +62,12 @@ Modalità riempimento (fine raccolta: si giocano i posti rimasti invece di crear
 
 Codici anti-agente (2026-12-04, sera):
   C1A22M9I  Failed AI Screener (request return)   index.html BOT_CODE
-            honeypot: lo studio si chiude subito. Meta, exit_reason: bot_canary, bot_human_question, bot_dot,
+            honeypot: lo studio si chiude subito. Meta, exit_reason: bot_canary, bot_human_question, (bot_dot: tolto la sera del 4/12),
             bot_webdriver, bot_untrusted.
   C1PWEL3I  AI-flagged Response (manual review)    index.html FLAG_CODE
             comportamento sospetto: nessuna espulsione, si gioca fino alla fine e si torna a Prolific con questo codice
             al posto di C194BROI. Meta, ai_flags: missed_bridge (proprio 6 senza tasti entro 3,5 s, due volte),
-            long_stops (otto soste oltre 5 s a strada libera); missed_bridge_reach, long_stops, zero_ms_keys i conteggi.
+            long_stops (otto soste oltre 5 s a strada libera), synthetic_keys (dal 5/12: 10 tasti rilasciati entro 10 ms o 5 tasti premuti a meno di 25 ms dal precedente: tasti mandati da un programma); missed_bridge_reach, long_stops, zero_ms_keys i conteggi.
             Revisione: replay.html, filtrando per PID.
 
 STUDY_ID=pilot

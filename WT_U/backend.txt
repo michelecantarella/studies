@@ -61,7 +61,10 @@ var META_HEADER = [
   'missed_bridge_reach',
   // (2026-12-04 evening) the stops over 5 s with the road free (the eighth marks the participant); the marks (missed_bridge,
   // long_stops) and when the first came: a marked participant is sent back with the code for manual review, C1PWEL3I
-  'long_stops', 'ai_flags', 'ai_flagged_at'
+  'long_stops', 'ai_flags', 'ai_flagged_at',
+  // (2026-12-05) the same key pressed again within 25 ms of its last press (no finger does it); 5 of these, or 10 keys let go
+  // within 10 ms, mark the participant (ai_flags synthetic_keys)
+  'burst_keys'
 ];
 
 var DAY_HEADER = [

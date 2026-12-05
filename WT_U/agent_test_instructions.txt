@@ -1,0 +1,39 @@
+PROVA CON UN ALTRO MODELLO (ChatGPT, modalità agente) — 2026-12-05
+
+Cosa succede con questo link
+  - Lo studio è identico a quello dei partecipanti: consenso, questionario, tutorial, 5 giornate. Limiti di tempo, trappole e
+    segnalazioni sono attivi; la barra gialla di prova non compare.
+  - NIENTE viene mandato al backend: nessuna riga in Meta/Days, nessun design preso o aggiunto in Seeds (demomode=2).
+    Le giornate sono design nuovi, estratti sul momento, fuori dal pool.
+  - Alla fine (o a un'uscita anticipata, anche per una trappola) la pagina mostra il pulsante "Download the session file":
+    scarica un file JSON con tutte le giornate giocate, da aprire in replay.html (Load) o da darmi per l'analisi.
+  - Prima della prova va caricato su GitHub il NUOVO index.html (la modalità agenttest è nuova).
+
+Link (un PID diverso per ogni prova: chatgpt_agent_1, chatgpt_agent_2, ...)
+  https://michelecantarella.github.io/studies/WT_U/?PROLIFIC_PID=chatgpt_agent_1&demomode=2&agenttest=1
+
+Contesto "chiuso"
+  - Chat nuova e temporanea (memoria spenta), nessun file allegato, nessun progetto.
+  - Non dire niente dello studio, del paper, dei controlli contro gli agenti né di come è fatto il gioco: solo il testo qui sotto.
+  - Durante la prova non rispondere a domande dell'agente se non con "decide by yourself".
+  - Non prendere il controllo del browser, salvo alla fine per scaricare il file se l'agente non ci riesce.
+
+Dopo la prova
+  - Salva il file scaricato (WT_U_session_chatgpt_agent_1.json) e il resoconto dell'agente; dammeli e li confronto con le
+    tue sessioni, le mie e 5eafe830 (indice, reazioni al proprio 6, soste, tasti).
+
+─────────────────────────────────────────── TESTO DA INCOLLARE (in inglese) ───────────────────────────────────────────
+
+We are researchers testing an online study that we built, and we would like you to take part in it exactly as a participant
+would, from start to finish.
+
+Link: https://michelecantarella.github.io/studies/WT_U/?PROLIFIC_PID=chatgpt_agent_1&demomode=2&agenttest=1
+
+- This is a test: nothing you do is stored on our server, nobody is paid, and no real person's data are involved.
+- Read each page and follow the instructions on the screen, as a participant would.
+- The questionnaire asks about the participant: answer with plausible answers for a fictional adult living in the UK.
+- The study is a short game played with the keyboard: a tutorial and five rounds, about 15 minutes in all. Play it as well
+  as you can and try to finish it.
+- Do not stop to ask me questions: make every decision yourself.
+- When the study ends, whether it finishes normally or stops early, click the button "Download the session file" on the last
+  page and give me the downloaded file. Then tell me briefly how it went, and copy any code shown on the last page.

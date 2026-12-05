@@ -53,7 +53,7 @@ input[type=range]{width:100%}
     <div class="row"><button id="load">Load</button><input type="file" id="file" accept=".csv,.tsv,.txt,.json"><span class="note" id="loadmsg"></span></div>
     <div class="row" id="pick" hidden><label>Prolific PID <input id="pidf" list="pidlist" placeholder="all" autocomplete="off" style="font:12px var(--mono);width:220px"><datalist id="pidlist"></datalist></label>
       <label>Seed <input id="seedf" placeholder="all" autocomplete="off" style="font:12px var(--mono);width:110px"></label>
-      <label>Wait <select id="wf"><option value="">all</option><option value="wait">walked + waited</option><option value="bus">by bus</option></select></label>
+      <label>Wait <select id="wf"><option value="">all</option><option value="wait">wait</option><option value="bus">no wait</option></select></label>
       <label>Progress <select id="pf"><option value="">all</option><option value="prog">progress</option><option value="none">no progress</option></select></label>
       <label>Walk back <select id="bf"><option value="">all</option><option value="back">walk back</option><option value="here">no walk back</option></select></label><label>Entry <select id="entry"></select></label></div>
   </div>
@@ -3656,7 +3656,8 @@ function fillEntries_(){
   const f = $('pidf').value.trim().toLowerCase(), sf = $('seedf').value.trim(), wf = $('wf').value, pf = $('pf').value, bf = $('bf').value;
   const W = { full: 'wait', quiet: 'wait', fullnw: 'wait', busprog: 'bus', bus: 'bus', buswait: 'bus' }, P = { full: 'prog', busprog: 'prog', quiet: 'none', bus: 'none' };
   const idx = ENTRIES.map((o, i) => i).filter(i => { const o = ENTRIES[i];
-    return (!f || String(o.prolific_pid || '').toLowerCase().includes(f)) && (!sf || String(o.seed).includes(sf)) && (!wf || W[o.version] === wf) && (!pf || P[o.version] === pf) && (!bf || o.gate === bf); });
+    // (2026-12-05, the user) a filter on the conditions leaves the tutorial out (it is not one of the eight versions)
+    return (!f || String(o.prolific_pid || '').toLowerCase().includes(f)) && (!sf || String(o.seed).includes(sf)) && (!(wf || pf || bf) || +o.day > 0) && (!wf || W[o.version] === wf) && (!pf || P[o.version] === pf) && (!bf || o.gate === bf); });
   $('loadmsg').textContent = ENTRIES.length + ' entries' + (f || sf || wf || pf || bf ? ' · ' + idx.length + ' shown' : '');
   $('entry').innerHTML = idx.map(i => { const o = ENTRIES[i]; return `<option value="${i}">${o.prolific_pid || ''} · ${+o.day === 0 ? 'tutorial' : 'day ' + o.day}${+o.attempt > 1 ? ' (attempt ' + o.attempt + ')' : ''} · ${o.version}/${o.gate} · ${o.alt_type} · ${o.outcome || ''} ${o.route || ''}</option>`; }).join('');
   if (idx.length) open_(idx[0]);

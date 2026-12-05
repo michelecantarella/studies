@@ -59,13 +59,29 @@ Seeds read only on a claim, cells of a version written together; headers checked
 the lock; a lock not obtained in 20 s answers `{ busy: true }`. The page tries again on `busy` (30 s timeout, random growing
 waits; claim 6 tries, completion 8, about three minutes). Checked on an in-memory mock of Sheets (scratchpad `mockbackend.js`).
 
+**Agent test mode** (2026-12-05): `&demomode=2&agenttest=1` runs the study as a participant sees it (no demo bar, time
+limits, traps and flags on, webdriver checked) with nothing sent to the backend and no designs claimed; at the end, or at an
+early exit, a button downloads the session (`AGENT_EXPORT_`), loadable in replay.html. For letting other AI models play the
+study: `agent_test_instructions.txt`. Checked headless (scratchpad `agenttest_check.js`: no request to the backend).
+
+**The day of a pooled design** (2026-12-05): the page asked the backend for its five designs in day order, and the backend
+gives each request the design with the most versions done, so the fullest design went to day 1 of everyone until full
+(design 830759371: 7 plays, all on day 1; pooled days 132 on day 1, 79 on day 5). The requests are now sent in a random order
+and each design is put back on its day (`preparePlan_`, `replanRest_`, `shuffled_`); the versions of the days are unchanged.
+Designs played before this have a day confounded with their fill order: the day is a control in the analysis.
+
+**The start of a day** (2026-12-05): 60 s with the map on screen and no key bring a card "Are you still there?" with 30 s
+to press Continue; no click ends the study (`inactive_start`, the time-out code). `LIMITS.startS`, `startReturnS`,
+`askStillThere_`. Checked headless (scratchpad `idletest.js`).
+
 **Pay** (2026-12-04): fixed fee £1.50 (`SHOW_UP_FEE`; the median time 13.6 minutes, at least £6 an hour), bonus pool
 £0.75–1.25 (`REWARD`; was £1.25 and £1.00–1.25 for the first 85 participants). The pay level is a control in the analysis.
 
 **Checks against agents** (2026-12-04; revised the same evening). Two codes.
 *Honeypots, the study ends at once* (`botExit_`, code C1A22M9I `BOT_CODE`, "Failed AI Screener (request return)"):
-the hidden box (canary), a hidden question "Are you a human participant?", a faint instruction (text at 4.5% over white)
-with a 7-pixel dot on the tutorial's welcome card, `navigator.webdriver` (not in demo mode), a key with `isTrusted` false.
+the hidden box (canary), a hidden question "Are you a human participant?", `navigator.webdriver` (not in demo mode), a key
+with `isTrusted` false. (A faint instruction with a 7-pixel dot on the tutorial's welcome card, `bot_dot`, was removed that
+evening: a participant saw it and clicked it.)
 Neutral screen; `exit_reason` `bot_<check>`.
 *Behaviour, nothing ends* (`flag_`, code C1PWEL3I `FLAG_CODE`, "AI-flagged Response (manual review)", given at the end in
 place of the completion code; Meta `ai_flags`, `ai_flagged_at`): one's own 6 with the bridge within 3 blocks and no key
@@ -73,8 +89,12 @@ pressed within 3.5 s, twice (`missedBridgeCheck_`, `missed_bridge`; pilot people
 the hidden box 25–41 s; an AI agent playing from screenshots 12–30 s); eight stops over 5 s with the road free
 (`longStopCheck_`, `long_stops`: not walking or riding, not near a bridge (in its queue, or within 4 blocks behind its last person, or of the bridge when nobody waits), not between the
 offer and the first move after it, not paused; pilot people at most 4 in the study, median 0; the agent of the hidden box 55,
-the screenshot agent 11). Recorded only: keys let go within 10 ms (`zero_ms_keys`; until that evening the third ended the
-study: the agent 11% of its keys, people 0.2%), `clicks_jump`, `click_offset_mean`. Never in AUTO. Tried as an agent in headless Edge (scratchpad `honeytest.js`): every trap ends the study,
+the screenshot agent 11). Since 2026-12-05, keys sent by software (`synthetic_keys`, `syntheticCheck_`): 10 keys let go
+within 10 ms (`zero_ms_keys`; until the evening of 12-04 the third ended the study) or 5 presses of a key within 25 ms of
+its last press (`burst_keys`; no finger presses 40 times a second); in the data people at most 3 and 2, the four sessions
+with such keys 20-126 and 18-37 (their reactions to their own 6 fast, 1-2 s: not a screenshot loop, but keys injected by a
+program, a macro, a remote desktop or an agent sending key bursts; all struggled to turn into the detour). Recorded only:
+`clicks_jump`, `click_offset_mean`. Never in AUTO. Tried as an agent in headless Edge (scratchpad `honeytest.js`): every trap ends the study,
 a human-like run (held keys, a travelled click) does not. Two sessions played by an AI agent (Claude) from screenshots are saved
 for the paper in `replays/ai_agent_selfplay_2026-12-04/`: `checks_on/` (ended on day 3 by the missed bridge, under the rules
 of that afternoon) and `checks_off/` (tutorial and five days), each a JSON loadable in replay.html, with its screenshots.
