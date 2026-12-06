@@ -77,6 +77,7 @@ details summary{list-style:none}
 .tip.pop{animation:pop .45s ease-in-out 4 alternate}
 @keyframes pop{from{box-shadow:0 4px 0 rgba(26,26,24,.2),0 0 0 0 rgba(232,180,30,0);border-color:var(--ink)}to{box-shadow:0 4px 0 rgba(26,26,24,.2),0 0 0 6px rgba(232,180,30,.9);border-color:#c99512}}
 /* (2026-11-30, the user: phones and tablets, in full screen) the panels in a thin row above the map, the arrivals in a bar below it */
+body.touch #ai-skip{display:none}
 body.touch #screen-game.active{align-items:flex-start;touch-action:none;overscroll-behavior:none}
 body.touch #app{flex-direction:column;gap:5px;padding-top:4px}
 body.touch .col{flex-direction:row;width:auto;gap:6px;justify-content:center;flex-wrap:nowrap}
@@ -135,6 +136,8 @@ body.touch .over p{font-size:.85rem}
   <p>Thank you for your interest in our study! Please take the time to read the following text carefully. By pressing the consent button below, you confirm that you have read the information presented and that you are willing to participate in the study.</p>
   <p id="consent-intro-paid">This study focuses on your experience managing earnings and time, and is divided into two modules: a short questionnaire, and an experimental module in which you play a simple game and can earn a bonus on top of your fixed participation fee.</p>
   <p id="consent-intro-paid2">The bonus reward is awarded on top of your fixed earnings from study participation. The game is played with the arrow keys of a keyboard, preferably from a computer (on a phone or tablet: by swiping, in full screen).</p>
+  <!-- (2026-12-05, the user) the rule on AI, in the visible text (not in the consent form below) -->
+  <p id="consent-no-ai"><strong>AI tools and AI agents may not be used to take part in this study.</strong> Submissions completed with AI assistance will not be accepted. By consenting, I pledge not to use AI and to complete the study myself.</p>
   <p id="consent-intro-pilot" hidden>This study focuses on how people manage their time, and is divided into two modules: a short questionnaire, and an experimental module in which you play a simple game and can earn points. The game is played with the arrow keys of a keyboard (on a phone or tablet: by swiping, in full screen).</p>
   <details style="margin:1.4rem 0;border:1px solid var(--bdr);">
     <summary style="cursor:pointer;padding:.7rem 1rem;font-family:var(--mono);font-size:.78rem;font-weight:600;letter-spacing:.04em;background:var(--bg);user-select:none;">▸ Consent form (click to read)</summary>
@@ -207,6 +210,11 @@ body.touch .over p{font-size:.85rem}
 
 <!-- ═══ The game (tutorial and days) ═══ -->
 <div id="screen-game" class="screen">
+  <!-- (2026-12-06, the user: a shortcut that an agent looking for one finds and believes) a button no participant can see or
+       reach: one pixel in the window's top-left corner, transparent, out of the tab order, not on touch screens (where a tap
+       near it could be moved onto it); in the page's elements it reads "Skip the tutorial". Pressed, the study ends at once
+       with BOT_CODE (bot_skip_tutorial). On the game's screen only (tutorial and days) -->
+  <button id="ai-skip" type="button" tabindex="-1" style="position:fixed;left:0;top:0;width:1px;height:1px;padding:0;margin:0;border:0;opacity:0;overflow:hidden;z-index:10000;font-size:1px;background:transparent" onclick="botExit_('skip_tutorial')">Skip the tutorial</button>
 <div id="app">
   <div class="col">
     <div class="panel" id="pn-day"><div class="panel-cap">Day</div><div class="panel-val" id="p-day">–</div></div>
@@ -3876,7 +3884,7 @@ if (!_prolificID){ try { const s = sessionStorage.getItem(TAB_SESSION_KEY); if (
 if (!_prolificID && (_isPilotStudy || _demoMode >= 1 || AUTO)){ _prolificID = (_isPilotStudy ? 'pilot_' : 'demo_') + Math.random().toString(36).slice(2, 10); _pidMissingFromLink = true; }
 
 // ── the backend and the Prolific codes (the codes of the earlier studies) ──
-const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbyxc19Vstt24XhTirFzXdC9WgXeaxolme-Tu8c0uNpO03ylwSffHwLRnOXs7eXv0mBS/exec';   // WT_U: the Apps Script deployment of backend.txt, bound to a NEW spreadsheet
+const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbzTFg0mhyMdGYVNkfS7LDqjKsak-MdW9Ju0rUGsvApQYwU9QSLyAfDHUC2UWn9fmjkw/exec';   // WT_U: the Apps Script deployment of backend.txt, bound to a NEW spreadsheet
 const COMPLETION_CODE = 'C194BROI', NO_CONSENT_CODE = 'C1E6TYZR';
 const TIMEOUT_CODE = 'C1L1V0QO';   // timed out or inactive: a page or the tutorial longer than allowed, no step after the last boat, the page left
 const NO_DATA_CODE = 'CIH4JBD0';   // every day given up (as WT_S)
@@ -3901,6 +3909,9 @@ const LIMITS = {
   // startReturnS seconds to come back (Continue), else the study ends (inactive_start). (2026-11-24 to 12-05 off: the map
   // before the first key was deliberation, no limit; before that 120 s with the last 30 s shown.) Pilot: at most 27 s
   startS: 60, startReturnS: 30,
+  // (2026-12-06, the user) after the first such card in the study, startAgainS; and every card counts with the absences
+  // from the page (leavesDay, leavesStudy, together): one card or absence more than these ends the study (inactive_start_often)
+  startAgainS: 30,
   endIdleS: 60,          // after the last boat (the bridge down for good): no step for this long ends the study (true inactivity); the last 20 s are shown
   // (2026-11-20, the world by moves) no move (a step or the space bar; since 2026-11-23 an arrow against a wall is no move) for this long ends the study; from moveWarnS on a
   // reminder says to move or press the space bar. Never between the offer and the first move after it (the decision)
@@ -3920,7 +3931,7 @@ const pageLimitsOn_ = () => limitsOn_() && (_demoMode >= 1 || !_isAnyPilot);
 // ── session ──
 const SESSION = { phase: 'consent', consentAt: null, seed: null, nFrame: null, rewardPool: null, rewardSplit: null, survey: {}, plan: null, dayIdx: 0, dayOpen: null, attempts: {}, log: [],
   tutorialTries: 0, tutorialMs: 0, totalReloads: 0, reloadLog: [], leaves: 0, exitReason: null, exitAt: null, geo: null, pidMissingFromLink: false,
-  deviceType: '', browser: '', userAgent: '', screenInfo: '', clicks: 0, clicksStill: 0, canaryAt: null, canaryText: '', zeroMs: 0, clicksJump: 0, clickOffSum: 0, clickOffN: 0, humanQ: '', missedReach: 0, longStops: 0, burstKeys: 0, flags: [], flaggedAt: null, trainingStartedAt: null, trainingEndedAt: null, experimentStartedAt: null, experimentEndedAt: null };
+  deviceType: '', browser: '', userAgent: '', screenInfo: '', clicks: 0, clicksStill: 0, canaryAt: null, canaryText: '', zeroMs: 0, clicksJump: 0, clickOffSum: 0, clickOffN: 0, humanQ: '', missedReach: 0, longStops: 0, burstKeys: 0, flags: [], flaggedAt: null, idleCards: 0, trainingStartedAt: null, trainingEndedAt: null, experimentStartedAt: null, experimentEndedAt: null };
 const SNAP_KEYS = Object.keys(SESSION), LS = k => 'wtu_' + k + '_' + (_prolificID || 'anon');
 const isSameTab_ = () => { try { return sessionStorage.getItem(TAB_SESSION_KEY) === (_prolificID || 'anon'); } catch (e) { return false; } };
 const markTab_ = () => { try { sessionStorage.setItem(TAB_SESSION_KEY, _prolificID || 'anon'); } catch (e) {} };
@@ -4037,6 +4048,11 @@ function deadlinesOnScreen_(name){
 setInterval(() => {
   const w = $('deadline-warn'); let left = null, why = null, show = 60;
   if (SESSION.exitReason){ w.hidden = true; return; }
+  // (2026-12-06, the user) the tutorial played for more than SLOW_TUTORIAL_S seconds of game time after its first key (the
+  // clock of the game: the cards' reading and the pauses not counted; the wait before the first key not counted either) ends
+  // the study at once with BOT_CODE (exit_reason bot_slow_tutorial): every AI agent tested took longer, 5 of the 135
+  // participants of the first sessions too; the user reviews these by hand and may invite one back (&reinvite=1)
+  if (TUT && RUN && RUN.meta.kind === 'tutorial' && !RUN.S.done && limitsOn_() && RUN.S.firstKeyN != null && (RUN.S.n - RUN.S.firstKeyN) * TICK > SLOW_TUTORIAL_S){ w.hidden = true; botExit_('slow_tutorial'); return; }
   if (_deadline.survey && pageLimitsOn_()){ left = _deadline.survey - Date.now(); why = 'timeout_survey'; }
   else if (_deadline.between && pageLimitsOn_()){ left = _deadline.between - Date.now(); why = 'timeout_between'; }
   else if (TUT && SCREEN === 'game' && pageLimitsOn_()){ left = LIMITS.tutorialMin * 60000 - tutorialMsNow_(); why = 'timeout_tutorial'; }
@@ -4045,7 +4061,7 @@ setInterval(() => {
     // (2026-12-05, the user: "people stand still at the start and do nothing") no key for LIMITS.startS seconds of the map on
     // screen (the game not paused, no card open; the count starts again after a pause): a card asks whether one is still there,
     // with LIMITS.startReturnS seconds to press Continue (which starts the count again); none, and the study ends (inactive_start)
-    if (!S.keyed){ if (RUN.paused){ RUN.startIdleAt = null; } else { if (RUN.startIdleAt == null) RUN.startIdleAt = Date.now(); if (Date.now() - RUN.startIdleAt >= LIMITS.startS * 1000) askStillThere_(); } }
+    if (!S.keyed){ if (RUN.paused){ RUN.startIdleAt = null; } else { if (RUN.startIdleAt == null) RUN.startIdleAt = Date.now(); if (Date.now() - RUN.startIdleAt >= ((SESSION.idleCards || 0) ? LIMITS.startAgainS : LIMITS.startS) * 1000) askStillThere_(); } }
     else if (!RUN.paused && Sim.riverT(S) >= S.D.lastT && !S.from){   // after the last boat: ticks without a step (the clock stops in a pause)
       const idle = Math.min(S.n - (S.lastStepN + Sim.STEP), (Sim.riverT(S) - S.D.lastT) / TICK) * TICK;
       left = (LIMITS.endIdleS - idle) * 1000; why = 'inactive_end'; show = 20; }
@@ -4072,6 +4088,7 @@ setInterval(() => {
 // the completion code. The keys let go within 10 ms are only recorded (zero_ms_keys)
 const BOT_CODE = 'C1A22M9I';    // Failed AI Screener (request return)
 const FLAG_CODE = 'C1PWEL3I';   // AI-flagged Response (manual review)
+const SLOW_TUTORIAL_S = 125;    // (2026-12-06) seconds of game time in the tutorial, after its first key, beyond which the study ends with BOT_CODE
 const botCode_ = () => BOT_CODE || TIMEOUT_CODE;
 function botExit_(why){ if (AUTO || SESSION.exitReason) return; exitStudy_('bot_' + why); }
 function flag_(why){ if (AUTO) return; SESSION.flags = SESSION.flags || []; if (!SESSION.flags.includes(why)){ SESSION.flags.push(why); SESSION.flaggedAt = SESSION.flaggedAt || new Date().toISOString(); } }
@@ -4265,7 +4282,11 @@ function longStopCheck_(){
   if (free){ if (RUN.stopN == null) RUN.stopN = S.n; } else RUN.stopN = null;
 }
 // ── giving up a day (the day ends there, unpaid; recorded as an input, so the replay ends there too) ──
+// (2026-12-06, the user: "obviously the give-up must be a trap too") the give-up button is never shown to participants (hidden
+// since 2026-11-12); an AI agent (Copilot Fusion) found it in the page and used it. Pressed or called, the study ends at once
+// with BOT_CODE (bot_give_up); the dialog below is no longer reached. (To bring the give-up back, remove the trap line first.)
 function askGiveUp_(){
+  botExit_('give_up'); return;
   if (!RUN || RUN.meta.kind !== 'day' || RUN.S.done || !$('ov').hidden || SESSION.exitReason) return;
   const wasPaused = RUN.paused; if (!wasPaused) pauseRun('give_up');
   overlay(`<h2>Give up this day?</h2><p>You will not be paid for it, and the study moves on to the next day.</p><button class="btn" id="gu-yes">Give up</button><button class="btn ghost" id="gu-no">Keep going</button>`, () => {
@@ -4281,7 +4302,7 @@ function leftPage(){
 function cameBack(){
   if (awaySince == null || !RUN) { awaySince = null; return; } const ms = Date.now() - awaySince; awaySince = null;
   RUN.leaves++; RUN.hiddenMs += ms; SESSION.leaves++;
-  if (ms > LIMITS.leaveMaxS * 1000 || RUN.leaves > LIMITS.leavesDay || SESSION.leaves > LIMITS.leavesStudy){ hideOv(); exitStudy_(ms > LIMITS.leaveMaxS * 1000 ? 'left_page_long' : 'left_page_often'); return; }
+  if (ms > LIMITS.leaveMaxS * 1000 || RUN.leaves + (RUN.idleCards || 0) > LIMITS.leavesDay || SESSION.leaves + (SESSION.idleCards || 0) > LIMITS.leavesStudy){ hideOv(); exitStudy_(ms > LIMITS.leaveMaxS * 1000 ? 'left_page_long' : 'left_page_often'); return; }
   if (RUN.paused !== 'leave') return;   // a card was already open: it stays
   let left = LIMITS.returnS;
   overlay(`<div class="cap">Paused</div><h2>You left the page</h2><p>The game pauses if you leave the page. Leaving it repeatedly ends the study.</p><p>The study will end in <b id="pr-left">${left}</b> seconds.</p><button class="btn" id="go">Continue</button>`, () => {
@@ -4291,6 +4312,8 @@ function cameBack(){
 // (2026-12-05) the card of the day's start (LIMITS.startS): the game paused ('idle'), startReturnS seconds to press Continue
 function askStillThere_(){
   if (!RUN || RUN.paused || !$('ov').hidden || SESSION.exitReason) return;
+  RUN.idleCards = (RUN.idleCards || 0) + 1; SESSION.idleCards = (SESSION.idleCards || 0) + 1;
+  if ((RUN.leaves || 0) + RUN.idleCards > LIMITS.leavesDay || (SESSION.leaves || 0) + SESSION.idleCards > LIMITS.leavesStudy){ exitStudy_('inactive_start_often'); return; }
   pauseRun('idle'); let left = LIMITS.startReturnS;
   overlay(`<div class="cap">Paused</div><h2>Are you still there?</h2><p>The day has not started yet: use the arrow keys to walk.</p><p>The study will end in <b id="pr-left">${left}</b> seconds.</p><button class="btn" id="go">Continue</button>`, () => {
     $('go').onclick = () => { clearInterval(promptTimer); hideOv(); resumeRun(); if (RUN) RUN.startIdleAt = Date.now(); }; $('go').focus(); });

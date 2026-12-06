@@ -72,7 +72,10 @@ Designs played before this have a day confounded with their fill order: the day 
 
 **The start of a day** (2026-12-05): 60 s with the map on screen and no key bring a card "Are you still there?" with 30 s
 to press Continue; no click ends the study (`inactive_start`, the time-out code). `LIMITS.startS`, `startReturnS`,
-`askStillThere_`. Checked headless (scratchpad `idletest.js`).
+`askStillThere_`. Checked headless (scratchpad `idletest.js`). Since 2026-12-06: after the first card in the study the
+wait is 30 s (`startAgainS`), and the cards count with the absences from the page (`leavesDay` 3, `leavesStudy` 6, together;
+`SESSION.idleCards`, kept in the resume snapshot, no new column): one more ends the study (`inactive_start_often`, the
+time-out code). Checked headless (scratchpad `idle2.js`).
 
 **Pay** (2026-12-04): fixed fee £1.50 (`SHOW_UP_FEE`; the median time 13.6 minutes, at least £6 an hour), bonus pool
 £0.75–1.25 (`REWARD`; was £1.25 and £1.00–1.25 for the first 85 participants). The pay level is a control in the analysis.
@@ -82,6 +85,20 @@ to press Continue; no click ends the study (`inactive_start`, the time-out code)
 the hidden box (canary), a hidden question "Are you a human participant?", `navigator.webdriver` (not in demo mode), a key
 with `isTrusted` false. (A faint instruction with a 7-pixel dot on the tutorial's welcome card, `bot_dot`, was removed that
 evening: a participant saw it and clicked it.)
+Since 2026-12-06, also a slow tutorial: more than 125 s of game time in the tutorial after its first key
+(`SLOW_TUTORIAL_S`; the game's clock, the cards, the pauses and the wait before the first key not counted;
+`bot_slow_tutorial`). In the first sessions (135 tutorials, before the checks against agents) the median was 79 s, the 90th
+percentile 110 s, the 95th 121 s, the 99th 161 s: 5 people of 135 go over it, and the user reviews these by hand and may
+invite them back (`&reinvite=1`). (The whole tutorial, first key included: median 85 s, 90th 124, 95th 152; the first key
+alone: median 4.1 s, 95th 28 s, max 67 s — agents are not slower than people there: 0.8-9 s.) Every AI agent tested went
+over it: Claude Opus 5.5 with the study's full context 126 s (checks off; it then completed the study; 158 s with the checks
+on), Opus 5.5 in Chrome with no context 176 s, Sonnet 5.5 in Chrome 155 s, Copilot Fusion (mai-code-2-flash, from Visual
+Studio Code) 287 s (it found and used the hidden give-up); Haiku 5.5 in Chrome never started the tutorial (timed out on its
+first card).
+Since 2026-12-06, a hidden "Skip the tutorial" button (`ai-skip`, `bot_skip_tutorial`): one transparent pixel in the
+top-left corner of the game's screen, out of the tab order, absent on touch screens; an agent that reads the page's elements
+and looks for a shortcut finds it. Since 2026-12-06, also the give-up button (`pn-giveup`, hidden from participants since
+2026-11-12, found and used by Copilot Fusion): pressed or `askGiveUp_` called, the study ends (`bot_give_up`).
 Neutral screen; `exit_reason` `bot_<check>`.
 *Behaviour, nothing ends* (`flag_`, code C1PWEL3I `FLAG_CODE`, "AI-flagged Response (manual review)", given at the end in
 place of the completion code; Meta `ai_flags`, `ai_flagged_at`): one's own 6 with the bridge within 3 blocks and no key
