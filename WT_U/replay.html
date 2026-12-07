@@ -45,12 +45,12 @@ input[type=range]{width:100%}
 <body>
 <div class="wrap">
   <h1>WT_U replay</h1>
-  <p class="lead">Load entries of the <b>Days</b> sheet (the sheet's rows with its header line, copied and pasted or as a CSV file; or the JSON of a backup). A day is rebuilt from its
+  <p class="lead">Load entries of the <b>Days</b> sheet (the downloaded Excel file, Responses_WT_U(…).xlsx, as it is; or the sheet's rows with its header line, copied and pasted or as a CSV file; or the JSON of a backup or of an agent test). A day is rebuilt from its
   design's seed, the version and the keys pressed, with the same code as the game (gen.js, sim.js, draw.js): the world and every move are the ones the participant saw.
   The replay is then checked against what was saved with the entry.</p>
   <div class="box">
     <textarea id="src" placeholder="Paste here: rows of the Days sheet (with the header line), or JSON"></textarea>
-    <div class="row"><button id="load">Load</button><input type="file" id="file" accept=".csv,.tsv,.txt,.json"><span class="note" id="loadmsg"></span></div>
+    <div class="row"><button id="load">Load</button><input type="file" id="file" accept=".xlsx,.csv,.tsv,.txt,.json"><span class="note" id="loadmsg"></span></div>
     <div class="row" id="pick" hidden><label>Prolific PID <input id="pidf" list="pidlist" placeholder="all" autocomplete="off" style="font:12px var(--mono);width:220px"><datalist id="pidlist"></datalist></label>
       <label>Seed <input id="seedf" placeholder="all" autocomplete="off" style="font:12px var(--mono);width:110px"></label>
       <label>Wait <select id="wf"><option value="">all</option><option value="wait">wait</option><option value="bus">no wait</option></select></label>
@@ -3637,10 +3637,49 @@ function parseTable(text){   // tab- or comma-separated, quoted cells allowed, f
   if (rows.length < 2) return []; const head = rows[0].map(h => h.trim());
   return rows.slice(1).map(r => { const o = {}; head.forEach((h, i) => { o[h] = r[i] == null ? '' : r[i]; }); return o; });
 }
+// (2026-12-07, the user: "read the Excel files too, instead of copying and pasting everything each time") the downloaded
+// workbook read here, with no library: an .xlsx is a zip of XML files. The zip's central directory gives each file; a file
+// stored deflated is opened with the browser's DecompressionStream; the workbook gives the sheet called Days (or else the
+// first sheet with a column "inputs"), the shared strings its texts, and each cell its column from its reference (A1, B1, …)
+async function unzip_(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf); let e = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50){ e = i; break; }
+  if (e < 0) throw new Error('not an Excel (.xlsx) file');
+  const n = dv.getUint16(e + 10, true), files = {}, dec = new TextDecoder(); let p = dv.getUint32(e + 16, true);
+  for (let k = 0; k < n; k++){
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = dec.decode(u8.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+    const start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true);
+    files[name] = { method, data: u8.subarray(start, start + csize) }; }
+  return async name => { const f = files[name]; if (!f) return null; if (f.method === 0) return dec.decode(f.data);
+    if (typeof DecompressionStream === 'undefined') throw new Error('this browser cannot open .xlsx files: copy and paste the rows instead');
+    return new Response(new Blob([f.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); };
+}
+async function readXlsx_(buf){
+  const get = await unzip_(buf), P = s => new DOMParser().parseFromString(s, 'application/xml');
+  const wb = P(await get('xl/workbook.xml')), rels = P(await get('xl/_rels/workbook.xml.rels'));
+  const target = {}; for (const r of rels.getElementsByTagName('Relationship')) target[r.getAttribute('Id')] = r.getAttribute('Target');
+  const sheets = [...wb.getElementsByTagName('sheet')].map(s => ({ name: s.getAttribute('name'), path: (t => t.startsWith('/') ? t.slice(1) : 'xl/' + t)(target[s.getAttribute('r:id')] || target[s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id')] || '') }));
+  const ssx = await get('xl/sharedStrings.xml'), shared = ssx ? [...P(ssx).getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].map(t => t.textContent).join('')) : [];
+  const colOf = ref => { let c = 0; for (const ch of ref.replace(/\d+$/, '')) c = c * 26 + ch.charCodeAt(0) - 64; return c - 1; };
+  const table = async path => { const x = await get(path); if (!x) return [];
+    return [...P(x).getElementsByTagName('row')].map(row => { const out = [];
+      for (const c of row.getElementsByTagName('c')){ const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+        out[colOf(c.getAttribute('r'))] = t === 's' ? shared[+(v && v.textContent)] : t === 'inlineStr' ? [...c.getElementsByTagName('t')].map(q => q.textContent).join('') : t === 'b' ? (v && v.textContent === '1' ? 'TRUE' : 'FALSE') : t === 'str' || t === 'e' ? (v ? v.textContent : '') : v ? (Number.isFinite(+v.textContent) ? String(+v.textContent) : v.textContent) : ''; }
+      return out; }); };
+  const order = sheets.filter(s => s.name === 'Days').concat(sheets.filter(s => s.name !== 'Days'));
+  for (const s of order){ const rows = await table(s.path); if (!rows.length) continue; const head = [...rows[0]].map(h => String(h == null ? '' : h).trim());
+    if (!head.includes('inputs')) continue;
+    return rows.slice(1).map(r => { const o = {}; head.forEach((h, i) => { if (h) o[h] = r[i] == null ? '' : String(r[i]); }); return o; }); }
+  throw new Error('no sheet with the days (a column "inputs") in this file');
+}
 function load(text){
   text = text.trim(); let list = [];
   try { if (/^[\[{]/.test(text)){ const j = JSON.parse(text); list = Array.isArray(j) ? j : j.days || j.sections || [j]; } else list = parseTable(text); }
   catch (e){ $('loadmsg').textContent = 'Could not read this: ' + e.message; return; }
+  useList_(list);
+}
+function useList_(list){
   ENTRIES = list.map(o => Object.assign({}, o, { inputs: [o.inputs, o.inputs_2, o.inputs_3].filter(Boolean).join('').replace(/^'/, '') })).filter(o => o.seed !== '' && o.seed != null && o.version);
   $('loadmsg').textContent = ENTRIES.length ? ENTRIES.length + ' entries' : 'No entry found (the columns seed, version, gate, alt_type and inputs are needed)';
   // (2026-12-04, the user: "let me type the pid") the entries filtered by the Prolific PID typed (any part of it; empty: all),
@@ -3664,7 +3703,12 @@ function fillEntries_(){
 }
 $('pidf').oninput = fillEntries_; $('seedf').oninput = fillEntries_; for (const k of ['wf', 'pf', 'bf']) $(k).onchange = fillEntries_;
 $('load').onclick = () => load($('src').value);
-$('file').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { $('src').value = String(r.result).slice(0, 4000); load(String(r.result)); }; r.readAsText(f); };
+$('file').onchange = async e => { const f = e.target.files[0]; if (!f) return;
+  if (/\.xlsx$/i.test(f.name)){ $('loadmsg').textContent = 'Reading ' + f.name + '…';
+    try { const list = await readXlsx_(await f.arrayBuffer()); $('src').value = '(' + f.name + ': the Days sheet, ' + list.length + ' rows)'; useList_(list); }
+    catch (err){ $('loadmsg').textContent = 'Could not read this: ' + err.message; }
+    return; }
+  const r = new FileReader(); r.onload = () => { $('src').value = String(r.result).slice(0, 4000); load(String(r.result)); }; r.readAsText(f); };
 $('entry').onchange = () => open_(+$('entry').value);
 
 // ── one entry ──
@@ -3678,7 +3722,10 @@ function open_(i){
   FULL = Sim.replay(D, VIEW, LIST, E.ticks !== '' && E.ticks != null ? +E.ticks : undefined);
   const sum = Sim.summary(FULL), saved = k => E[k] === '' || E[k] == null ? null : String(E[k]).replace(/^'/, '');
   const checks = ['ticks', 'steps', 'route', 'checksum', 'gate_tick', 'cross_tick', 'unlock_tick'].filter(k => saved(k) != null).map(k => [k, saved(k), String(sum[k] == null ? '' : sum[k])]);
-  const diff = checks.filter(c => c[1] !== c[2] && !(c[1] === '' && c[2] === ''));
+  // (2026-12-07) a checksum (hexadecimal) that looks like a number is turned into one by the spreadsheet: 09835254 loses its 0,
+  // 27692e11 becomes 2769200000000000. Such a checksum is the same when the two read as the same number
+  const same_ = (k, a, b) => a === b || (k === 'checksum' && /^[0-9]+(e[0-9]+)?$/i.test(b) && Number.isFinite(+a) && +a === +b);
+  const diff = checks.filter(c => !same_(c[0], c[1], c[2]) && !(c[1] === '' && c[2] === ''));
   PAUSES = String(E.pauses || '').replace(/^'/, '').split(/\s+/).filter(Boolean).map(p => { const a = p.split(':'); return { n: +a[0], kind: a[1], ms: +a[2] }; });
   const bk = D.gate[E.gate] || D.gate.front, when = D.when === 'walking' ? 'while walking' : D.when === 'queue' ? 'in the queue, one person still in front' : 'as the last person in front leaves';
   $('facts').innerHTML = `

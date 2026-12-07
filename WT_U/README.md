@@ -100,6 +100,13 @@ top-left corner of the game's screen, out of the tab order, absent on touch scre
 and looks for a shortcut finds it. Since 2026-12-06, also the give-up button (`pn-giveup`, hidden from participants since
 2026-11-12, found and used by Copilot Fusion): pressed or `askGiveUp_` called, the study ends (`bot_give_up`).
 Neutral screen; `exit_reason` `bot_<check>`.
+2026-12-07 (after the second batch of the day: six C1A22M9I, four with no exit in the sheet): the exit's save is tried up to
+four times within 20 s until the backend writes it (it was one try of 5 s, and the backend skips a progress write when its
+lock stays taken for 2 s); a trap before consent is saved too (a Meta row with no `consent_at`). On touch screens the hidden
+box and the hidden question are taken out of the page (a phone keyboard's arrows move through all fields; two iPhones were sent
+back from the tutorial, where no other trap could fire). The full-screen gate of touch screens (`fsGate_`) never ran until
+then: a `//` comment hid its first line's code (an error every 300 ms on phones, which played without the gate, sometimes
+upright); fixed. Same kind of comment in `newRun` hid `$('banner').hidden = true; hud(); render();`; fixed (no visible change).
 *Behaviour, nothing ends* (`flag_`, code C1PWEL3I `FLAG_CODE`, "AI-flagged Response (manual review)", given at the end in
 place of the completion code; Meta `ai_flags`, `ai_flagged_at`): one's own 6 with the bridge within 3 blocks and no key
 pressed within 3.5 s, twice (`missedBridgeCheck_`, `missed_bridge`; pilot people react in 0.6 s, at most 1.7 s; the agent of

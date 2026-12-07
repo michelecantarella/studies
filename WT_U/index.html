@@ -4033,6 +4033,10 @@ let SCREEN = null;
 // (2026-11-30, the user: phones and tablets) a touch device: a coarse pointer (a finger) and touch points; &touch=1 forces it (tests)
 const TOUCH = P_('touch') === '1' || ((navigator.maxTouchPoints > 0 || 'ontouchstart' in window) && matchMedia('(pointer: coarse)').matches);
 if (TOUCH) document.body.classList.add('touch');
+// (2026-12-07, two phones (Safari) sent back with the AI code in the tutorial, no trap possible there but the hidden box and
+// question: a phone's keyboard moves from field to field with its arrows, out-of-sight fields included) on a touch screen the
+// hidden box and the hidden question are taken out of the page (the agents we know use a desktop browser)
+if (TOUCH){ const n = document.getElementById('ai-note'); if (n) n.remove(); }
 function showScreen(name){
   SCREEN = name; deadlinesOnScreen_(name);
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -4112,7 +4116,14 @@ async function exitStudy_(reason){
   // expire (3 h). The days not played (the one cut included) are released now, with the last save; if that save is skipped
   // the expiry still applies
   const rel = (SESSION.plan || []).slice(SESSION.dayIdx).filter(p => p.role === 'pair' || p.role === 'new').map(p => ({ seed_id: p.seed, version: p.version + '_' + p.gate + '_' + p.bridges }));
-  if (saving_() && _prolificID) await Promise.race([postJson_(Object.assign(progressPayload_(snap), rel.length ? { release: rel } : {}), 1, 5000), new Promise(r => setTimeout(r, 5000))]);
+  // (2026-12-07: of six early exits by the traps in a batch of 50, four never reached the sheet: one attempt of 5 s, and the
+  // backend skips a write when its lock stays taken for 2 s) up to four attempts within 20 s, until the backend has written it
+  // (an answer "skipped" or none is tried again); then the redirect as before
+  if (saving_() && _prolificID){ const body = Object.assign(progressPayload_(snap), rel.length ? { release: rel } : {}), until = Date.now() + 20000;
+    for (let a = 0; a < 4 && Date.now() < until; a++){
+      const js = await Promise.race([postJson_(body, 1, 6000), new Promise(r => setTimeout(() => r(null), 6000))]);
+      if (js && js.ok && !js.skipped) break;
+      await new Promise(r => setTimeout(r, 800 + 1200 * Math.random())); } }
   exitGo_();
 }
 function showExitScreen_(redirecting){
@@ -4202,7 +4213,9 @@ function newRun(D, view, meta, S){
   $('p-pay').textContent = money_(meta.kind === 'tutorial' ? 0 : meta.pay); $('p-pay').style.fontSize = _isAnyPilot ? '1rem' : '';
   panels_(PANELS, meta.kind === 'tutorial'); panels_(['pn-giveup'], meta.kind === 'tutorial'); flash_(PANELS, false);
   shownVals = {}; $('keys').hidden = true;
-  $('hint').hidden = true;   // (2026-11-23, the user: no text, only the MOVE and WAIT keys) $('banner').hidden = true; hud(); render();
+  // (2026-11-23, the user: no text, only the MOVE and WAIT keys) (2026-12-07: this comment stood after the first statement
+  // and hid the three after it: the banner was not hidden and the first drawing waited for the next frame; fixed)
+  $('hint').hidden = true; $('banner').hidden = true; hud(); render();
   return RUN;
 }
 function pauseRun(kind){ if (!RUN || RUN.paused) return false; if (RUN.S.held.length) Sim.input(RUN.S, 'x'); RUN.paused = kind; RUN.pauseT0 = Date.now(); return true; }
@@ -4361,7 +4374,10 @@ addEventListener('touchcancel', () => { swRelease_(); SW.id = null; });
 const fsEl_ = () => document.fullscreenElement || document.webkitFullscreenElement, fsAPI_ = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
 function goFullscreen_(){ const el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen; if (!f) return;
   try { const p = f.call(el, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} setTimeout(fit, 300); }).catch(() => {}); } catch (e) {} }
-function fsGate_(){ if (!TOUCH || P_('fsok') === '1') return;   // (&fsok=1: tests, the gate off) const inGame = SCREEN === 'game', ok = fsAPI_ ? !!fsEl_() && innerWidth >= innerHeight : innerWidth >= innerHeight, gate = $('fs-gate');
+// (&fsok=1: tests, the gate off) (2026-12-07: this comment stood at the end of the function's first line and hid the line's
+// code after it, so that on every touch screen the gate failed each time it ran and never showed: fixed)
+function fsGate_(){ if (!TOUCH || P_('fsok') === '1') return;
+  const inGame = SCREEN === 'game', ok = fsAPI_ ? !!fsEl_() && innerWidth >= innerHeight : innerWidth >= innerHeight, gate = $('fs-gate');
   if (inGame && !ok){ if (gate.hidden){ gate.hidden = false; $('fs-msg').textContent = fsAPI_ ? (fsEl_() ? 'Please turn your device sideways.' : 'This game runs in full screen, with your device turned sideways.') : 'Please turn your device sideways to play.'; $('fs-go').hidden = !fsAPI_ || !!fsEl_(); }
     if (RUN && !RUN.paused) pauseRun('fullscreen'); }
   else { if (!gate.hidden){ gate.hidden = true; fit(); } if (RUN && RUN.paused === 'fullscreen') resumeRun(); } }

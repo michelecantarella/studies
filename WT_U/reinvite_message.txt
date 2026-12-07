@@ -5,7 +5,7 @@ Subject: Your session ended early – you can still finish
 
 Hi,
 
-Thank you for taking part in our study. Your session ended early because the page was left or inactive for too long.
+Thank you for taking part in our study. Your session ended early because you left the page or remained inactive for too long.
 
 If you would like to finish, you can continue from where you left off with this link:
 https://michelecantarella.github.io/studies/WT_U/?PROLIFIC_PID=PARTICIPANT_ID&reinvite=1
