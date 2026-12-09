@@ -1,5 +1,20 @@
 MESSAGGIO AI PARTECIPANTI USCITI IN ANTICIPO (Prolific → Messages)
 ====================================================================
+
+
+Hi,
+
+Thank you for taking part in our study. Because of a technical problem on our side, part of your responses did not reach our server, but your browser still holds a copy of them.
+
+Could you please open the study once more with this link, on the same computer and in the same browser you used before, and follow it to the end? It will take only a few minutes and will send your responses again:
+https://michelecantarella.github.io/studies/WT_U/?PROLIFIC_PID=PARTICIPANT_ID&STUDY_ID=6b12b94a25a657257fd79945&reinvite=1
+
+Please do not clear your browser history before opening the link. You do not need to submit a new code: we will approve your submission once your responses are received. We are sorry for the trouble, and thank you for your help.
+
+The research team
+
+
+
 Hi, thank you for reaching out, and sorry for the late response. Our server was overloaded, but I am glad you could finish the study. The bonus will be processed later today. Thank you for your patience and understanding.
 
 Best regards,

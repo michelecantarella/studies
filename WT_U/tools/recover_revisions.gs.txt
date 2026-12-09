@@ -1,0 +1,30 @@
+/**
+ * WT_U — recover the day rows lost on 2026-12-09 (the batches of 18:39 and 19:27 UTC): every saved revision of this
+ * spreadsheet between FROM and TO is exported as an .xlsx into a new Drive folder, to be searched for the lost rows.
+ *
+ * HOW TO RUN (once):
+ *   1. In the study's Apps Script project: the "+" next to Files → Script → name it "recover" → paste this whole file.
+ *   2. Choose the function exportRevisions in the bar at the top → Run → allow the access it asks for (Drive).
+ *   3. When it says "done", open the folder it names in your Drive and download it (right click → Download).
+ * It only reads: it does not change the spreadsheet or the web app. Delete the file afterwards.
+ */
+var FROM = '2026-12-09T18:30:00Z', TO = '2026-12-09T20:30:00Z';
+
+function exportRevisions() {
+  var id = SpreadsheetApp.getActiveSpreadsheet().getId(), token = ScriptApp.getOAuthToken(), list = [], page = '';
+  do {
+    var url = 'https://www.googleapis.com/drive/v3/files/' + id + '/revisions?pageSize=200&fields=nextPageToken,revisions(id,modifiedTime,exportLinks)' + (page ? '&pageToken=' + page : '');
+    var res = JSON.parse(UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + token } }).getContentText());
+    list = list.concat(res.revisions || []); page = res.nextPageToken || '';
+  } while (page);
+  var inWindow = list.filter(function(r) { return r.modifiedTime >= FROM && r.modifiedTime <= TO; });
+  Logger.log('revisions in all: ' + list.length + ' | between ' + FROM + ' and ' + TO + ': ' + inWindow.length);
+  var folder = DriveApp.createFolder('WT_U revisions ' + FROM.slice(0, 16) + ' - ' + TO.slice(11, 16));
+  inWindow.forEach(function(r) {
+    var link = r.exportLinks && r.exportLinks['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
+    if (!link) { Logger.log('no export for revision ' + r.id + ' ' + r.modifiedTime); return; }
+    var blob = UrlFetchApp.fetch(link, { headers: { Authorization: 'Bearer ' + token } }).getBlob().setName('rev_' + r.modifiedTime.replace(/[:.]/g, '-') + '.xlsx');
+    folder.createFile(blob); Logger.log('exported ' + r.modifiedTime);
+  });
+  Logger.log('done: folder "' + folder.getName() + '" in your Drive, ' + inWindow.length + ' files');
+}

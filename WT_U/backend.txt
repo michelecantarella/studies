@@ -164,9 +164,13 @@ function ensureRows_(sheet, lastRowNeeded) {
 // to its last write, so that saves went one at a time) THE LOCK ONLY WHERE IT IS NEEDED: placing new rows at the end of a
 // sheet (two requests reading the same last row would write over each other). Finding a pid's rows, reading them and
 // writing over them run without it: each participant writes only their own rows
+// (2026-12-09 evening, THE BATCH OF 50 LOST 22 DAY ROWS: Sheets keeps an execution's writes pending until it ends, so that the
+// next request read a stale last row and wrote over a row just added by another participant) each new row added with
+// appendRow, which Google makes atomic (the last row found and written in one operation), and the writes applied
+// (SpreadsheetApp.flush) before the lock is released
 function appendRows_(sheet, rows, width) {
   var lock = LockService.getScriptLock(); if (!getLock_(lock, 15000)) throw new Error('busy: the sheet is being written by others');
-  try { var r0 = sheet.getLastRow() + 1; ensureRows_(sheet, r0 + rows.length - 1); sheet.getRange(r0, 1, rows.length, width).setValues(rows); return r0; }
+  try { rows.forEach(function(r) { sheet.appendRow(r.length > width ? r.slice(0, width) : r); }); SpreadsheetApp.flush(); }
   finally { lock.releaseLock(); }
 }
 // (2026-12-09) one request at a time for a participant (two of the same page, or two tabs, could both add the same new row):
@@ -207,6 +211,8 @@ function upsertMeta_(sheet, pid, study_id, session_id, sl, snapshot, now, setCom
     return !(p[1] === '' || p[1] === null || p[1] === undefined || p[1] === '[]' || p[1] === '{}');
   });
   writeRow_(sheet, rowIndex, isNew, updates, META_HEADER, existing);
+  // (2026-12-09 evening) THE CHECK of a new Meta row: read back; not found, written again once; still missing, the request fails
+  if (isNew && !findMetaRow_(sheet, pid)) { writeRow_(sheet, rowIndex, true, updates, META_HEADER, null); if (!findMetaRow_(sheet, pid)) throw new Error('Meta row not found after writing it'); }
 }
 // a progress write is ignored when the study is already complete, or comes from a stale page (fewer days done than stored)
 function staleProgress_(found, sl) {
@@ -238,6 +244,9 @@ function upsertDayRows_(sheet, pid, study_id, session_id, demo_mode, days, now) 
   days.forEach(function(d) {
     var k = String(d.day), att = Number(d.attempt) || 1; map[k] = map[k] || {};
     var rowIndex = map[k][att], isNew = !rowIndex;
+    // (2026-12-09 evening, rows lost) a day the page has already had saved comes again marked _check: left alone if its row is
+    // there, written again if it is missing (a row lost is put back at the participant's next save)
+    if (d._check && !isNew) return;
     var updates = [['prolific_pid', pid], ['study_id', study_id || ''], ['session_id', session_id || ''], ['demo_mode', demo_mode != null ? demo_mode : ''], ['attempt', att], ['last_updated_iso', now], ['is_latest_attempt', att === mx[k] ? 1 : 0]];
     DAY_HEADER.forEach(function(col) {
       if (['prolific_pid', 'study_id', 'session_id', 'demo_mode', 'attempt', 'is_latest_attempt', 'last_updated_iso'].indexOf(col) >= 0 || INPUT_COLS_.indexOf(col) >= 0) return;
@@ -248,7 +257,19 @@ function upsertDayRows_(sheet, pid, study_id, session_id, demo_mode, days, now) 
     if (isNew){ var row = new Array(DAY_HEADER.length).fill(''); updates.forEach(function(p) { var c = DAY_HEADER.indexOf(p[0]); if (c !== -1) row[c] = cellValue_(p[1]); }); fresh.push(row); map[k][att] = -1; }
     else { writeRow_(sheet, rowIndex, false, updates, DAY_HEADER); latestNow[rowIndex] = att === mx[k] ? 1 : 0; }
   });
-  if (fresh.length) appendRows_(sheet, fresh, DAY_HEADER.length);
+  if (fresh.length) {
+    appendRows_(sheet, fresh, DAY_HEADER.length);
+    // (2026-12-09 evening) THE CHECK: the rows just added read back from the sheet (written for good by the flush); a day and
+    // attempt not found is added again, up to twice; still missing, the request fails and the page sends it again
+    for (var tries = 0; tries < 2 && fresh.length; tries++) {
+      var have = {}, mine = rowsOfPid_(sheet, pid);
+      if (mine.length) { var a0 = Math.min.apply(null, mine), a1 = Math.max.apply(null, mine), got = sheet.getRange(a0, 1, a1 - a0 + 1, nC).getValues();
+        mine.forEach(function(r) { var v = got[r - a0]; if (String(v[cPid]) === String(pid)) have[String(v[cDay]) + ':' + (Number(v[cAtt]) || 1)] = true; }); }
+      fresh = fresh.filter(function(row) { return !have[String(row[cDay]) + ':' + (Number(row[cAtt]) || 1)]; });
+      if (fresh.length) appendRows_(sheet, fresh, DAY_HEADER.length);
+    }
+    if (fresh.length) throw new Error('day rows not found after writing them: ' + fresh.length);
+  }
   // an older attempt of a day that has a newer one now: its is_latest_attempt to 0
   Object.keys(map).forEach(function(k) { Object.keys(map[k]).forEach(function(a) { var r = map[k][a];
     if (r > 0 && Number(a) !== mx[k] && latestNow[r] !== undefined && latestNow[r] !== 0 && latestNow[r] !== '0') sheet.getRange(r, cLatest + 1).setValue(0); }); });
@@ -338,7 +359,7 @@ function seedAdd_(pid, study_id, seeds, now) {
 }
 // the days saved also mark their design's version done, in the same write (days played to the end: arrived or given up)
 function markSeedsDone_(pid, days, now) {
-  var todo = (days || []).filter(function(d) { return d && Number(d.day) > 0 && (d.seed_role === 'pair' || d.seed_role === 'new') && (d.outcome === 'arrived' || d.outcome === 'gave_up'); });
+  var todo = (days || []).filter(function(d) { return d && !d._check && Number(d.day) > 0 && (d.seed_role === 'pair' || d.seed_role === 'new') && (d.outcome === 'arrived' || d.outcome === 'gave_up'); });
   if (!todo.length) return;
   // (2026-12-03, the load test: every save read the whole pool) each design's row found by the sheet's search on its seed,
   // and only its three cells of this version read and written
@@ -436,7 +457,10 @@ function doPost(e) {
     if (pidBusy_(pid)) return jsonOut_({ ok: false, busy: true });
     try {
       var meta2 = ensureSheet_(META_SHEET, META_HEADER), found2 = metaRowOf_(meta2, pid);
-      if (found2 && found2.values[META_HEADER.indexOf('study_complete_at')]) return jsonOut_({ ok: true, already_complete: true });
+      // (2026-12-09 evening) already complete: the days sent (the page's late check, all marked _check) only put back a row missing
+      if (found2 && found2.values[META_HEADER.indexOf('study_complete_at')]) {
+        if (days.length) upsertDayRows_(ensureSheet_(DAY_SHEET, DAY_HEADER), pid, study_id, session_id, sl.demo_mode, days.map(function(d) { d._check = 1; return d; }), now);
+        return jsonOut_({ ok: true, already_complete: true }); }
       if (days.length) upsertDayRows_(ensureSheet_(DAY_SHEET, DAY_HEADER), pid, study_id, session_id, sl.demo_mode, days, now);
       markSeedsDone_(pid, days, now);
       upsertMeta_(meta2, pid, study_id, session_id, sl, null, now, true, found2);

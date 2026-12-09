@@ -3886,7 +3886,7 @@ if (!_prolificID){ try { const s = sessionStorage.getItem(TAB_SESSION_KEY); if (
 if (!_prolificID && (_isPilotStudy || _demoMode >= 1 || AUTO)){ _prolificID = (_isPilotStudy ? 'pilot_' : 'demo_') + Math.random().toString(36).slice(2, 10); _pidMissingFromLink = true; }
 
 // ── the backend and the Prolific codes (the codes of the earlier studies) ──
-const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbyGOGGyMGZqX5mp1EVk0fyOmX3exTphl2lIW12dkd0dqBIry_s4hv1wG4GOhONf051g/exec';   // WT_U: the Apps Script deployment of backend.txt, bound to a NEW spreadsheet
+const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbzih8ZJrryXcn-M8hm6lRNqZU6Zzn3E4oAu7cOn3n2kk_e7vfsmHI4KhrCF8gr2DhH-/exec';   // WT_U: the Apps Script deployment of backend.txt, bound to a NEW spreadsheet
 const COMPLETION_CODE = 'C194BROI', NO_CONSENT_CODE = 'C1E6TYZR';
 const TIMEOUT_CODE = 'C1L1V0QO';   // timed out or inactive: a page or the tutorial longer than allowed, no step after the last boat, the page left
 const NO_DATA_CODE = 'CIH4JBD0';   // every day given up (as WT_S)
@@ -3951,9 +3951,12 @@ const isBonusDay_ = day => SESSION.nFrame === 4 && day === CFG.days;
 const dayLabel_ = day => isBonusDay_(day) ? 'Overtime' : day + '/' + (SESSION.nFrame || CFG.days);
 function buildSnapshot_(){ const s = { v: 1, study: 'WT_U', savedAt: Date.now() }; for (const k of SNAP_KEYS) s[k] = SESSION[k]; return s; }
 let _lastSnapJson = null;
+// (2026-12-09 evening, day rows lost in the backend) every save sends every day: those not yet saved as they are, those already
+// saved marked _check (the backend leaves them alone if their row is there, writes them again if it is missing)
+function daysToSend_(data){ return data.days.map((d, i) => SESSION.log[i] && SESSION.log[i]._synced ? Object.assign({}, d, { _check: 1 }) : d); }
 function progressPayload_(snap){
-  const data = buildFullData_(true);
-  return { action: 'progress', pid: _prolificID, study_id: _studyID, session_id: _sessionID, study_level: data.study_level, days: data.days,
+  const data = buildFullData_(false);
+  return { action: 'progress', pid: _prolificID, study_id: _studyID, session_id: _sessionID, study_level: data.study_level, days: daysToSend_(data),
     snapshot: Object.assign({}, snap, { log: snap.log.map(r => Object.assign({}, r, { inputs: '', pauses: '', _synced: true })) }) };   // the days are on their own sheet: the snapshot keeps them without their inputs
 }
 function saveProgress(isHeartbeat){
@@ -4741,10 +4744,15 @@ let _lastErrorCode = '';
 async function completeStudy_(){
   $('results-saving').hidden = false; $('results-saved').hidden = true; $('results-error').hidden = true; $('results-pending').hidden = true;
   if (!saving_()){ $('results-saving').hidden = true; $('results-saved').hidden = false; if (!_isAnyPilot) prolificRedirect_(); return; }
-  const pend = SESSION.log.filter(r => !r._synced), data = buildFullData_(true);
-  const body = { action: 'complete', pid: _prolificID, study_id: _studyID, session_id: _sessionID, study_level: data.study_level, days: data.days };
+  // (2026-12-09 evening: day rows lost in the backend) every day sent again with the completion, not only those not yet saved: a
+  // row missing in the sheet is written again (the backend updates the rows it has and adds the others)
+  const pend = SESSION.log.filter(r => !r._synced), data = buildFullData_(false);
+  const body = { action: 'complete', pid: _prolificID, study_id: _studyID, session_id: _sessionID, study_level: data.study_level, days: daysToSend_(data) };
   const isOk = js => !!(js && js.ok !== false && !js.busy);
-  const done = () => { pend.forEach(r => { r._synced = true; }); try { localStorage.removeItem(LS('resume')); } catch (e) {} };
+  // (2026-12-09 evening) saved: 45 s later every day is sent once more, all marked _check, so that a row lost after the final
+  // save is put back (the backend writes only a missing row); the local copy is removed only after that check
+  const done = () => { pend.forEach(r => { r._synced = true; });
+    setTimeout(async () => { const d2 = buildFullData_(false); await postJson_(Object.assign({}, body, { days: daysToSend_(d2) }), 3, 25000); try { localStorage.removeItem(LS('resume')); } catch (e) {} }, 45000); };
   let js = await postJson_(body, 1, 15000);
   $('results-saving').hidden = true;
   if (isOk(js)){ done(); $('results-saved').hidden = false; if (!_isAnyPilot) prolificRedirect_(); return; }
