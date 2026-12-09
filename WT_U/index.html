@@ -3886,7 +3886,7 @@ if (!_prolificID){ try { const s = sessionStorage.getItem(TAB_SESSION_KEY); if (
 if (!_prolificID && (_isPilotStudy || _demoMode >= 1 || AUTO)){ _prolificID = (_isPilotStudy ? 'pilot_' : 'demo_') + Math.random().toString(36).slice(2, 10); _pidMissingFromLink = true; }
 
 // ── the backend and the Prolific codes (the codes of the earlier studies) ──
-const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbzih8ZJrryXcn-M8hm6lRNqZU6Zzn3E4oAu7cOn3n2kk_e7vfsmHI4KhrCF8gr2DhH-/exec';   // WT_U: the Apps Script deployment of backend.txt, bound to a NEW spreadsheet
+const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbxfz_0U5o06gEXCdmfe-rs4xdF7wiMAzfIpEBYBlixxdYhyd6zVVsu36PPefbYf2Zuv/exec';   // WT_U: the Apps Script deployment of backend.txt, bound to a NEW spreadsheet
 const COMPLETION_CODE = 'C194BROI', NO_CONSENT_CODE = 'C1E6TYZR';
 const TIMEOUT_CODE = 'C1L1V0QO';   // timed out or inactive: a page or the tutorial longer than allowed, no step after the last boat, the page left
 const NO_DATA_CODE = 'CIH4JBD0';   // every day given up (as WT_S)
@@ -3953,7 +3953,8 @@ function buildSnapshot_(){ const s = { v: 1, study: 'WT_U', savedAt: Date.now() 
 let _lastSnapJson = null;
 // (2026-12-09 evening, day rows lost in the backend) every save sends every day: those not yet saved as they are, those already
 // saved marked _check (the backend leaves them alone if their row is there, writes them again if it is missing)
-function daysToSend_(data){ return data.days.map((d, i) => SESSION.log[i] && SESSION.log[i]._synced ? Object.assign({}, d, { _check: 1 }) : d); }
+// (a day without its keys, from a copy that lacks them, is never sent: it would write a row that cannot be replayed)
+function daysToSend_(data){ return data.days.map((d, i) => SESSION.log[i] && SESSION.log[i]._synced ? Object.assign({}, d, { _check: 1 }) : d).filter(d => String(d.inputs || '').trim() !== ''); }
 function progressPayload_(snap){
   const data = buildFullData_(false);
   return { action: 'progress', pid: _prolificID, study_id: _studyID, session_id: _sessionID, study_level: data.study_level, days: daysToSend_(data),
@@ -4828,7 +4829,12 @@ function debugDownload_(){ const d = buildFullData_(); saveFile_('wt_u_' + Strin
 // ══ START ══
 function localSnapshot_(){ try { const s = JSON.parse(localStorage.getItem(LS('resume')) || 'null'); return s && s.v && s.study === 'WT_U' ? s : null; } catch (e) { return null; } }
 function newerSnapshot_(a, b){ if (!a || !b) return a || b || null; const rank = s => [s.consentAt ? 1 : 0, (s.log || []).length, s.savedAt || 0], ra = rank(a), rb = rank(b);
-  for (let i = 0; i < 3; i++) if (ra[i] !== rb[i]) return ra[i] > rb[i] ? a : b; return a; }
+  // (2026-12-09 evening: a reinvited page took the backend's copy, which keeps the days without their keys, and sent them back
+  // keyless) on a tie this browser's own copy (b) wins; and the days of the copy taken get their keys back from this browser's
+  // copy where it has them
+  for (let i = 0; i < 3; i++) if (ra[i] !== rb[i]) return withKeys_(ra[i] > rb[i] ? a : b, b); return withKeys_(b, b); }
+function withKeys_(s, local){ if (!s || !local || s === local) return s; const own = {}; (local.log || []).forEach(r => { if (r && r.inputs) own[r.day + ':' + (r.attempt || 1)] = r; });
+  (s.log || []).forEach(r => { const o = r && !r.inputs && own[r.day + ':' + (r.attempt || 1)]; if (o){ r.inputs = o.inputs; if (!r.pauses) r.pauses = o.pauses; } }); return s; }
 function applyResume_(snap, sameTab){
   for (const k of SNAP_KEYS) if (snap[k] !== undefined) SESSION[k] = snap[k];
   if (snap.consentAt){ SESSION.totalReloads++; SESSION.reloadLog.push({ at: new Date().toISOString(), phase: SESSION.phase, day: SESSION.dayIdx + 1, same_tab: sameTab ? 1 : 0 }); drawParticipant_(); }

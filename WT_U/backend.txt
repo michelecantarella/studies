@@ -238,6 +238,12 @@ function upsertDayRows_(sheet, pid, study_id, session_id, demo_mode, days, now) 
   var map = {}, latestNow = {}, rows = rowsOfPid_(sheet, pid);   // map: day → { attempt → row }; latestNow: row → is_latest as stored
   if (rows.length) { var r0 = Math.min.apply(null, rows), r1 = Math.max.apply(null, rows), data = sheet.getRange(r0, 1, r1 - r0 + 1, nC).getValues();
     rows.forEach(function(r) { var v = data[r - r0]; if (String(v[cPid]) !== String(pid)) return; var k = String(v[cDay]); (map[k] = map[k] || {})[Number(v[cAtt]) || 1] = r; latestNow[r] = v[cLatest]; }); }
+  // (2026-12-09 night) the pid's rows that have no keys (the first keys cell empty): read in one block, only when a day sent
+  // again (_check) brings keys
+  var keyless = {}, cIn = DAY_HEADER.indexOf('inputs');
+  if (rows.length && days.some(function(d) { return d._check && String(d.inputs || '').trim(); })) {
+    var k0 = Math.min.apply(null, rows), k1 = Math.max.apply(null, rows), kv = sheet.getRange(k0, cIn + 1, k1 - k0 + 1, 1).getValues();
+    rows.forEach(function(r) { if (String(kv[r - k0][0] || '').trim() === '') keyless[r] = true; }); }
   var mx = {}; days.forEach(function(d) { var k = String(d.day), att = Number(d.attempt) || 1; mx[k] = Math.max(mx[k] || 0, att); });
   Object.keys(map).forEach(function(k) { Object.keys(map[k]).forEach(function(a) { mx[k] = Math.max(mx[k] || 0, Number(a)); }); });
   var fresh = [];
@@ -246,7 +252,8 @@ function upsertDayRows_(sheet, pid, study_id, session_id, demo_mode, days, now) 
     var rowIndex = map[k][att], isNew = !rowIndex;
     // (2026-12-09 evening, rows lost) a day the page has already had saved comes again marked _check: left alone if its row is
     // there, written again if it is missing (a row lost is put back at the participant's next save)
-    if (d._check && !isNew) return;
+    // (2026-12-09 night) ... unless its row was written without the keys and this copy has them: then the row is completed
+    if (d._check && !isNew && !(keyless[rowIndex] && String(d.inputs || '').trim())) return;
     var updates = [['prolific_pid', pid], ['study_id', study_id || ''], ['session_id', session_id || ''], ['demo_mode', demo_mode != null ? demo_mode : ''], ['attempt', att], ['last_updated_iso', now], ['is_latest_attempt', att === mx[k] ? 1 : 0]];
     DAY_HEADER.forEach(function(col) {
       if (['prolific_pid', 'study_id', 'session_id', 'demo_mode', 'attempt', 'is_latest_attempt', 'last_updated_iso'].indexOf(col) >= 0 || INPUT_COLS_.indexOf(col) >= 0) return;
