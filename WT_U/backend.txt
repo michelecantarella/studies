@@ -252,6 +252,15 @@ function upsertDayRows_(sheet, pid, study_id, session_id, demo_mode, days, now) 
     var rowIndex = map[k][att], isNew = !rowIndex;
     // (2026-12-09 evening, rows lost) a day the page has already had saved comes again marked _check: left alone if its row is
     // there, written again if it is missing (a row lost is put back at the participant's next save)
+    // (2026-12-10, the rows rebuilt after the loss of 2026-12-09) a day marked _fill (sent only by the recovery script, never by
+    // the page) writes into its existing row only the cells that are EMPTY there: no value already stored is ever changed
+    if (d._fill && !isNew) {
+      var cur = sheet.getRange(rowIndex, 1, 1, DAY_HEADER.length).getValues()[0], changed = false;
+      DAY_HEADER.forEach(function(col, c) { if (INPUT_COLS_.indexOf(col) >= 0 || !Object.prototype.hasOwnProperty.call(d, col)) return;
+        // (_replace: the columns the script names explicitly may be overwritten, e.g. wall_ms first written as an approximation)
+        var v = cellValue_(d[col]), may = String(cur[c]) === '' || (d._replace || []).indexOf(col) >= 0; if (may && v !== '' && v !== null && v !== undefined) { cur[c] = v; changed = true; } });
+      if (changed) sheet.getRange(rowIndex, 1, 1, DAY_HEADER.length).setValues([cur]);
+      return; }
     // (2026-12-09 night) ... unless its row was written without the keys and this copy has them: then the row is completed
     if (d._check && !isNew && !(keyless[rowIndex] && String(d.inputs || '').trim())) return;
     var updates = [['prolific_pid', pid], ['study_id', study_id || ''], ['session_id', session_id || ''], ['demo_mode', demo_mode != null ? demo_mode : ''], ['attempt', att], ['last_updated_iso', now], ['is_latest_attempt', att === mx[k] ? 1 : 0]];
