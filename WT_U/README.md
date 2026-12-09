@@ -125,6 +125,20 @@ of that afternoon) and `checks_off/` (tutorial and five days), each a JSON loada
 A day cut by an early exit is no longer logged again as 'abandoned' on the return (startDay); the backend keeps one row per day
 and attempt in a request (the one with more keys).
 
+**The backend under load** (2026-12-09). With the sheets grown (Days 4,874 rows, Meta 908) and batches of 50, participants
+reported "page didn't load", "frozen on Preparing your week" and "stuck on Saving your responses", and submitted with no code.
+Cause: every save held the one script lock from its first read to its last write, so that saves went one at a time (the load
+test of 2026-12-03, on near-empty sheets, already wrote only 15% of the progress saves and took 21 s for a completion); waiting
+requests also took Apps Script's simultaneous executions, and the page's opening lookup found none. Changes:
+backend — the lock only around adding rows at the end of a sheet (`appendRows_`); finding, reading and rewriting a
+participant's own rows run in parallel; one request at a time per pid (`pidBusy_`, a 30 s mark in the script cache; a second
+one is answered busy/skipped); a read-only `audit` action for load tests, on only where the script property `AUDIT_KEY` is set;
+page — saves every 60 s (was 25) and one at a time; the opening lookup tried three times, then (no answer, no progress in this
+browser) the consent screen instead of the error screen; "Preparing your week" one try of 25 s, then new designs (added to the
+pool in the background); at the end the code after 15 s at most, the page going on saving for 5 minutes (then the backup).
+Stress-tested before deployment on the real sheets (scratchpad `simserver.js`, `loadtest2.js`: the backend's code on the
+download of 2026-12-09, Google's timing simulated and calibrated on the real backend; 50 participants within a minute).
+
 **Launch incident** (2026-12-04): writes stopped at 10:16 UTC when the Days grid ran out of rows (setValues past the last row
 fails; appendRow used to grow the grid), and a Meta sheet cleared with its header got its first data row in row 1 while the
 header check was cached. The pages kept their data and resent it once rows were added by hand (no day lost: 76 of 84 confirmed

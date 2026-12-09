@@ -258,6 +258,8 @@ body.touch .over p{font-size:.85rem}
     <div id="results-saved" hidden style="font-family:var(--mono);font-size:.78rem;color:var(--grn);">
       <span id="results-saved-prolific">Your responses have been saved. You are being sent back to Prolific. If nothing happens, your browser may have blocked the pop-up: <a href="#" onclick="prolificRedirect_();return false;" style="color:var(--blue);">click here to continue</a>.</span>
       <span id="results-saved-student" hidden>Your responses have been saved.</span></div>
+    <!-- (2026-12-09) the final save not confirmed within 15 s: the participant is sent back to Prolific all the same, and the page goes on saving -->
+    <div id="results-pending" hidden style="font-family:var(--mono);font-size:.78rem;color:var(--ink);">Your study is complete. You are being sent back to Prolific: if nothing happens, your browser may have blocked the pop-up, <a href="#" onclick="prolificRedirect_();return false;" style="color:var(--blue);">click here to continue</a>. <b>Please leave this page open for a few more minutes</b> while your last responses are saved.</div>
     <p id="agent-export-res" hidden style="margin-top:1rem;"><button class="cbtn" onclick="AGENT_EXPORT_()">Download the session file</button></p>
     <div id="results-error" hidden>
       <p style="font-size:.85rem;color:var(--red);margin-bottom:.6rem;">We could not confirm that your responses were saved. Please use the options below.</p>
@@ -3884,7 +3886,7 @@ if (!_prolificID){ try { const s = sessionStorage.getItem(TAB_SESSION_KEY); if (
 if (!_prolificID && (_isPilotStudy || _demoMode >= 1 || AUTO)){ _prolificID = (_isPilotStudy ? 'pilot_' : 'demo_') + Math.random().toString(36).slice(2, 10); _pidMissingFromLink = true; }
 
 // ── the backend and the Prolific codes (the codes of the earlier studies) ──
-const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbzTFg0mhyMdGYVNkfS7LDqjKsak-MdW9Ju0rUGsvApQYwU9QSLyAfDHUC2UWn9fmjkw/exec';   // WT_U: the Apps Script deployment of backend.txt, bound to a NEW spreadsheet
+const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbyGOGGyMGZqX5mp1EVk0fyOmX3exTphl2lIW12dkd0dqBIry_s4hv1wG4GOhONf051g/exec';   // WT_U: the Apps Script deployment of backend.txt, bound to a NEW spreadsheet
 const COMPLETION_CODE = 'C194BROI', NO_CONSENT_CODE = 'C1E6TYZR';
 const TIMEOUT_CODE = 'C1L1V0QO';   // timed out or inactive: a page or the tutorial longer than allowed, no step after the last boat, the page left
 const NO_DATA_CODE = 'CIH4JBD0';   // every day given up (as WT_S)
@@ -3960,10 +3962,16 @@ function saveProgress(isHeartbeat){
   if (isHeartbeat && cmp === _lastSnapJson) return; _lastSnapJson = cmp;
   try { localStorage.setItem(LS('resume'), JSON.stringify(snap)); } catch (e) {}
   if (!_prolificID || !saving_()) return;
-  const pend = SESSION.log.filter(r => !r._synced);
-  postJson_(progressPayload_(snap)).then(js => { if (js && js.ok && !js.skipped && !js.ignored) pend.forEach(r => { r._synced = true; }); else _lastSnapJson = null; });
+  // (2026-12-09, the backend overloaded) one save of this page at a time: a save asked while one is under way is sent when it
+  // ends (with the state of then), so that a page never has two requests in the backend together
+  if (_progBusy){ _progAgain = true; return; }
+  _progBusy = true; const pend = SESSION.log.filter(r => !r._synced);
+  postJson_(progressPayload_(snap)).then(js => { if (js && js.ok && !js.skipped && !js.ignored) pend.forEach(r => { r._synced = true; }); else _lastSnapJson = null; })
+    .finally(() => { _progBusy = false; if (_progAgain){ _progAgain = false; saveProgress(false); } });
 }
-setInterval(() => saveProgress(true), 25000);
+let _progBusy = false, _progAgain = false;
+// (2026-12-09) every 60 s (was 25): the backend's load halved; the saves at the end of each day and at an exit are unchanged
+setInterval(() => saveProgress(true), 60000);
 function buildFullData_(pendingOnly){
   const done = SESSION.log.filter(r => r.day > 0 && (r.outcome === 'arrived' || r.outcome === 'gave_up')), total = done.filter(r => r.outcome === 'arrived').reduce((a, r) => a + (r.pay || 0), 0), s = SESSION.survey || {};
   const study_level = { demo_mode: _demoMode, build: BUILD, consent_at: SESSION.consentAt, pid_missing_from_link: SESSION.pidMissingFromLink ? 1 : 0, participant_seed: SESSION.seed,
@@ -4626,8 +4634,10 @@ async function preparePlan_(){
   // (2026-12-05, the user: "the order of the seeds should be random: seed 830759371 is always day 1") the backend gives each slot,
   // in the order sent, the design with the most versions done: sent in day order, the fullest design went to day 1 of everyone
   // until full. The slots are now sent in a random order and each design put back on its own day (the versions of the days unchanged)
+  // (2026-12-09, "frozen on Preparing your week": up to six tries of 30 s, then the new designs' write, all waited for) one try
+  // of 25 s: if the backend does not answer, the week is drawn here (new designs) and added to the pool in the background
   if (pooled){ const ord = shuffled_([...Array(CFG.days).keys()]);
-    const js = await postJson_({ action: 'seedClaim', pid: _prolificID, study_id: _studyID, flex: true, slots: ord.map(d => { const [v, g, b] = base.versions[d]; return { version: v + '_' + g + '_' + b }; }) }, 6);
+    const js = await postJson_({ action: 'seedClaim', pid: _prolificID, study_id: _studyID, flex: true, slots: ord.map(d => { const [v, g, b] = base.versions[d]; return { version: v + '_' + g + '_' + b }; }) }, 1, 25000);
     const seeds = (js && js.ok && js.seeds) || []; got = []; ord.forEach((d, i) => { got[d] = seeds[i] || null; });
     if (js && js.ok && js.fill) got = seeds;
     // (2026-12-03, THE FILL MODE) the backend chose the versions (open places of the pool): those days take its versions; the
@@ -4643,7 +4653,8 @@ async function preparePlan_(){
     let seed = FORCE_SEED != null ? FORCE_SEED + 7919 * d : (Math.random() * 2 ** 31) | 0; const type = FORCE_T || base.types[d];
     while (!designOK_(seed, type)) seed = (seed + 1) | 0;
     plan.push({ seed, type, version: FORCE_V || v, gate: FORCE_G || g, bridges: FORCE_B || b, role: pooled ? 'new' : 'solo' }); if (pooled) add.push({ seed_id: seed, alt_type: type, version: v + '_' + g + '_' + b }); }
-  if (add.length) await postJson_({ action: 'seedAdd', pid: _prolificID, study_id: _studyID, seeds: add }, 6);
+  // (2026-12-09) the new designs added to the pool in the background (tried up to six times): the week starts at once
+  if (add.length) postJson_({ action: 'seedAdd', pid: _prolificID, study_id: _studyID, seeds: add }, 6);
   SESSION.plan = plan; saveProgress(false);
 }
 // (2026-12-03, the user) a session sent again (&reinvite=1): its claims may have expired and gone to someone else, so the days
@@ -4657,12 +4668,12 @@ async function replanRest_(){
   const release = SESSION.plan.slice(from).filter(p => p.role === 'pair' || p.role === 'new').map(p => ({ seed_id: p.seed, version: key(p) }));
   // (2026-12-05) the days claimed in a random order, as in preparePlan_
   const idx = []; for (let d = begun ? from + 1 : from; d < CFG.days; d++) idx.push(d); shuffled_(idx);
-  const js = await postJson_({ action: 'seedClaim', pid: _prolificID, study_id: _studyID, slots: idx.map(d => ({ version: key(SESSION.plan[d]) })), release }, 6), got = (js && js.ok && js.seeds) || [], add = [];
+  const js = await postJson_({ action: 'seedClaim', pid: _prolificID, study_id: _studyID, slots: idx.map(d => ({ version: key(SESSION.plan[d]) })), release }, 1, 25000), got = (js && js.ok && js.seeds) || [], add = [];   // (2026-12-09) one try of 25 s, as preparePlan_
   idx.forEach((d, i) => { const p = SESSION.plan[d], c = got[i];
     if (c && designOK_(+c.seed_id, c.alt_type)){ SESSION.plan[d] = Object.assign({}, p, { seed: +c.seed_id, type: c.alt_type, role: 'pair' }); return; }
     let seed = (Math.random() * 2 ** 31) | 0; while (!designOK_(seed, p.type)) seed = (seed + 1) | 0;
     SESSION.plan[d] = Object.assign({}, p, { seed, role: 'new' }); add.push({ seed_id: seed, alt_type: p.type, version: key(p) }); });
-  if (add.length) await postJson_({ action: 'seedAdd', pid: _prolificID, study_id: _studyID, seeds: add }, 6);
+  if (add.length) postJson_({ action: 'seedAdd', pid: _prolificID, study_id: _studyID, seeds: add }, 6);   // (2026-12-09) in the background
   saveProgress(false);
 }
 async function startDays(){
@@ -4724,15 +4735,27 @@ function showResults(){
   completeStudy_();
 }
 let _lastErrorCode = '';
+// (2026-12-09, "stuck on Saving your responses", the submissions with no code: up to eight tries, about three minutes, before
+// the code) the first try waits 15 s; not confirmed, the participant is sent back to Prolific with the code all the same (every
+// day was already saved as it ended) and the page goes on trying for about five minutes; only then the backup screen
 async function completeStudy_(){
-  $('results-saving').hidden = false; $('results-saved').hidden = true; $('results-error').hidden = true;
-  let ok = true;
-  if (saving_()){ const pend = SESSION.log.filter(r => !r._synced), data = buildFullData_(true);
-    const js = await postJson_({ action: 'complete', pid: _prolificID, study_id: _studyID, session_id: _sessionID, study_level: data.study_level, days: data.days }, 8);   // (2026-12-03) each try waits up to 20 s for the backend's lock: about three minutes before the backup screen
-    ok = !!(js && js.ok !== false); if (ok) pend.forEach(r => { r._synced = true; }); }
+  $('results-saving').hidden = false; $('results-saved').hidden = true; $('results-error').hidden = true; $('results-pending').hidden = true;
+  if (!saving_()){ $('results-saving').hidden = true; $('results-saved').hidden = false; if (!_isAnyPilot) prolificRedirect_(); return; }
+  const pend = SESSION.log.filter(r => !r._synced), data = buildFullData_(true);
+  const body = { action: 'complete', pid: _prolificID, study_id: _studyID, session_id: _sessionID, study_level: data.study_level, days: data.days };
+  const isOk = js => !!(js && js.ok !== false && !js.busy);
+  const done = () => { pend.forEach(r => { r._synced = true; }); try { localStorage.removeItem(LS('resume')); } catch (e) {} };
+  let js = await postJson_(body, 1, 15000);
   $('results-saving').hidden = true;
-  if (ok){ $('results-saved').hidden = false; try { localStorage.removeItem(LS('resume')); } catch (e) {} if (!_isAnyPilot) prolificRedirect_(); }
-  else { _lastErrorCode = 'ERR-' + Date.now().toString(36).toUpperCase(); $('results-error-code').textContent = _lastErrorCode; $('results-error').hidden = false; $('results-copy-status').hidden = true; }
+  if (isOk(js)){ done(); $('results-saved').hidden = false; if (!_isAnyPilot) prolificRedirect_(); return; }
+  if (!_isAnyPilot){ $('results-pending').hidden = false; prolificRedirect_(); }
+  const until = Date.now() + 5 * 60000;
+  for (let a = 1; Date.now() < until; a++){
+    await new Promise(r => setTimeout(r, Math.min(4000 * a, 30000) * (0.5 + Math.random())));
+    js = await postJson_(body, 1, 25000);
+    if (isOk(js)){ done(); $('results-pending').hidden = true; $('results-saved').hidden = false; return; } }
+  $('results-pending').hidden = true;
+  _lastErrorCode = 'ERR-' + Date.now().toString(36).toUpperCase(); $('results-error-code').textContent = _lastErrorCode; $('results-error').hidden = false; $('results-copy-status').hidden = true;
 }
 function prolificRedirect_(){ const code = SESSION.exitReason === 'no_data' ? NO_DATA_CODE : (SESSION.flags || []).length ? FLAG_CODE : COMPLETION_CODE;
   if (_demoMode >= 1 || AUTO){ console.log('[Demo] Would redirect to Prolific cc=' + code); return; } window.open('https://app.prolific.com/submissions/complete?cc=' + code, '_blank'); }
@@ -4831,9 +4854,13 @@ async function bootstrapInner_(){
   // (2026-12-04, the user) a browser that reports being driven by automation: the study ends at once (not in demo mode)
   if (navigator.webdriver && (_demoMode < 1 || AGENT_TEST)){ botExit_('webdriver'); return; }
   if (!_prolificID || !saving_()){ const s = _demoMode >= 2 ? null : localSnapshot_(); if (s) applyResume_(s, sameTab); else showScreen(firstScreen_()); return; }
+  // (2026-12-09, "page didn't load" / "server could not be reached": one try of 12 s, then a screen with Try again) three tries
+  // within about 35 s; then, with no answer, this browser's own progress if it has any, else the study from its start (a
+  // participant new to it, nearly always: a page of someone further on, opened elsewhere, would be ignored by the backend,
+  // which never takes a save with fewer days than it holds)
   let prior = null;
-  try { prior = await lookupBackend_(_prolificID); }
-  catch (e){ const s = localSnapshot_(); if (s){ applyResume_(s, sameTab); return; } $('conn-error-msg').textContent = "We couldn't reach our server to check your study status. To make sure we never overwrite any progress you've already made, we won't continue automatically."; showScreen('conn-error'); return; }
+  for (let a = 0; a < 3 && !prior; a++){ try { prior = await lookupBackend_(_prolificID); } catch (e) { if (a < 2) await new Promise(r => setTimeout(r, 1500)); } }
+  if (!prior){ const s = localSnapshot_(); if (s){ applyResume_(s, sameTab); return; } showScreen(firstScreen_()); return; }
   if (prior.study_complete){ showScreen('already-done'); return; }
   const remote = prior.found && prior.resume_snapshot && prior.resume_snapshot.v ? prior.resume_snapshot : null, best = newerSnapshot_(remote, localSnapshot_());
   if (best) applyResume_(best, sameTab); else showScreen(firstScreen_());
