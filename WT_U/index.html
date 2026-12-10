@@ -3886,7 +3886,7 @@ if (!_prolificID){ try { const s = sessionStorage.getItem(TAB_SESSION_KEY); if (
 if (!_prolificID && (_isPilotStudy || _demoMode >= 1 || AUTO)){ _prolificID = (_isPilotStudy ? 'pilot_' : 'demo_') + Math.random().toString(36).slice(2, 10); _pidMissingFromLink = true; }
 
 // ── the backend and the Prolific codes (the codes of the earlier studies) ──
-const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbyBBdOFEYuEhsw5Z2K-DqaWz35-bWm67mUDkYv0ku6cjlkIVODkRSO7a6WgYQx38xAy/exec';   // WT_U: the Apps Script deployment of backend.txt, bound to a NEW spreadsheet
+const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbxSqm1ePe2NIF7qCavTuK_EAcdgyIBPwd-XiP-bfbTRTR457KlOJX39ZzziCm2szbEV/exec';   // WT_U: the Apps Script deployment of backend.txt, bound to a NEW spreadsheet
 const COMPLETION_CODE = 'C194BROI', NO_CONSENT_CODE = 'C1E6TYZR';
 const TIMEOUT_CODE = 'C1L1V0QO';   // timed out or inactive: a page or the tutorial longer than allowed, no step after the last boat, the page left
 const NO_DATA_CODE = 'CIH4JBD0';   // every day given up (as WT_S)
@@ -4754,7 +4754,13 @@ async function completeStudy_(){
   // save is put back (the backend writes only a missing row); the local copy is removed only after that check
   const done = () => { pend.forEach(r => { r._synced = true; });
     setTimeout(async () => { const d2 = buildFullData_(false); await postJson_(Object.assign({}, body, { days: daysToSend_(d2) }), 3, 25000); try { localStorage.removeItem(LS('resume')); } catch (e) {} }, 45000); };
-  let js = await postJson_(body, 1, 15000);
+  // (2026-12-10: completions not recorded, the participant gone: the final save found the results' own save still under way
+  // in the backend (one request at a time per participant), was answered busy, and the page, its 15 s spent, sent the
+  // participant to Prolific; the tab closed, its tries in the background stopped) the save under way waited for first (10 s
+  // at most), then the final save tried again within the same 15 s whenever the backend answers busy
+  for (let w = 0; w < 50 && _progBusy; w++) await new Promise(r => setTimeout(r, 200));
+  let js = null; const until15 = Date.now() + 15000;
+  while (Date.now() < until15){ js = await postJson_(body, 1, Math.max(3000, until15 - Date.now())); if (isOk(js) || (js && js.ok === false && !js.busy)) break; await new Promise(r => setTimeout(r, 1000)); }
   $('results-saving').hidden = true;
   if (isOk(js)){ done(); $('results-saved').hidden = false; if (!_isAnyPilot) prolificRedirect_(); return; }
   if (!_isAnyPilot){ $('results-pending').hidden = false; prolificRedirect_(); }
