@@ -258,8 +258,18 @@ body.touch .over p{font-size:.85rem}
     <div id="results-saved" hidden style="font-family:var(--mono);font-size:.78rem;color:var(--grn);">
       <span id="results-saved-prolific">Your responses have been saved. You are being sent back to Prolific. If nothing happens, your browser may have blocked the pop-up: <a href="#" onclick="prolificRedirect_();return false;" style="color:var(--blue);">click here to continue</a>.</span>
       <span id="results-saved-student" hidden>Your responses have been saved.</span></div>
-    <!-- (2026-12-09) the final save not confirmed within 15 s: the participant is sent back to Prolific all the same, and the page goes on saving -->
-    <div id="results-pending" hidden style="font-family:var(--mono);font-size:.78rem;color:var(--ink);">Your study is complete. You are being sent back to Prolific: if nothing happens, your browser may have blocked the pop-up, <a href="#" onclick="prolificRedirect_();return false;" style="color:var(--blue);">click here to continue</a>. <b>Please leave this page open for a few more minutes</b> while your last responses are saved.</div>
+    <!-- (2026-12-09) the final save not confirmed within 15 s: the participant was sent back to Prolific all the same (until 2026-12-10, below) -->
+    <!-- (2026-12-10, the backend stalled for minutes: four participants lost their last day, sent to Prolific after 15 s and gone
+         before the page could save it; the backup screen came only after 5 minutes, unseen) the final save not confirmed within
+         15 s: the participant is NOT sent to Prolific at once; the responses file is offered first, with the link to Prolific
+         below it, while the page goes on trying; confirmed meanwhile, the panel turns to "saved" and the redirect follows -->
+    <div id="results-pending" hidden style="font-size:.85rem;color:var(--ink);">
+      <p style="margin-bottom:.6rem;"><b>Your study is complete</b>, but our server has not yet confirmed that your last responses were saved. This page keeps trying.</p>
+      <p style="margin-bottom:.7rem;"><b>Please download your responses file now</b> (one click), keep it, and only then continue to Prolific. If we do not receive your responses, we will ask you for this file.</p>
+      <div style="display:flex;gap:.6rem;flex-wrap:wrap;"><button class="cbtn" onclick="downloadDataBackup()">Download my responses</button><button class="cbtn cbtn-outline" onclick="copyDataBackup()">Copy my responses</button></div>
+      <p id="results-copy-status2" hidden style="font-size:.78rem;margin-top:.5rem;"></p>
+      <p style="margin-top:.9rem;font-size:.78rem;">Reference code: <strong id="results-pending-code" style="font-family:var(--mono);"></strong> · <a href="#" onclick="prolificRedirect_();return false;" style="color:var(--blue);">Continue to Prolific</a> (please leave this page open for a few more minutes)</p>
+    </div>
     <p id="agent-export-res" hidden style="margin-top:1rem;"><button class="cbtn" onclick="AGENT_EXPORT_()">Download the session file</button></p>
     <div id="results-error" hidden>
       <p style="font-size:.85rem;color:var(--red);margin-bottom:.6rem;">We could not confirm that your responses were saved. Please use the options below.</p>
@@ -3886,7 +3896,7 @@ if (!_prolificID){ try { const s = sessionStorage.getItem(TAB_SESSION_KEY); if (
 if (!_prolificID && (_isPilotStudy || _demoMode >= 1 || AUTO)){ _prolificID = (_isPilotStudy ? 'pilot_' : 'demo_') + Math.random().toString(36).slice(2, 10); _pidMissingFromLink = true; }
 
 // ── the backend and the Prolific codes (the codes of the earlier studies) ──
-const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbxSqm1ePe2NIF7qCavTuK_EAcdgyIBPwd-XiP-bfbTRTR457KlOJX39ZzziCm2szbEV/exec';   // WT_U: the Apps Script deployment of backend.txt, bound to a NEW spreadsheet
+const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbyTH5SG0haY-UKZaGaw8zzoCflA3fmj-_DGhMa1AnbPteCNFh4PKB2JBRKeQ3qYv4mx/exec';   // WT_U: the Apps Script deployment of backend.txt, bound to a NEW spreadsheet
 const COMPLETION_CODE = 'C194BROI', NO_CONSENT_CODE = 'C1E6TYZR';
 const TIMEOUT_CODE = 'C1L1V0QO';   // timed out or inactive: a page or the tutorial longer than allowed, no step after the last boat, the page left
 const NO_DATA_CODE = 'CIH4JBD0';   // every day given up (as WT_S)
@@ -3960,11 +3970,16 @@ function progressPayload_(snap){
   return { action: 'progress', pid: _prolificID, study_id: _studyID, session_id: _sessionID, study_level: data.study_level, days: daysToSend_(data),
     snapshot: Object.assign({}, snap, { log: snap.log.map(r => Object.assign({}, r, { inputs: '', pauses: '', _synced: true })) }) };   // the days are on their own sheet: the snapshot keeps them without their inputs
 }
+// (2026-12-10, the backend overloaded by batches of 50; the user: "what is the point of intermediate saves") NO INTERMEDIATE
+// SAVES: the heartbeat (every 60 s) sends only when a day or the tutorial is not yet confirmed saved (a save that failed is
+// tried again), and nothing otherwise. The saves at the study's moments (consent, survey, tutorial, plan, each day's start and
+// end, results, exits) are unchanged. Mode 'local' (only the copy in this browser) is available, not used
 function saveProgress(isHeartbeat){
   if (!SESSION.consentAt || AUTO) return;   // nothing is saved before consent
   const snap = buildSnapshot_(), cmp = JSON.stringify(Object.assign({}, snap, { savedAt: 0 }));
-  if (isHeartbeat && cmp === _lastSnapJson) return; _lastSnapJson = cmp;
+  if (isHeartbeat === true && cmp === _lastSnapJson && !unsyncedDays_()) return; _lastSnapJson = cmp;
   try { localStorage.setItem(LS('resume'), JSON.stringify(snap)); } catch (e) {}
+  if (isHeartbeat === 'local' || (isHeartbeat === true && !unsyncedDays_())) return;
   if (!_prolificID || !saving_()) return;
   // (2026-12-09, the backend overloaded) one save of this page at a time: a save asked while one is under way is sent when it
   // ends (with the state of then), so that a page never has two requests in the backend together
@@ -3974,7 +3989,9 @@ function saveProgress(isHeartbeat){
     .finally(() => { _progBusy = false; if (_progAgain){ _progAgain = false; saveProgress(false); } });
 }
 let _progBusy = false, _progAgain = false;
+function unsyncedDays_(){ return SESSION.log.some(r => !r._synced && String(r.inputs || '').trim() !== ''); }
 // (2026-12-09) every 60 s (was 25): the backend's load halved; the saves at the end of each day and at an exit are unchanged
+// (2026-12-10) and only when something is still unsaved (saveProgress)
 setInterval(() => saveProgress(true), 60000);
 function buildFullData_(pendingOnly){
   const done = SESSION.log.filter(r => r.day > 0 && (r.outcome === 'arrived' || r.outcome === 'gave_up')), total = done.filter(r => r.outcome === 'arrived').reduce((a, r) => a + (r.pay || 0), 0), s = SESSION.survey || {};
@@ -4742,6 +4759,7 @@ let _lastErrorCode = '';
 // (2026-12-09, "stuck on Saving your responses", the submissions with no code: up to eight tries, about three minutes, before
 // the code) the first try waits 15 s; not confirmed, the participant is sent back to Prolific with the code all the same (every
 // day was already saved as it ended) and the page goes on trying for about five minutes; only then the backup screen
+// (2026-12-10) not confirmed within 15 s: the responses file offered at once, the redirect only when saved or by the link
 async function completeStudy_(){
   $('results-saving').hidden = false; $('results-saved').hidden = true; $('results-error').hidden = true; $('results-pending').hidden = true;
   if (!saving_()){ $('results-saving').hidden = true; $('results-saved').hidden = false; if (!_isAnyPilot) prolificRedirect_(); return; }
@@ -4758,19 +4776,26 @@ async function completeStudy_(){
   // in the backend (one request at a time per participant), was answered busy, and the page, its 15 s spent, sent the
   // participant to Prolific; the tab closed, its tries in the background stopped) the save under way waited for first (10 s
   // at most), then the final save tried again within the same 15 s whenever the backend answers busy
-  for (let w = 0; w < 50 && _progBusy; w++) await new Promise(r => setTimeout(r, 200));
-  let js = null; const until15 = Date.now() + 15000;
-  while (Date.now() < until15){ js = await postJson_(body, 1, Math.max(3000, until15 - Date.now())); if (isOk(js) || (js && js.ok === false && !js.busy)) break; await new Promise(r => setTimeout(r, 1000)); }
+  // (2026-12-10, the user: the responses file at 15 s if nothing was saved) the 15 s counted from here, the wait for a save under
+  // way included (10 s at most before, then up to 15 s more: the file could come at 25-28 s); no try runs past the 15 s
+  const until15 = Date.now() + 15000;
+  while (_progBusy && Date.now() < until15 - 5000) await new Promise(r => setTimeout(r, 200));
+  let js = null;
+  while (true){ const left = until15 - Date.now(); if (left < 1500) break;
+    js = await postJson_(body, 1, left); if (isOk(js) || (js && js.ok === false && !js.busy)) break;
+    await new Promise(r => setTimeout(r, Math.min(1000, Math.max(0, until15 - Date.now() - 1500)))); }
   $('results-saving').hidden = true;
   if (isOk(js)){ done(); $('results-saved').hidden = false; if (!_isAnyPilot) prolificRedirect_(); return; }
-  if (!_isAnyPilot){ $('results-pending').hidden = false; prolificRedirect_(); }
+  // (2026-12-10) not confirmed: the responses file offered at once (see #results-pending), no redirect until saved or chosen
+  _lastErrorCode = _lastErrorCode || 'ERR-' + Date.now().toString(36).toUpperCase();
+  if (!_isAnyPilot){ $('results-pending-code').textContent = _lastErrorCode; $('results-pending').hidden = false; }
   const until = Date.now() + 5 * 60000;
   for (let a = 1; Date.now() < until; a++){
-    await new Promise(r => setTimeout(r, Math.min(4000 * a, 30000) * (0.5 + Math.random())));
+    await new Promise(r => setTimeout(r, Math.min(4000 * a, 20000) * (0.5 + Math.random())));
     js = await postJson_(body, 1, 25000);
-    if (isOk(js)){ done(); $('results-pending').hidden = true; $('results-saved').hidden = false; return; } }
+    if (isOk(js)){ done(); $('results-pending').hidden = true; $('results-saved').hidden = false; if (!_isAnyPilot) prolificRedirect_(); return; } }
   $('results-pending').hidden = true;
-  _lastErrorCode = 'ERR-' + Date.now().toString(36).toUpperCase(); $('results-error-code').textContent = _lastErrorCode; $('results-error').hidden = false; $('results-copy-status').hidden = true;
+  $('results-error-code').textContent = _lastErrorCode; $('results-error').hidden = false; $('results-copy-status').hidden = true;
 }
 function prolificRedirect_(){ const code = SESSION.exitReason === 'no_data' ? NO_DATA_CODE : (SESSION.flags || []).length ? FLAG_CODE : COMPLETION_CODE;
   if (_demoMode >= 1 || AUTO){ console.log('[Demo] Would redirect to Prolific cc=' + code); return; } window.open('https://app.prolific.com/submissions/complete?cc=' + code, '_blank'); }
@@ -4787,7 +4812,7 @@ async function encryptBackup_(){
   return JSON.stringify({ format: 'WT_L-encrypted-backup-v1', prolific_pid: payload.prolific_pid, study_id: payload.study_id, error_code: payload.error_code, created_at: payload.created_at, enc_key: b64FromBytes_(encKey), iv: b64FromBytes_(iv), data: b64FromBytes_(ct) });
 }
 const backupFileName_ = () => 'wt_backup_' + String(_prolificID || 'unknown').replace(/[^A-Za-z0-9_.-]/g, '_') + (_lastErrorCode ? '_' + _lastErrorCode : '') + '.enc.json';
-function backupStatus_(msg, ok){ const s = $('results-copy-status'); s.textContent = msg; s.style.color = ok ? 'var(--grn)' : 'var(--red)'; s.hidden = false; }
+function backupStatus_(msg, ok){ const s = $('results-pending').hidden ? $('results-copy-status') : $('results-copy-status2'); s.textContent = msg; s.style.color = ok ? 'var(--grn)' : 'var(--red)'; s.hidden = false; }
 function saveFile_(name, text){ const url = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
 async function copyDataBackup(){ try { await navigator.clipboard.writeText(await encryptBackup_()); backupStatus_('Copied — paste it into your message to the research team.', true); } catch (e) { backupStatus_('Could not copy — please use Download instead.', false); } }
 async function downloadDataBackup(){

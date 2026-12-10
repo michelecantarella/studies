@@ -139,6 +139,22 @@ pool in the background); at the end the code after 15 s at most, the page going 
 Stress-tested before deployment on the real sheets (scratchpad `simserver.js`, `loadtest2.js`: the backend's code on the
 download of 2026-12-09, Google's timing simulated and calibrated on the real backend; 50 participants within a minute).
 
+**Overload with batches of 50** (2026-12-10). Twice (about 15:19–15:25 and 16:29–16:35 UTC, a few minutes after a batch of
+about 50 started together) saves did not go through: the executions log (16:10–17:45 Italian time) shows 80–128 requests a
+minute, up to 48 running at once, many lasting 20–98 s instead of 2–3 (first read as one execution hung on the lock: wrong,
+the two of 370 s came at the end of the window). About 25 requests per participant, most carrying no data. 24 of the 227 who got the
+completion code that day were not recorded complete (20 had all five days in the sheet: only the completion to register), and four lost
+their fifth day (sent to Prolific after 15 s, the tab closed before the page could save it; reinvited, the day is in their
+browser). Changes: backend — the script lock is held only for a few milliseconds, to read and set a lease in the cache
+(`leaseTake_`/`leaseGive_`: who holds it, until when); the sheet writes run outside it; a lease older than 20 s has expired
+and can be taken, so that a hung execution stops only its own request; the pool of designs under the document lock (a true
+lock, distinct from the saves': no place claimed twice; a slow claim delays only those starting). Page — no intermediate
+saves: the 60 s heartbeat sends only when a day is still unconfirmed (a failed save tried again), nothing otherwise; the saves
+at the study's moments (consent, survey, tutorial, plan, each day's start and end, results, exits) unchanged. The final save not confirmed within
+15 s (counted from the results screen, the wait for a save under way included; before, up to 25-28 s): no redirect; the responses file (encrypted backup) is offered at once with the link to Prolific below it, the page
+going on trying; confirmed, "saved" and the redirect. Tested on the Sheets mock with a clock (scratchpad `leasetest.js`: a hung
+holder, its expiry, no lease stolen back, the document lock) and headless (`pendtest.js`, `savecount.js`).
+
 **Launch incident** (2026-12-04): writes stopped at 10:16 UTC when the Days grid ran out of rows (setValues past the last row
 fails; appendRow used to grow the grid), and a Meta sheet cleared with its header got its first data row in row 1 while the
 header check was cached. The pages kept their data and resent it once rows were added by hand (no day lost: 76 of 84 confirmed

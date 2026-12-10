@@ -171,10 +171,36 @@ function ensureRows_(sheet, lastRowNeeded) {
 // next request read a stale last row and wrote over a row just added by another participant) each new row added with
 // appendRow, which Google makes atomic (the last row found and written in one operation), and the writes applied
 // (SpreadsheetApp.flush) before the lock is released
+// (2026-12-10, THE BACKEND STALLED FOR SIX MINUTES, twice: one execution hung inside Sheets while holding the script lock, until
+// Google killed it at 6 minutes; meanwhile every other save waited for the lock and was answered busy, and four participants
+// left before their last day was saved) THE LEASE: the script lock is now held only for a few milliseconds, to read and set a
+// mark in the cache (who holds it, until when); the writes to the sheet run outside the lock. A mark older than LEASE_MS has
+// expired and can be taken: a hung execution stops only its own request, the others wait at most LEASE_MS. The lease is for
+// adding rows (appendRow is atomic, so that two writers past an expiry cannot write over each other); the pool of designs is
+// under the document lock instead (doPost), a true lock, so that no place is ever claimed twice
+var LEASE_MS = 20000;
+function leaseTake_(name, waitMs) {
+  var c = CacheService.getScriptCache(), k = 'lease_' + name, me = Utilities.getUuid(), until = Date.now() + waitMs;
+  while (true) {
+    var lock = LockService.getScriptLock();
+    if (getLock_(lock, 3000)) {
+      try { var cur = c.get(k), exp = cur ? Number(String(cur).split('|')[1]) : 0;
+        if (!cur || !(exp > Date.now())) { c.put(k, me + '|' + (Date.now() + LEASE_MS), Math.ceil(LEASE_MS / 1000) + 5); return me; } }
+      finally { lock.releaseLock(); }
+    }
+    if (Date.now() + 300 > until) return null;
+    Utilities.sleep(150 + Math.floor(Math.random() * 250));
+  }
+}
+function leaseGive_(name, me) {
+  if (!me) return; var c = CacheService.getScriptCache(), k = 'lease_' + name, lock = LockService.getScriptLock();
+  if (!getLock_(lock, 3000)) return;
+  try { var cur = c.get(k); if (cur && String(cur).split('|')[0] === me) c.remove(k); } catch (err) {} finally { lock.releaseLock(); }
+}
 function appendRows_(sheet, rows, width) {
-  var lock = LockService.getScriptLock(); if (!getLock_(lock, 15000)) throw new Error('busy: the sheet is being written by others');
+  var me = leaseTake_('append', 15000); if (!me) throw new Error('busy: the sheet is being written by others');
   try { rows.forEach(function(r) { sheet.appendRow(r.length > width ? r.slice(0, width) : r); }); SpreadsheetApp.flush(); }
-  finally { lock.releaseLock(); }
+  finally { leaseGive_('append', me); }
 }
 // (2026-12-09) one request at a time for a participant (two of the same page, or two tabs, could both add the same new row):
 // a mark in the script's cache, kept 30 s at most; a second request meanwhile is answered busy and the page tries it again
@@ -370,6 +396,12 @@ function seedClaimFill_(pid, n, now, study_id) {
 }
 function seedAdd_(pid, study_id, seeds, now) {
   var sheet = ensureSheet_(SEED_SHEET, SEED_HEADER), rows = [];
+  // (2026-12-10, the stress test: a place given to two people) a design already in the pool is not added again: a seedAdd sent
+  // again by the page (its first try written, but answered too late) used to add a second row of the same design, its other
+  // versions open twice
+  var lastS = sheet.getLastRow(), have = {};
+  if (lastS >= 2) sheet.getRange(2, 1, lastS - 1, 1).getValues().forEach(function(r) { have[String(r[0])] = true; });
+  seeds = (seeds || []).filter(function(s) { var k = String(s.seed_id); if (have[k]) return false; have[k] = true; return true; });
   (seeds || []).forEach(function(s) {
     var row = new Array(SEED_HEADER.length).fill(''), put = function(k, v) { row[SEED_HEADER.indexOf(k)] = v; };
     put('seed_id', s.seed_id); put('alt_type', s.alt_type); put('study_id', study_id || ''); put('created_at', now); put('created_by', pid);
@@ -455,13 +487,22 @@ function doPost(e) {
   if (!pid) return jsonOut_({ ok: false, error: 'missing pid' });
   var now = new Date().toISOString(), sl = body.study_level || {}, days = body.days || [], study_id = body.study_id || '', session_id = body.session_id || '';
   if (body.action === 'seedClaim' || body.action === 'seedAdd') {
-    var lockS = LockService.getScriptLock(); if (!getLock_(lockS, 20000)) return jsonOut_({ ok: false, busy: true });
+    // (2026-12-10) the pool under the DOCUMENT lock: a true lock (no two claims of the same place, ever), distinct from the
+    // script lock of the saves, so that a slow claim never stops a save; the page waits 25 s, then draws new designs.
+    // (A script not bound to the spreadsheet has no document lock: then the pool's lease, see leaseTake_)
+    var docLock = null; try { docLock = LockService.getDocumentLock(); } catch (err) {}
+    var leaseS = null;
+    if (docLock) { if (!getLock_(docLock, 20000)) return jsonOut_({ ok: false, busy: true }); }
+    else { leaseS = leaseTake_('seeds', 20000); if (!leaseS) return jsonOut_({ ok: false, busy: true }); }
     try {
       if (body.action === 'seedClaim') { var released = seedRelease_(pid, body.release);
         if (body.flex && fillMode_()) return jsonOut_({ ok: true, released: released, fill: true, seeds: seedClaimFill_(pid, (body.slots || []).length, now, study_id) });
         return jsonOut_({ ok: true, released: released, seeds: seedClaim_(pid, body.slots, now, study_id) }); }
       seedAdd_(pid, study_id, body.seeds, now); return jsonOut_({ ok: true });
-    } catch (err) { return jsonOut_({ ok: false, error: String(err) }); } finally { lockS.releaseLock(); }
+    // (2026-12-10, the stress test: places given to two people) the claims written for good (flush) BEFORE the lock is released:
+    // Sheets keeps an execution's writes pending until it ends, and the next claim, let in by the release, read the pool without
+    // them (the cause of the rows lost on 2026-12-09, here on the pool)
+    } catch (err) { return jsonOut_({ ok: false, error: String(err) }); } finally { try { SpreadsheetApp.flush(); } catch (err) {} if (docLock) docLock.releaseLock(); else leaseGive_('seeds', leaseS); }
   }
   // (2026-12-09) progress and complete without the script lock (taken only to add rows, appendRows_); one request at a time per pid
   if (body.action === 'progress') {
@@ -477,7 +518,11 @@ function doPost(e) {
     } catch (err) { return jsonOut_({ ok: false, error: String(err) }); } finally { pidFree_(pid); }
   }
   if (body.action === 'complete') {
-    if (pidBusy_(pid)) return jsonOut_({ ok: false, busy: true });
+    // (2026-12-10, the stress test: 33 of 50 finals answered busy, the results screen's own save of the same participant still
+    // running) the final save waits up to 12 s for this participant's other request to end, instead of being refused at once
+    var waitUntil = Date.now() + 12000, gotPid = !pidBusy_(pid);
+    while (!gotPid && Date.now() < waitUntil) { Utilities.sleep(500); gotPid = !pidBusy_(pid); }
+    if (!gotPid) return jsonOut_({ ok: false, busy: true });
     try {
       var meta2 = ensureSheet_(META_SHEET, META_HEADER), found2 = metaRowOf_(meta2, pid);
       // (2026-12-09 evening) already complete: the days sent (the page's late check, all marked _check) only put back a row missing
