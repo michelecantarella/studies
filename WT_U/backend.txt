@@ -326,7 +326,20 @@ function upsertDayRows_(sheet, pid, study_id, session_id, demo_mode, days, now) 
 // ── The pool of designs ──────────────────────────────────────────
 function seedRows_(sheet) {
   var last = sheet.getLastRow(); if (last < 2) return [];
-  return sheet.getRange(2, 1, last - 1, SEED_HEADER.length).getValues().map(function(r, i) { var o = { _row: i + 2 }; SEED_HEADER.forEach(function(h, j) { o[h] = r[j]; }); return o; });
+  return mergeCopies_(sheet.getRange(2, 1, last - 1, SEED_HEADER.length).getValues().map(function(r, i) { var o = { _row: i + 2 }; SEED_HEADER.forEach(function(h, j) { o[h] = r[j]; }); return o; }));
+}
+// (2026-12-11: on 2026-12-10 one page added its five new designs six times, and each copy gave its places again: up to seven
+// people on the same version) THE COPIES OF A DESIGN COUNT AS ONE: the first row is the design's (claims, done marks and
+// releases are written there, as markSeedsDone_ and seedRelease_ already did); a version is taken if it is taken in any copy
+// (done before claimed, before open), so that no place played through a copy is given again
+function mergeCopies_(rows) {
+  var first = {}, out = [], rank = function(st) { return st === 'done' ? 2 : st === 'claimed' ? 1 : 0; };
+  rows.forEach(function(r) {
+    var k = String(r.seed_id); if (k === '') return;
+    var f = first[k]; if (!f) { first[k] = r; out.push(r); return; }
+    VERSIONS_.forEach(function(v) { if (rank(r[v + '_status']) > rank(f[v + '_status'])) { f[v + '_status'] = r[v + '_status']; f[v + '_pid'] = r[v + '_pid']; f[v + '_at'] = r[v + '_at']; } });
+  });
+  return out;
 }
 // (2026-12-03) the fields of one version (status, pid, at: three columns side by side) written in one call
 function seedSet_(sheet, row, fields) {
