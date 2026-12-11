@@ -139,6 +139,13 @@ pool in the background); at the end the code after 15 s at most, the page going 
 Stress-tested before deployment on the real sheets (scratchpad `simserver.js`, `loadtest2.js`: the backend's code on the
 download of 2026-12-09, Google's timing simulated and calibrated on the real backend; 50 participants within a minute).
 
+**The pending panel gave the completion code** (2026-12-11). In the batches of about 50 at 16:00 and 17:22 UTC, 13 + 13 were
+not recorded complete; eight of them got the completion code with only 3–4 days in the sheet and were approved automatically:
+the panel's "Continue to Prolific" link (final save not confirmed in 15 s) sent the completion code. Their days are in their
+browser (the local copy is removed only after the final save is confirmed): reopened with the reinvite link in the same browser,
+the local copy wins (more days) and the results screen sends them again. Change: the panel's link sends `PENDING_CODE`
+(manual review on Prolific, never approved automatically); the completion code only after the backend confirms the final save.
+
 **Overload with batches of 50** (2026-12-10). Twice (about 15:19–15:25 and 16:29–16:35 UTC, a few minutes after a batch of
 about 50 started together) saves did not go through: the executions log (16:10–17:45 Italian time) shows 80–128 requests a
 minute, up to 48 running at once, many lasting 20–98 s instead of 2–3 (first read as one execution hung on the lock: wrong,

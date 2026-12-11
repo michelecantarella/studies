@@ -268,7 +268,7 @@ body.touch .over p{font-size:.85rem}
       <p style="margin-bottom:.7rem;"><b>Please download your responses file now</b> (one click), keep it, and only then continue to Prolific. If we do not receive your responses, we will ask you for this file.</p>
       <div style="display:flex;gap:.6rem;flex-wrap:wrap;"><button class="cbtn" onclick="downloadDataBackup()">Download my responses</button><button class="cbtn cbtn-outline" onclick="copyDataBackup()">Copy my responses</button></div>
       <p id="results-copy-status2" hidden style="font-size:.78rem;margin-top:.5rem;"></p>
-      <p style="margin-top:.9rem;font-size:.78rem;">Reference code: <strong id="results-pending-code" style="font-family:var(--mono);"></strong> · <a href="#" onclick="prolificRedirect_();return false;" style="color:var(--blue);">Continue to Prolific</a> (please leave this page open for a few more minutes)</p>
+      <p style="margin-top:.9rem;font-size:.78rem;">Reference code: <strong id="results-pending-code" style="font-family:var(--mono);"></strong> · <a href="#" onclick="prolificRedirect_(true);return false;" style="color:var(--blue);">Continue to Prolific</a> (please leave this page open: it keeps trying to save your responses, and your submission will be reviewed by hand)</p>
     </div>
     <p id="agent-export-res" hidden style="margin-top:1rem;"><button class="cbtn" onclick="AGENT_EXPORT_()">Download the session file</button></p>
     <div id="results-error" hidden>
@@ -3900,6 +3900,8 @@ const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbyJCX0TLexZoT0zG5yW
 const COMPLETION_CODE = 'C194BROI', NO_CONSENT_CODE = 'C1E6TYZR';
 const TIMEOUT_CODE = 'C1L1V0QO';   // timed out or inactive: a page or the tutorial longer than allowed, no step after the last boat, the page left
 const NO_DATA_CODE = 'CIH4JBD0';   // every day given up (as WT_S)
+// (2026-12-11) the final save not confirmed: manual review on Prolific, never approved automatically (prolificRedirect_)
+const PENDING_CODE = 'C1L1V0QO';
 const SHOW_UP_FEE = 1.50;          // the fixed Prolific payment (2026-11-13, the user: £1.25 for a study of about 10 minutes; 2026-12-04: £1.50, the median time 13.6 minutes, at least £6 an hour)
 // the rewards, as WT_S: a total of £1.00–£1.25 in £0.05 steps (2026-11-13; since 2026-12-04 £0.75–£1.25), split at random over the five days, at least £0.10 each
 const REWARD = { poolLo: 0.75, poolHi: 1.25, step: 0.05, min: 0.10 };   // (2026-12-04, the user: the fixed fee raised to £1.50, the bonus pool £0.75–1.25; was £1.00–1.25)
@@ -4797,7 +4799,10 @@ async function completeStudy_(){
   $('results-pending').hidden = true;
   $('results-error-code').textContent = _lastErrorCode; $('results-error').hidden = false; $('results-copy-status').hidden = true;
 }
-function prolificRedirect_(){ const code = SESSION.exitReason === 'no_data' ? NO_DATA_CODE : (SESSION.flags || []).length ? FLAG_CODE : COMPLETION_CODE;
+// (2026-12-11, eight participants approved without their last days: the panel's link gave the completion code with the final
+// save not confirmed, Prolific approved them automatically) pending = the final save not yet confirmed: the code for manual
+// review (PENDING_CODE), never the completion code; the completion code only once the backend has confirmed the final save
+function prolificRedirect_(pending){ const code = pending ? PENDING_CODE : SESSION.exitReason === 'no_data' ? NO_DATA_CODE : (SESSION.flags || []).length ? FLAG_CODE : COMPLETION_CODE;
   if (_demoMode >= 1 || AUTO){ console.log('[Demo] Would redirect to Prolific cc=' + code); return; } window.open('https://app.prolific.com/submissions/complete?cc=' + code, '_blank'); }
 // The encrypted backup, when the final save cannot be confirmed: as WT_F (same key, same envelope; tools/decrypt_backups.R)
 const BACKUP_PUBLIC_KEY_SPKI_B64 = 'MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAlwHIKB9u2jF0rYuKEo9vcoaSfkBW4CzxHLVb5BxhU1sQnaaRXqczvU4x3AIwd8XzoYgOuTTsN9D5mhzOSaAGvIHc8IGQrR5vG9V+0tO7gsNyT4DMwkqmOZ48O/1eNQehikuRzv0fA9JWyGj0BGq17d9h1f8WmafvxekCB9CFO7vZAJzEy7Sv3cGn9A/XrcUslf9RhWDY5lvpu7PEEgrFEdrsGcFagqqSQV5gV7ffIaZ086c/3EQS9bMboOYm3YLFbWKES2aw4XyOxsjE61b60TE/wXQIRShROIMTj8Kk6j+oJVp46/SaBibAoAANKB/863cg7jb2lZHP33E/B/egFmoIcGTBZsKpLUbsHaEbuExCR6NOewTFNOAqLIFR1bbp+AByPgbSl4kyAAwzskf/9hvsglbxv0OIzKwTYDAPoM4VEzFw99R4B1hUxW/ZSZ5sDMn47avRT+Xood8ez8Qmu6qLVquoLvbxtGymejR+hxZ92TiuMmglBhKJVvx8XdcHAgMBAAE=';
