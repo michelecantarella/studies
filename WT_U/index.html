@@ -3886,6 +3886,8 @@ if (_demoMode >= 1 && P_('preramp') != null){ const Qd = CFG.queueDesign, pr = P
   if (P_('prek') != null) Qd.preCurveK = +P_('prek'); if (P_('prestart') != null) Qd.preStartMul = +P_('prestart'); if (P_('preend') != null) Qd.preEndGrowth = +P_('preend');
   if (P_('pregaps')) Qd.preGaps = P_('pregaps').split(',').map(Number).filter(x => x > 0); }
 if (_demoMode >= 1 && P_('scurve') != null) CFG.queueDesign.sCurve = P_('scurve') === '1';
+// (2026-12-15, the user) the fill mode run by the page (preparePlan_): true until the end of the study
+const FILL_PAGE = true;
 const AUTO = P_('autoplay') === '1' ? 'bridge' : P_('autoplay') === 'detour' ? 'detour' : null;   // headless checks only
 const SPEED = AUTO ? Math.max(1, +P_('speed') || 1) : 1;
 const FROM = P_('from');                                 // demo mode: start from survey | tutorial | game instead of the beginning
@@ -4659,6 +4661,13 @@ async function preparePlan_(){
   // until full. The slots are now sent in a random order and each design put back on its own day (the versions of the days unchanged)
   // (2026-12-09, "frozen on Preparing your week": up to six tries of 30 s, then the new designs' write, all waited for) one try
   // of 25 s: if the backend does not answer, the week is drawn here (new designs) and added to the pool in the background
+  // (2026-12-15, the user: THE FILL MODE FROM THE PAGE, the backend's FILL_ONLY not set) the pool's open places asked first (one
+  // try of 12 s); the five versions played are those with the most open places (ties at random), so that each day is claimed on a
+  // design already begun; a version with no open place is taken only when fewer than five have one. No answer: the week as drawn
+  if (pooled && FILL_PAGE){ try { const r = await fetchT_(BACKEND_URL + '?action=pool', { method: 'GET', cache: 'no-store' }, 12000), pj = r.ok ? await r.json() : null, open = pj && pj.open;
+      if (open){ const key = x => x[0] + '_' + x[1] + '_' + x[2];
+        const ranked = shuffled_(base.all.slice()).sort((a, b) => (+open[key(b)] || 0) - (+open[key(a)] || 0));
+        base.versions = shuffled_(ranked.slice(0, CFG.days)); } } catch (e) {} }
   if (pooled){ const ord = shuffled_([...Array(CFG.days).keys()]);
     const js = await postJson_({ action: 'seedClaim', pid: _prolificID, study_id: _studyID, flex: true, slots: ord.map(d => { const [v, g, b] = base.versions[d]; return { version: v + '_' + g + '_' + b }; }) }, 1, 25000);
     const seeds = (js && js.ok && js.seeds) || []; got = []; ord.forEach((d, i) => { got[d] = seeds[i] || null; });
