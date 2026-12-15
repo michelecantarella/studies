@@ -264,11 +264,11 @@ body.touch .over p{font-size:.85rem}
          15 s: the participant is NOT sent to Prolific at once; the responses file is offered first, with the link to Prolific
          below it, while the page goes on trying; confirmed meanwhile, the panel turns to "saved" and the redirect follows -->
     <div id="results-pending" hidden style="font-size:.85rem;color:var(--ink);">
-      <p style="margin-bottom:.6rem;"><b>Your study is complete</b>, but our server has not yet confirmed that your last responses were saved. This page keeps trying.</p>
-      <p style="margin-bottom:.7rem;"><b>Please download your responses file now</b> (one click), keep it, and only then continue to Prolific. If we do not receive your responses, we will ask you for this file.</p>
+      <p style="margin-bottom:.6rem;"><b>Your study is complete</b>, but our server has not yet confirmed that your last responses were saved. <b>Please keep this page open</b>: it keeps trying, and you will be sent back to Prolific automatically, with your completion code, as soon as your responses are saved.</p>
+      <p style="margin-bottom:.7rem;"><b>Meanwhile, please download your responses file now</b> (one click) and keep it. If we do not receive your responses, we will ask you for this file. Please also do not clear your browser history or cache: your browser keeps a copy of your responses too.</p>
       <div style="display:flex;gap:.6rem;flex-wrap:wrap;"><button class="cbtn" onclick="downloadDataBackup()">Download my responses</button><button class="cbtn cbtn-outline" onclick="copyDataBackup()">Copy my responses</button></div>
       <p id="results-copy-status2" hidden style="font-size:.78rem;margin-top:.5rem;"></p>
-      <p style="margin-top:.9rem;font-size:.78rem;">Reference code: <strong id="results-pending-code" style="font-family:var(--mono);"></strong> · <a href="#" onclick="prolificRedirect_(true);return false;" style="color:var(--blue);">Continue to Prolific</a> (please leave this page open: it keeps trying to save your responses, and your submission will be reviewed by hand)</p>
+      <p style="margin-top:.9rem;font-size:.78rem;">Reference code: <strong id="results-pending-code" style="font-family:var(--mono);"></strong></p>
     </div>
     <p id="agent-export-res" hidden style="margin-top:1rem;"><button class="cbtn" onclick="AGENT_EXPORT_()">Download the session file</button></p>
     <div id="results-error" hidden>
@@ -4790,14 +4790,14 @@ async function completeStudy_(){
   if (isOk(js)){ done(); $('results-saved').hidden = false; if (!_isAnyPilot) prolificRedirect_(); return; }
   // (2026-12-10) not confirmed: the responses file offered at once (see #results-pending), no redirect until saved or chosen
   _lastErrorCode = _lastErrorCode || 'ERR-' + Date.now().toString(36).toUpperCase();
-  if (!_isAnyPilot){ $('results-pending-code').textContent = _lastErrorCode; $('results-pending').hidden = false; }
-  const until = Date.now() + 5 * 60000;
-  for (let a = 1; Date.now() < until; a++){
+  if (!_isAnyPilot){ $('results-pending-code').textContent = _lastErrorCode; $('results-pending').hidden = false; } else $('results-saving').hidden = false;
+  // (2026-12-15, the user: "make them wait until the server confirms") no time limit and no exit with the timeout code: the
+  // page tries again until the final save is confirmed, then sends the participant to Prolific with the completion code; the
+  // responses file stays on offer meanwhile, and the copy in the browser is removed only after the confirmation (done)
+  for (let a = 1; ; a++){
     await new Promise(r => setTimeout(r, Math.min(4000 * a, 20000) * (0.5 + Math.random())));
     js = await postJson_(body, 1, 25000);
-    if (isOk(js)){ done(); $('results-pending').hidden = true; $('results-saved').hidden = false; if (!_isAnyPilot) prolificRedirect_(); return; } }
-  $('results-pending').hidden = true;
-  $('results-error-code').textContent = _lastErrorCode; $('results-error').hidden = false; $('results-copy-status').hidden = true;
+    if (isOk(js)){ done(); $('results-pending').hidden = true; $('results-saving').hidden = true; $('results-saved').hidden = false; if (!_isAnyPilot) prolificRedirect_(); return; } }
 }
 // (2026-12-11, eight participants approved without their last days: the panel's link gave the completion code with the final
 // save not confirmed, Prolific approved them automatically) pending = the final save not yet confirmed: the code for manual
