@@ -139,6 +139,11 @@ pool in the background); at the end the code after 15 s at most, the page going 
 Stress-tested before deployment on the real sheets (scratchpad `simserver.js`, `loadtest2.js`: the backend's code on the
 download of 2026-12-09, Google's timing simulated and calibrated on the real backend; 50 participants within a minute).
 
+**Completions registered by hand** (2026-12-12). 28 participants with all five days in the sheet but no completion
+recorded (22 of 2026-12-10, 6 of 2026-12-11) were marked complete from the backend (`complete` with no days): for them
+`study_complete_at` is the time of this registration (2026-12-12), the real end is `experiment_ended_at`; their resume
+snapshot was cleared, as on every completion (the copy is in download 56).
+
 **The pending panel gave the completion code** (2026-12-11). In the batches of about 50 at 16:00 and 17:22 UTC, 13 + 13 were
 not recorded complete; eight of them got the completion code with only 3–4 days in the sheet and were approved automatically:
 the panel's "Continue to Prolific" link (final save not confirmed in 15 s) sent the completion code. Their days are in their

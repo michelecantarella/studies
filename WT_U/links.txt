@@ -38,7 +38,7 @@ https://michelecantarella.github.io/studies/WT_U/?PROLIFIC_PID={{%PROLIFIC_PID%}
 
 Stato del pool (quante giornate e quanti posti liberi per versione; solo lo studio vero, non i pilot):
 
-https://script.google.com/macros/s/AKfycbzacWBAi6OsM7hv8K4gtQaSLspq1FaF9kG3oet0uKvg703jV_gde7iohg6GKkE9gss/exec?action=pool
+https://script.google.com/macros/s/AKfycbyJCX0TLexZoT0zG5yWSGbBqnl_SZDs4z3AAhEvsxKqmolyi1L66X82PzK6QDzwnlfy/exec?action=pool
 
   designs            giornate nel pool
   complete           giornate giocate in tutte e otto le versioni

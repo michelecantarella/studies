@@ -14,6 +14,29 @@ Please do not clear your browser history before opening the link. You do not nee
 The research team
 
 
+VARIANTE: NON SAPPIAMO SE HA FINITO (problema tecnico o abbandono) (Prolific → Messages)
+=========================================================================================
+
+Subject: Your responses are incomplete – please open the study once more
+
+Hi,
+
+Thank you for taking part in our study. Our server received only part of your responses. We cannot tell whether you finished the study and a technical problem on our side stopped your responses from being saved, or whether you left the study before the end.
+
+Could you please open the study once more with this link, on the same computer and in the same browser you used before?
+https://michelecantarella.github.io/studies/WT_U/?PROLIFIC_PID=PARTICIPANT_ID&STUDY_ID=6b12b94a25a657257fd79945&reinvite=1
+
+If you had already finished, this will send your responses again; if you had not, you can continue from where you stopped and follow it to the end. Please do not clear your browser history before opening the link. You do not need to submit a new code: we will approve your submission once your responses are complete.
+
+If, at the end, the page says that your responses could not be saved, please click "Copy my responses" and paste them into a message to us here on Prolific (or click "Download my responses" and attach the file to an email to michele.cantarella.92@gmail.com).
+
+We are sorry for any trouble, and thank you for your help.
+
+The research team
+
+  Sostituire PARTICIPANT_ID come sotto.
+
+
 
 Hi, thank you for reaching out, and sorry for the late response. Our server was overloaded, but I am glad you could finish the study. The bonus will be processed later today. Thank you for your patience and understanding.
 
@@ -47,6 +70,31 @@ Thank you,
 The research team
 
 
+VARIANTE: COMPLETARE O RESTITUIRE (Prolific → Messages)
+=======================================================
+
+Subject: Your session ended early – please finish or return your submission
+
+Hi,
+
+Thank you for taking part in our study. Your session ended early because you left the page or remained inactive for too long, so your submission is currently incomplete.
+
+You can continue from where you left off with this link:
+https://michelecantarella.github.io/studies/WT_U/?PROLIFIC_PID=PARTICIPANT_ID&reinvite=1
+
+Please use the same browser and device if possible. You do not need to submit a new code: we will approve your submission once the study is complete.
+
+If you would rather not continue, please return your submission on Prolific. At the end of the study we will have to reject submissions that are neither complete nor returned.
+
+Thank you,
+The research team
+
+  Sostituire PARTICIPANT_ID come sotto.
+
+
+Hello. As you did not consent in taking part in our study, I kindly ask you that you return your submission. Otherwise, we will have to reject your submission at the end of the study. Thank you for your collaboration.
+
+
 LINK
 ====
 
@@ -65,10 +113,6 @@ NOTE
   disegno suo.
 - Chi ha già inviato il codice di timeout (C1L1V0QO) non può inviarne un altro: quando ha finito, controllare
   nel foglio Meta che days_done sia 5 e approvare a mano la submission esistente.
-- Pagamento (deciso): chi esce dopo almeno una giornata completa viene approvato e pagato (quota fissa + bonus
-  delle giornate completate, da total_earnings in Meta). Se non vuole continuare non deve fare nulla.
-  Variante della frase finale per chi non vuole continuare:
-    "If you would rather not continue, no action is needed: we will pay you for the part you completed."
 - Il motivo dell'uscita è nel foglio Meta: exit_reason (left_page_long, left_page_often, inactive_return,
   inactive_move, inactive_end, timeout_tutorial, timeout_between, timeout_survey) ed exit_at.
 
