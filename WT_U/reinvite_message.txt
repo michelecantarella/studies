@@ -95,6 +95,127 @@ The research team
 Hello. As you did not consent in taking part in our study, I kindly ask you that you return your submission. Otherwise, we will have to reject your submission at the end of the study. Thank you for your collaboration.
 
 
+CHIUSURA: COMPLETARE O RESTITUIRE, ANCHE CON UN ALTRO BROWSER (2026-12-16) (Prolific → Messages)
+==============================================================================================
+
+Subject: Please finish the study or return your submission
+
+Hi,
+
+Thank you for taking part in our study. Your submission is still incomplete: we have not received all five days. We are now closing the study, so please do one of the following:
+
+1. Finish the study with your personal link. It continues from where you left off, and the days you have already played are kept:
+https://michelecantarella.github.io/studies/WT_U/?PROLIFIC_PID=PARTICIPANT_ID&STUDY_ID=6b12b94a25a657257fd79945&reinvite=1
+
+2. Or, if you would rather not continue, return your submission on Prolific.
+
+If the page does not load or gets stuck, please try a different browser (for example Chrome or Firefox) or a different device, ideally a computer with a keyboard. Your progress is saved on our server, so you will not lose it. You do not need to submit a new code: we will approve your submission once the study is complete.
+
+Submissions that are neither complete nor returned when the study closes will have to be rejected.
+
+Thank you,
+The research team
+
+  Sostituire PARTICIPANT_ID con l'ID Prolific del partecipante (vedi il prompt per Claude in Chrome qui sotto).
+
+
+PROMPT PER CLAUDE IN CHROME (messaggi di chiusura)
+==================================================
+
+On Prolific, open the study with ID 6b12b94a25a657257fd79945 (it appears in the study page's address), go to its Submissions page and filter by status "Awaiting review". For each submission in that list, one at a time:
+
+1. Read the participant's Prolific ID (24 characters, e.g. 6aec757333c2ab0630be7942), the date the submission was started, and the completion code shown for the submission.
+2. SKIP the submission (do not message) if:
+   - it was started on 16 December 2026 or later (today's participants, who may still be playing), or
+   - the completion code is C194BROI (the study was completed), or
+   - the completion code is C1E6TYZR (no consent), or
+   - the Prolific ID is one of these, who have completed the study: 6aec757333c2ab0630be7942, 6ace20f608ea3dee01e41715.
+3. Otherwise, send that participant a message (the message / envelope icon on their row), with the subject and text below. In the link, replace PARTICIPANT_ID with that participant's own Prolific ID. This is the most important step: the link must be different for every participant.
+4. Before clicking Send, check the link in the message box:
+   - it contains the 24-character ID of THIS participant, exactly as shown on their row;
+   - the words PARTICIPANT_ID do not appear anywhere (wrong: ?PROLIFIC_PID=PARTICIPANT_ID6aec... ; right: ?PROLIFIC_PID=6aec757333c2ab0630be7942&STUDY_ID=...);
+   - it still ends with &STUDY_ID=6b12b94a25a657257fd79945&reinvite=1.
+   If any check fails, fix the link before sending.
+5. Send only one message per participant. Do not approve, reject or return any submission, and do not change anything else.
+
+Subject:
+Please finish the study or return your submission
+
+Text (replace PARTICIPANT_ID in the link, as in step 3):
+
+Hi,
+
+Thank you for taking part in our study. Your submission is still incomplete: we have not received all five days. We are now closing the study, so please do one of the following:
+
+1. Finish the study with your personal link. It continues from where you left off, and the days you have already played are kept:
+https://michelecantarella.github.io/studies/WT_U/?PROLIFIC_PID=PARTICIPANT_ID&STUDY_ID=6b12b94a25a657257fd79945&reinvite=1
+
+2. Or, if you would rather not continue, return your submission on Prolific.
+
+If the page does not load or gets stuck, please try a different browser (for example Chrome or Firefox) or a different device, ideally a computer with a keyboard.
+
+Submissions that are neither complete nor returned when the study closes will have to be rejected.
+
+Thank you,
+The research team
+
+At the end, give me a list with three columns: Prolific ID, completion code, and "messaged" or "skipped" (with the reason for skipping).
+
+
+PROMPT PER CLAUDE IN CHROME: ULTIMO PROMEMORIA (2026-12-17, chiusura venerdì 18/12)
+==================================================================================
+
+On Prolific, open the study with ID 6b12b94a25a657257fd79945 (it appears in the study page's address), go to its Submissions page and filter by status "Awaiting review". For each submission in that list, one at a time:
+
+1. Read the participant's Prolific ID (24 characters, e.g. 6aec757333c2ab0630be7942), the date the submission was started, and the completion code shown for the submission.
+2. SKIP the submission (do not message) if:
+   - it was started on 17 December 2026 or later, or
+   - the completion code is C194BROI (the study was completed).
+3. If the completion code is C1E6TYZR (the participant did not consent), send MESSAGE B below. It has no link.
+4. Otherwise (any other code, or no code), send MESSAGE A below. In its link, replace PARTICIPANT_ID with that participant's own Prolific ID. The link must be different for every participant.
+5. Before sending MESSAGE A, check the link in the message box:
+   - it contains the 24-character ID of THIS participant, exactly as shown on their row;
+   - the words PARTICIPANT_ID do not appear anywhere (wrong: ?PROLIFIC_PID=PARTICIPANT_ID6aec... ; right: ?PROLIFIC_PID=6aec757333c2ab0630be7942&STUDY_ID=...);
+   - it still ends with &STUDY_ID=6b12b94a25a657257fd79945&reinvite=1.
+   If any check fails, fix the link before sending.
+6. Send only one message per participant. Do not approve, reject or return any submission, and do not change anything else.
+
+MESSAGE A (incomplete submissions)
+
+Subject:
+Last reminder: please finish the study or return your submission
+
+Text:
+
+Hi,
+
+This is a last reminder: your submission is still incomplete. The study closes on Friday 18 December. Before then, please either finish it with your personal link (it continues from where you left off):
+https://michelecantarella.github.io/studies/WT_U/?PROLIFIC_PID=PARTICIPANT_ID&STUDY_ID=6b12b94a25a657257fd79945&reinvite=1
+
+or return your submission on Prolific. If the page does not work, please try a different browser or device.
+
+Submissions that are neither complete nor returned by Friday will be rejected.
+
+Thank you,
+The research team
+
+MESSAGE B (code C1E6TYZR, no consent)
+
+Subject:
+Please return your submission
+
+Text:
+
+Hi,
+
+As you did not consent to take part in our study, please return your submission on Prolific. The study closes on Friday 18 December, and submissions that are not returned by then will be rejected.
+
+Thank you,
+The research team
+
+At the end, give me a list with four columns: Prolific ID, completion code, what you did ("message A", "message B" or "skipped"), and the reason for skipping.
+
+
 LINK
 ====
 

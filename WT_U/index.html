@@ -150,7 +150,7 @@ body.touch .over p{font-size:.85rem}
     </div>
   </details>
   <p id="consent-popup-note" style="font-size:.78rem;color:var(--ink2);margin-bottom:.5rem;">⚠ Please allow pop-ups for this site. You'll be redirected to Prolific in a new tab at the end of the study to confirm your submission.</p>
-  <p style="font-size:.78rem;color:var(--ink2);margin-bottom:.5rem;">⚠ Please avoid reloading or refreshing the page during the study, and keep this page open and in front: the game pauses when you leave it, and leaving it repeatedly ends the study.</p>
+  <p style="font-size:.78rem;color:var(--ink2);margin-bottom:.5rem;">⚠ Please avoid reloading or refreshing the page during the study, and keep this page open and in front: the game pauses when you leave it<span id="leave-ends">, and leaving it repeatedly ends the study</span>.</p>
   <div class="btn-row"><button class="cbtn" onclick="doConsent()">I consent →</button><button class="cbtn cbtn-outline" onclick="doNotConsent()">I do not consent</button></div>
 </div></div></div>
 
@@ -3886,8 +3886,11 @@ if (_demoMode >= 1 && P_('preramp') != null){ const Qd = CFG.queueDesign, pr = P
   if (P_('prek') != null) Qd.preCurveK = +P_('prek'); if (P_('prestart') != null) Qd.preStartMul = +P_('prestart'); if (P_('preend') != null) Qd.preEndGrowth = +P_('preend');
   if (P_('pregaps')) Qd.preGaps = P_('pregaps').split(',').map(Number).filter(x => x > 0); }
 if (_demoMode >= 1 && P_('scurve') != null) CFG.queueDesign.sCurve = P_('scurve') === '1';
-// (2026-12-15, the user) the fill mode run by the page (preparePlan_): true until the end of the study
-const FILL_PAGE = true;
+// (2026-12-15, the user) the fill mode run by the page (preparePlan_)
+// (2026-12-17, the user: back to the assignment as before, the fill modes set by the link) &fill=1: the fill mode of 2026-12-15;
+// &fill=2: THE CLOSING STUDY, the last places of the pool (the open ones, then those of people who left, then any old one: backend
+// seedClaimClose_), never a new design, a day cut redone on another place of the pool, and no time limit ends the study
+const FILL_PAGE = P_('fill') === '1', CLOSING = P_('fill') === '2';
 const AUTO = P_('autoplay') === '1' ? 'bridge' : P_('autoplay') === 'detour' ? 'detour' : null;   // headless checks only
 const SPEED = AUTO ? Math.max(1, +P_('speed') || 1) : 1;
 const FROM = P_('from');                                 // demo mode: start from survey | tutorial | game instead of the beginning
@@ -3898,7 +3901,7 @@ if (!_prolificID){ try { const s = sessionStorage.getItem(TAB_SESSION_KEY); if (
 if (!_prolificID && (_isPilotStudy || _demoMode >= 1 || AUTO)){ _prolificID = (_isPilotStudy ? 'pilot_' : 'demo_') + Math.random().toString(36).slice(2, 10); _pidMissingFromLink = true; }
 
 // ── the backend and the Prolific codes (the codes of the earlier studies) ──
-const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbzG6F7JFuK9fTfImXjY-rtWIgAbCmRYsXjO7_LgeqtYAq52c841y_AIQhy_zta2LB4i/exec';   // WT_U: the Apps Script deployment of backend.txt, bound to a NEW spreadsheet
+const BACKEND_URL = 'https://script.google.com/macros/s/AKfycbzd8GpdmEQJQe3Heci8RJJL6YokaxD1GsdawJEefBmCkW8cH_CZpGyxKZrr6Ifg7J1X1A/exec';   // WT_U: the Apps Script deployment of backend.txt, bound to a NEW spreadsheet
 const COMPLETION_CODE = 'C194BROI', NO_CONSENT_CODE = 'C1E6TYZR';
 const TIMEOUT_CODE = 'C1L1V0QO';   // timed out or inactive: a page or the tutorial longer than allowed, no step after the last boat, the page left
 const NO_DATA_CODE = 'CIH4JBD0';   // every day given up (as WT_S)
@@ -4085,6 +4088,8 @@ function deadlinesOnScreen_(name){
 setInterval(() => {
   const w = $('deadline-warn'); let left = null, why = null, show = 60;
   if (SESSION.exitReason){ w.hidden = true; return; }
+  // (2026-12-17, the closing study: "remove the time-outs, we will use Prolific's") no limit of time ends the study
+  if (CLOSING){ w.hidden = true; return; }
   // (2026-12-06, the user) the tutorial played for more than SLOW_TUTORIAL_S seconds of game time after its first key (the
   // clock of the game: the cards' reading and the pauses not counted; the wait before the first key not counted either) ends
   // the study at once with BOT_CODE (exit_reason bot_slow_tutorial): every AI agent tested took longer, 5 of the 135
@@ -4348,6 +4353,11 @@ function leftPage(){
 function cameBack(){
   if (awaySince == null || !RUN) { awaySince = null; return; } const ms = Date.now() - awaySince; awaySince = null;
   RUN.leaves++; RUN.hiddenMs += ms; SESSION.leaves++;
+  // (2026-12-17, the closing study) the game still pauses when the page is left, but nothing ends the study: Continue, no countdown
+  if (CLOSING){ if (RUN.paused !== 'leave') return;
+    overlay(`<div class="cap">Paused</div><h2>You left the page</h2><p>The game pauses if you leave the page.</p><button class="btn" id="go">Continue</button>`, () => {
+      $('go').onclick = () => { hideOv(); resumeRun(); }; });
+    return; }
   if (ms > LIMITS.leaveMaxS * 1000 || RUN.leaves + (RUN.idleCards || 0) > LIMITS.leavesDay || SESSION.leaves + (SESSION.idleCards || 0) > LIMITS.leavesStudy){ hideOv(); exitStudy_(ms > LIMITS.leaveMaxS * 1000 ? 'left_page_long' : 'left_page_often'); return; }
   if (RUN.paused !== 'leave') return;   // a card was already open: it stays
   let left = LIMITS.returnS;
@@ -4655,6 +4665,7 @@ const shuffled_ = a => { for (let i = a.length - 1; i > 0; i--){ const k = Math.
 const designOK_ = (seed, type) => { try { designDay(seed, type); return true; } catch (e) { return false; } };
 async function preparePlan_(){
   if (SESSION.plan) return; const base = basePlan_(SESSION.seed), pooled = saving_() && FORCE_SEED == null && !!_prolificID;
+  if (pooled && CLOSING){ await closePlan_(base); return; }
   let got = [];
   // (2026-12-05, the user: "the order of the seeds should be random: seed 830759371 is always day 1") the backend gives each slot,
   // in the order sent, the design with the most versions done: sent in day order, the fullest design went to day 1 of everyone
@@ -4689,6 +4700,33 @@ async function preparePlan_(){
   if (add.length) postJson_({ action: 'seedAdd', pid: _prolificID, study_id: _studyID, seeds: add }, 6);
   SESSION.plan = plan; saveProgress(false);
 }
+// (2026-12-17, the user: THE CLOSING STUDY, &fill=2) the five days asked of the backend (seedClaimClose_): five places of the
+// pool, each a version of its own on a design of its own, chosen there (open places, then those of people who left, then any
+// old one); the days in a random order. Never a new design: a day the backend does not give (not reached after four tries) is
+// played outside the pool (solo), in a version not yet in the week, and never added to it
+async function closePlan_(base){
+  const js = await postJson_({ action: 'seedClaim', close: true, n: CFG.days, exclude: [], pid: _prolificID, study_id: _studyID }, 4, 25000);
+  const got = ((js && js.ok && js.close && js.seeds) || []).filter(c => c && designOK_(+c.seed_id, c.alt_type)).slice(0, CFG.days);
+  const plan = got.map(c => { const [v, g, b] = String(c.version).split('_'); return { seed: +c.seed_id, type: c.alt_type, version: v, gate: g, bridges: b, role: 'pair' }; });
+  const key = x => x[0] + '_' + x[1] + '_' + x[2], have = plan.map(p => p.version + '_' + p.gate + '_' + p.bridges), rest = shuffled_(base.all.filter(x => !have.includes(key(x))));
+  for (let d = plan.length, i = 0; d < CFG.days; d++, i++){ const [v, g, b] = rest[i], type = base.types[d];
+    let seed = (Math.random() * 2 ** 31) | 0; while (!designOK_(seed, type)) seed = (seed + 1) | 0;
+    plan.push({ seed, type, version: v, gate: g, bridges: b, role: 'solo' }); }
+  SESSION.plan = shuffled_(plan); saveProgress(false);
+}
+// (2026-12-17, the closing study) a day begun and cut, not kept in this browser: redone on another place of the pool (one place,
+// a version not among the week's other days), its claim released; the cut attempt logged as abandoned first, with its own
+// design. att0: the attempt that plays the new place (seedOf_). The backend not reached: the day redone outside the pool, as before
+async function closeRedo_(){
+  const d = SESSION.dayIdx, day = d + 1, p = SESSION.plan && SESSION.plan[d], att = SESSION.attempts[day] || 1, key = q => q.version + '_' + q.gate + '_' + q.bridges;
+  if (!p || SESSION.dayOpen !== day + ':' + att) return;
+  const release = p.role === 'pair' && att === (p.att0 || 1) ? [{ seed_id: p.seed, version: key(p) }] : [], exclude = SESSION.plan.filter((q, i) => i !== d).map(key);
+  const js = await postJson_({ action: 'seedClaim', close: true, n: 1, exclude, release, pid: _prolificID, study_id: _studyID }, 4, 25000), c = js && js.ok && js.close && js.seeds && js.seeds[0];
+  if (!c || !designOK_(+c.seed_id, c.alt_type)) return;
+  logAbandoned_(p, d, att);
+  const [v, g, b] = String(c.version).split('_');
+  SESSION.plan[d] = Object.assign({}, p, { seed: +c.seed_id, type: c.alt_type, version: v, gate: g, bridges: b, role: 'pair', att0: att + 1 }); saveProgress(false);
+}
 // (2026-12-03, the user) a session sent again (&reinvite=1): its claims may have expired and gone to someone else, so the days
 // not yet played get new designs. The old claims of the days not played are released (the backend opens them again only if
 // still this pid's); the days not yet begun are claimed again from the pool, in the same versions and types, under the same
@@ -4722,11 +4760,11 @@ function startDay(live){
   // many, with is_latest_attempt 1. Now the row is written only if this day and attempt are not in the log yet; the attempt
   // moves on either way, so that a day already seen is never played again as it was)
   if (!live && SESSION.dayOpen === day + ':' + attempt && SESSION.log.some(r => +r.day === day && +r.attempt === attempt)) attempt++;
-  else if (!live && SESSION.dayOpen === day + ':' + attempt){ SESSION.log.push({ day, attempt, build: BUILD, participant_seed: SESSION.seed, seed: seedOf_(p, attempt), version: p.version, gate: p.gate, bridges: p.bridges === 'one' ? 1 : 2, alt_type: p.type, seed_role: attempt > 1 ? 'redo' : p.role, pay: SESSION.rewardSplit[d], outcome: 'abandoned', ended_at: new Date().toISOString() }); attempt++; }
+  else if (!live && SESSION.dayOpen === day + ':' + attempt){ logAbandoned_(p, d, attempt); attempt++; }
   SESSION.attempts[day] = attempt;
   // (2026-11-26: the day as the version lives it, WTU.dayFor: the boats before the offer gone when the wait is off)
   const seed = seedOf_(p, attempt), D = WTU.dayFor(designDay(seed, p.type), p.version), view = viewOf(D, p.version, p.gate, false, p.bridges);
-  const meta = { kind: 'day', day, attempt, seed, version: p.version, gate: p.gate, type: p.type, role: attempt > 1 ? 'redo' : p.role, pay: SESSION.rewardSplit[d] };
+  const meta = { kind: 'day', day, attempt, seed, version: p.version, gate: p.gate, type: p.type, role: attempt > (p.att0 || 1) ? 'redo' : p.role, pay: SESSION.rewardSplit[d] };
   // (2026-11-17) demo mode: the bar shows the day being played and its version, so that "Play this day" changes only what one changes
   if (_demoMode >= 1){ $('dbg-seed').value = seed; $('dbg-wait').value = p.version === 'bus' || p.version === 'busprog' ? 'bus' : 'wait'; $('dbg-prog').value = p.version === 'full' || p.version === 'busprog' ? 'prog' : 'none'; $('dbg-gate').value = p.gate; $('dbg-type').value = p.type; }
   let S = null;
@@ -4737,7 +4775,11 @@ function startDay(live){
     if (S.started && !S.done){ pauseRun('reload'); overlay('<div class="cap">Paused</div><h2>The page was reloaded</h2><p>Your day goes on from where it was.</p><button class="btn" id="go">Continue</button>', () => { $('go').onclick = () => { hideOv(); resumeRun(); }; }); } }
   saveProgress(false);
 }
-const seedOf_ = (p, attempt) => attempt > 1 ? (p.seed + 104729 * (attempt - 1)) | 0 : p.seed;
+// (2026-12-17, the closing study) att0: the attempt from which the plan's seed is played (a day redone on a new place of the pool)
+const seedOf_ = (p, attempt) => attempt > (p.att0 || 1) ? (p.seed + 104729 * (attempt - (p.att0 || 1))) | 0 : p.seed;
+// a day begun and not kept in this browser, written to the log as abandoned (only if this day and attempt are not in it yet)
+function logAbandoned_(p, d, attempt){ const day = d + 1; if (SESSION.log.some(r => +r.day === day && +r.attempt === attempt)) return;
+  SESSION.log.push({ day, attempt, build: BUILD, participant_seed: SESSION.seed, seed: seedOf_(p, attempt), version: p.version, gate: p.gate, bridges: p.bridges === 'one' ? 1 : 2, alt_type: p.type, seed_role: attempt > (p.att0 || 1) ? 'redo' : p.role, pay: SESSION.rewardSplit[d], outcome: 'abandoned', ended_at: new Date().toISOString() }); }
 function endDay(outcome){
   const rec = logRun_(outcome); RUN.S.held = []; try { localStorage.removeItem(LS('live')); } catch (e) {}
   SESSION.dayIdx++; SESSION.dayOpen = null; const lastDay = SESSION.dayIdx >= CFG.days; if (lastDay) SESSION.experimentEndedAt = new Date().toISOString();
@@ -4894,7 +4936,9 @@ function applyResume_(snap, sameTab){
   let live = null; try { live = JSON.parse(localStorage.getItem(LS('live')) || 'null'); } catch (e) {}
   showScreen('game');
   (async () => { if (!SESSION.plan){ overlay('<h2>Preparing your week…</h2>'); await preparePlan_(); hideOv(); }
-    else if (replan){ overlay('<h2>Preparing your week…</h2>'); await replanRest_(); hideOv(); }
+    else if (replan && !CLOSING){ overlay('<h2>Preparing your week…</h2>'); await replanRest_(); hideOv(); }
+    // (2026-12-17, the closing study) a day cut and not kept here: redone on another place of the pool (closeRedo_)
+    if (CLOSING && SESSION.plan && !(live && live.day === SESSION.dayIdx + 1 && live.attempt === (SESSION.attempts[SESSION.dayIdx + 1] || 1))){ overlay('<h2>Preparing your day…</h2>'); await closeRedo_(); hideOv(); }
     const day = SESSION.dayIdx + 1, ok = live && live.day === day && live.attempt === (SESSION.attempts[day] || 1);
     startDay(ok ? live : null); })();
 }
@@ -4902,6 +4946,8 @@ async function bootstrapApp(){ try { await bootstrapInner_(); } finally { $('boo
 function retryBootstrap(){ $('boot-overlay').style.display = 'flex'; bootstrapApp(); }
 async function bootstrapInner_(){
   const sameTab = isSameTab_(); markTab_();
+  // (2026-12-17, the closing study) leaving the page ends nothing: the consent page does not say it does
+  if (CLOSING) $('leave-ends').hidden = true;
   // demo mode: the study from its beginning, with the bar (&from=survey|tutorial|game starts there)
   // (2026-12-05, the user: another AI model plays the study, nothing saved) &agenttest=1 with demomode=2: the study as a
   // participant sees it (no bar, the time limits and the checks on, nothing sent to the backend, no designs claimed), and at

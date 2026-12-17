@@ -407,6 +407,43 @@ function seedClaimFill_(pid, n, now, study_id) {
   }
   return out;
 }
+// (2026-12-17, the user: THE CLOSING STUDY, the page's link with &fill=2) the last places of the pool played, and no design ever
+// added. The page asks with close: true for n days (and the versions it already has, exclude); each day a version of its own,
+// each on a design of its own in which this respondent has no part. The rule "no one shared on two designs" is OFF here. In
+// this order: (1) the places still open, designs with the most versions done first, in each the version scarcest over the pool;
+// (2) the places played by people who left the study (REDO_: "seed_id:version", made from the data when the first study
+// closed; a place counts only while still done before REDO_BEFORE, i.e. not yet played again); (3) any other place played
+// before REDO_BEFORE, at random, so that everyone still plays five days. The places taken are claimed as usual
+var REDO_BEFORE = '2026-12-18T00:00:00Z';
+// (made from the data of 2026-12-17, Part2(23): 91 places; to be made again from the last data when the first study closes)
+var REDO_ = ['1009281936:bus_here_one', '1031439390:quiet_here_one', '1046421336:full_here_one', '1061473433:quiet_here_one', '1065794493:quiet_here_one', '1082088946:quiet_back_one', '1140548215:busprog_here_one', '1174740746:quiet_here_one', '1187631570:bus_back_one', '1213198170:busprog_here_one', '1228647973:full_back_one', '1228647973:quiet_here_one', '1259649335:bus_back_one', '1303707505:busprog_back_one', '1312878872:bus_back_one', '1315307925:full_back_one', '1384925311:quiet_here_one', '1395871523:busprog_here_one', '1419873488:full_here_one', '1430915047:quiet_here_one', '1434255827:bus_back_one', '1458559064:quiet_here_one', '15040360:busprog_back_one', '1506734983:full_here_one', '1513157553:quiet_here_one', '1516402620:bus_here_one', '1595795525:quiet_here_one', '1621703075:quiet_here_one', '1626119596:bus_here_one', '1630794702:quiet_back_one', '1649328696:quiet_back_one', '1715527832:full_here_one', '1726676951:bus_back_one', '1726859736:full_back_one', '1737441251:busprog_here_one', '1742531014:full_here_one', '1758676581:quiet_here_one', '1799086808:bus_here_one', '1823244409:full_here_one', '1825053534:bus_here_one', '1832541032:full_here_one', '1857238270:full_back_one', '1883967825:full_here_one', '1916354289:busprog_back_one', '1937498676:full_here_one', '1948464265:bus_back_one', '1968071040:full_back_one', '1979805787:busprog_here_one', '1988855047:quiet_here_one', '19979376:busprog_back_one', '2011739243:busprog_here_one', '2011739243:quiet_back_one', '2033763904:quiet_back_one', '2076140632:busprog_back_one', '2115292740:quiet_here_one', '212519756:bus_back_one', '2142059626:busprog_here_one', '227908582:bus_back_one', '259119564:full_here_one', '27897992:busprog_back_one', '346738659:busprog_here_one', '347061535:bus_here_one', '439242260:busprog_here_one', '439242260:full_back_one', '443310869:busprog_back_one', '450750587:bus_back_one', '473598926:full_back_one', '489533487:quiet_here_one', '492607564:bus_back_one', '510542462:busprog_here_one', '543904740:quiet_back_one', '569125547:busprog_here_one', '57968231:full_back_one', '594206522:busprog_back_one', '624973037:busprog_here_one', '63076128:full_here_one', '658029548:quiet_back_one', '668129207:busprog_back_one', '679938115:quiet_back_one', '723838001:quiet_here_one', '746332598:bus_here_one', '783785297:busprog_here_one', '830714929:busprog_here_one', '84261442:full_here_one', '873605611:bus_back_one', '880818750:busprog_back_one', '928936044:bus_here_one', '935186176:bus_back_one', '975094512:full_here_one', '997073343:full_back_one', '997242190:busprog_back_one'];
+function seedClaimClose_(pid, n, exclude, now, study_id) {
+  var pilot = isPilotStudy_(study_id), sheet = ensureSheet_(SEED_SHEET, SEED_HEADER), rows = seedRows_(sheet), nowMs = Date.parse(now), out = [], usedV = {}, usedR = {};
+  (exclude || []).forEach(function(v) { usedV[v] = true; });
+  var redo = {}; REDO_.forEach(function(k) { redo[k] = true; }); var cut = Date.parse(REDO_BEFORE);
+  var mine = function(r) { return VERSIONS_.some(function(v) { return String(r[v + '_pid']) === String(pid); }); };
+  var cand = rows.filter(function(r) { return isPilotStudy_(r.study_id) === pilot && !mine(r); });
+  var old = function(r, v) { var t = Date.parse(r[v + '_at']); return r[v + '_status'] === 'done' && !(t >= cut); };
+  var take = function(r, v) { usedV[v] = true; usedR[r._row] = true;
+    var f = {}; f[v + '_status'] = 'claimed'; f[v + '_pid'] = pid; f[v + '_at'] = now; seedSet_(sheet, r._row, f);
+    r[v + '_status'] = 'claimed'; r[v + '_pid'] = pid; r[v + '_at'] = now; out.push({ seed_id: r.seed_id, alt_type: r.alt_type, version: v }); };
+  // (1) the open places
+  var openN = {}; VERSIONS_.forEach(function(v) { openN[v] = 0; });
+  cand.forEach(function(r) { VERSIONS_.forEach(function(v) { if (seedOpen_(r, v, nowMs)) openN[v]++; }); });
+  cand.forEach(function(r) { r._done = VERSIONS_.filter(function(w) { return r[w + '_status'] === 'done'; }).length; r._busy = VERSIONS_.filter(function(w) { return !seedOpen_(r, w, nowMs); }).length; });
+  cand.slice().sort(function(a, b) { return (b._busy - a._busy) || (b._done - a._done) || ((Date.parse(a.created_at) || 0) - (Date.parse(b.created_at) || 0)); }).forEach(function(r) {
+    if (out.length >= n || usedR[r._row]) return;
+    var vs = VERSIONS_.filter(function(v) { return !usedV[v] && seedOpen_(r, v, nowMs); }); if (!vs.length) return;
+    vs.sort(function(a, b) { return openN[a] - openN[b]; }); openN[vs[0]]--; take(r, vs[0]); });
+  // (2) the places of those who left, then (3) any place played before the closing study: each in a random order
+  var shuffle = function(a) { for (var i = a.length - 1; i > 0; i--) { var k = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[k]; a[k] = t; } return a; };
+  [true, false].forEach(function(left) {
+    shuffle(cand.slice()).forEach(function(r) {
+      if (out.length >= n || usedR[r._row]) return;
+      var vs = shuffle(VERSIONS_.filter(function(v) { return !usedV[v] && old(r, v) && (!left || redo[String(r.seed_id) + ':' + v]); })); if (!vs.length) return;
+      take(r, vs[0]); }); });
+  return out;
+}
 function seedAdd_(pid, study_id, seeds, now) {
   var sheet = ensureSheet_(SEED_SHEET, SEED_HEADER), rows = [];
   // (2026-12-10, the stress test: a place given to two people) a design already in the pool is not added again: a seedAdd sent
@@ -463,6 +500,9 @@ function seedPoolStatus_(now) {
     VERSIONS_.forEach(function(v) { if (seedOpen_(r, v, nowMs)) out.open[v]++; }); });
   // (2026-12-03) for the fill mode: whether it is on, the open places in all, and how many participants they could take (five each)
   out.fill_mode = fillMode_(); out.open_total = VERSIONS_.reduce(function(a, v) { return a + out.open[v]; }, 0); out.participants_fit = Math.floor(out.open_total / 5);
+  // (2026-12-17, the closing study) the places of those who left not yet played again (REDO_)
+  var redo = {}, cut = Date.parse(REDO_BEFORE); REDO_.forEach(function(k) { redo[k] = true; }); out.redo_left = 0;
+  rows.forEach(function(r) { VERSIONS_.forEach(function(v) { var t = Date.parse(r[v + '_at']); if (redo[String(r.seed_id) + ':' + v] && r[v + '_status'] === 'done' && !(t >= cut)) out.redo_left++; }); });
   return out;
 }
 
@@ -509,6 +549,8 @@ function doPost(e) {
     else { leaseS = leaseTake_('seeds', 20000); if (!leaseS) return jsonOut_({ ok: false, busy: true }); }
     try {
       if (body.action === 'seedClaim') { var released = seedRelease_(pid, body.release);
+        // (2026-12-17) the closing study (&fill=2): the last places, never a new design
+        if (body.close) return jsonOut_({ ok: true, released: released, close: true, seeds: seedClaimClose_(pid, Number(body.n) || 0, body.exclude, now, study_id) });
         if (body.flex && fillMode_()) return jsonOut_({ ok: true, released: released, fill: true, seeds: seedClaimFill_(pid, (body.slots || []).length, now, study_id) });
         return jsonOut_({ ok: true, released: released, seeds: seedClaim_(pid, body.slots, now, study_id) }); }
       seedAdd_(pid, study_id, body.seeds, now); return jsonOut_({ ok: true });
