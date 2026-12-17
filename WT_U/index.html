@@ -3890,7 +3890,10 @@ if (_demoMode >= 1 && P_('scurve') != null) CFG.queueDesign.sCurve = P_('scurve'
 // (2026-12-17, the user: back to the assignment as before, the fill modes set by the link) &fill=1: the fill mode of 2026-12-15;
 // &fill=2: THE CLOSING STUDY, the last places of the pool (the open ones, then those of people who left, then any old one: backend
 // seedClaimClose_), never a new design, a day cut redone on another place of the pool, and no time limit ends the study
-const FILL_PAGE = P_('fill') === '1', CLOSING = P_('fill') === '2';
+// (2026-12-17, the user: THE TEMPORARY INDEX, published while the first study is still open; the recalls' link cannot be changed)
+// the closing mode ON BY DEFAULT, for those who come back to the first study too (only &fill=1 or &fill=0 turn it off); a session
+// that comes back with a week already drawn gets its days not yet played again from the pool (replanClose_)
+const FILL_PAGE = P_('fill') === '1', CLOSING = P_('fill') !== '1' && P_('fill') !== '0';
 const AUTO = P_('autoplay') === '1' ? 'bridge' : P_('autoplay') === 'detour' ? 'detour' : null;   // headless checks only
 const SPEED = AUTO ? Math.max(1, +P_('speed') || 1) : 1;
 const FROM = P_('from');                                 // demo mode: start from survey | tutorial | game instead of the beginning
@@ -4707,7 +4710,7 @@ async function preparePlan_(){
 async function closePlan_(base){
   const js = await postJson_({ action: 'seedClaim', close: true, n: CFG.days, exclude: [], pid: _prolificID, study_id: _studyID }, 4, 25000);
   const got = ((js && js.ok && js.close && js.seeds) || []).filter(c => c && designOK_(+c.seed_id, c.alt_type)).slice(0, CFG.days);
-  const plan = got.map(c => { const [v, g, b] = String(c.version).split('_'); return { seed: +c.seed_id, type: c.alt_type, version: v, gate: g, bridges: b, role: 'pair' }; });
+  const at = new Date().toISOString(), plan = got.map(c => { const [v, g, b] = String(c.version).split('_'); return { seed: +c.seed_id, type: c.alt_type, version: v, gate: g, bridges: b, role: 'pair', at }; });
   const key = x => x[0] + '_' + x[1] + '_' + x[2], have = plan.map(p => p.version + '_' + p.gate + '_' + p.bridges), rest = shuffled_(base.all.filter(x => !have.includes(key(x))));
   for (let d = plan.length, i = 0; d < CFG.days; d++, i++){ const [v, g, b] = rest[i], type = base.types[d];
     let seed = (Math.random() * 2 ** 31) | 0; while (!designOK_(seed, type)) seed = (seed + 1) | 0;
@@ -4725,7 +4728,31 @@ async function closeRedo_(){
   if (!c || !designOK_(+c.seed_id, c.alt_type)) return;
   logAbandoned_(p, d, att);
   const [v, g, b] = String(c.version).split('_');
-  SESSION.plan[d] = Object.assign({}, p, { seed: +c.seed_id, type: c.alt_type, version: v, gate: g, bridges: b, role: 'pair', att0: att + 1 }); saveProgress(false);
+  SESSION.plan[d] = Object.assign({}, p, { seed: +c.seed_id, type: c.alt_type, version: v, gate: g, bridges: b, role: 'pair', att0: att + 1, at: new Date().toISOString() }); saveProgress(false);
+}
+// (2026-12-17, the temporary index) a session that comes back with a week already drawn (a recall, or a claim older than
+// PLAN_STALE_H hours, or drawn before the closing mode: no "at"): the days not yet begun get places again from the backend
+// (seedClaimClose_, the claims of those days released in the same request), each a version not among the other days; a day the
+// backend does not give is played outside the pool (solo). The backend not reached: the week kept as it was. A day begun and cut
+// is left to closeRedo_
+const PLAN_STALE_H = 2.5;
+const planStale_ = () => !!SESSION.plan && SESSION.plan.slice(SESSION.dayIdx).some(p => (p.role === 'pair' || p.role === 'new') && !(Date.now() - Date.parse(p.at) < PLAN_STALE_H * 3600000));
+async function replanClose_(){
+  const from = SESSION.dayIdx; if (!SESSION.plan || from >= CFG.days) return;
+  const key = p => p.version + '_' + p.gate + '_' + p.bridges, begun = !!SESSION.dayOpen && String(SESSION.dayOpen).split(':')[0] === String(from + 1);
+  const idx = []; for (let d = begun ? from + 1 : from; d < CFG.days; d++) idx.push(d); if (!idx.length) return;
+  const release = idx.map(d => SESSION.plan[d]).filter(p => p.role === 'pair' || p.role === 'new').map(p => ({ seed_id: p.seed, version: key(p) }));
+  const exclude = SESSION.plan.filter((p, d) => !idx.includes(d)).map(key);
+  const js = await postJson_({ action: 'seedClaim', close: true, n: idx.length, exclude, release, pid: _prolificID, study_id: _studyID }, 4, 25000);
+  if (!(js && js.ok && js.close)) return;
+  const got = (js.seeds || []).filter(c => c && designOK_(+c.seed_id, c.alt_type)), at = new Date().toISOString(), used = exclude.slice(), all = basePlan_(SESSION.seed).all.map(x => x.join('_'));
+  got.forEach(c => used.push(String(c.version)));
+  shuffled_(idx.slice()).forEach((d, i) => { const p = SESSION.plan[d], c = got[i], att0 = SESSION.attempts[d + 1] || 1;
+    if (c){ const [v, g, b] = String(c.version).split('_'); SESSION.plan[d] = Object.assign({}, p, { seed: +c.seed_id, type: c.alt_type, version: v, gate: g, bridges: b, role: 'pair', att0, at }); return; }
+    const k = used.includes(key(p)) ? all.find(x => !used.includes(x)) : key(p); used.push(k); const [v, g, b] = k.split('_');
+    let seed = (Math.random() * 2 ** 31) | 0; while (!designOK_(seed, p.type)) seed = (seed + 1) | 0;
+    SESSION.plan[d] = Object.assign({}, p, { seed, version: v, gate: g, bridges: b, role: 'solo', att0, at }); });
+  saveProgress(false);
 }
 // (2026-12-03, the user) a session sent again (&reinvite=1): its claims may have expired and gone to someone else, so the days
 // not yet played get new designs. The old claims of the days not played are released (the backend opens them again only if
@@ -4937,6 +4964,8 @@ function applyResume_(snap, sameTab){
   showScreen('game');
   (async () => { if (!SESSION.plan){ overlay('<h2>Preparing your week…</h2>'); await preparePlan_(); hideOv(); }
     else if (replan && !CLOSING){ overlay('<h2>Preparing your week…</h2>'); await replanRest_(); hideOv(); }
+    // (2026-12-17, the temporary index) a week drawn earlier: its days not yet begun given places again (replanClose_)
+    else if (CLOSING && (replan || planStale_())){ overlay('<h2>Preparing your week…</h2>'); await replanClose_(); hideOv(); }
     // (2026-12-17, the closing study) a day cut and not kept here: redone on another place of the pool (closeRedo_)
     if (CLOSING && SESSION.plan && !(live && live.day === SESSION.dayIdx + 1 && live.attempt === (SESSION.attempts[SESSION.dayIdx + 1] || 1))){ overlay('<h2>Preparing your day…</h2>'); await closeRedo_(); hideOv(); }
     const day = SESSION.dayIdx + 1, ok = live && live.day === day && live.attempt === (SESSION.attempts[day] || 1);
